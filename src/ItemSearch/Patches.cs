@@ -72,7 +72,7 @@ internal static class MachineryTabsRefreshPatch
 internal static class ModConfigWindowBuildEntryPatch
 {
     [HarmonyPrefix]
-    internal static bool Prefix(CustomUIBuilder builder, ModConfig config, ConfigEntry entry)
+    internal static bool Prefix(CustomUIBuilder b, ModConfig config, ConfigEntry entry)
     {
         if (config == null || entry == null || config.ModId != ModEntry.ModId)
         {
@@ -86,7 +86,7 @@ internal static class ModConfigWindowBuildEntryPatch
 
         if (entry.Key == "color_preset")
         {
-            ColorPickerUI.Build(builder, entry);
+            ColorPickerUI.Build(b, entry);
             return false;
         }
 
