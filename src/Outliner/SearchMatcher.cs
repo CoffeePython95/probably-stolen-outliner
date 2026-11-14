@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace ItemSearch;
+namespace Outliner;
 
-internal static class ItemSearchMatcher
+internal static class SearchMatcher
 {
     private static readonly string[] NoTerms = new string[0];
 

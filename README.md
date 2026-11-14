@@ -1,4 +1,4 @@
-# Inventory Item Search
+# Outliner
 
 A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable solid outline around every match, every container that holds a match, and the storage tab containing it.
 
@@ -47,32 +47,32 @@ State/tag fields that are not shown under the item name are intentionally **not*
 
 1. Subscribe to the Workshop item.
 2. Start the game and open the **Mods** screen.
-3. Enable **Inventory Item Search**.
+3. Enable **Outliner**.
 4. Restart the game if the loader asks for it.
 
 The Workshop copy is loaded from the game's Workshop content folder automatically.
 
 ### Manual / local install
 
-1. Download or build `ItemSearch-1.0.8.zip`.
-2. Extract the `ItemSearch` folder into:
+1. Download or build `Outliner-2.0.0.zip`.
+2. Extract the `Outliner` folder into:
 
    ```text
-   <Probably Stolen install>\Mods\ItemSearch
+   <Probably Stolen install>\Mods\Outliner
    ```
 
-   The folder must contain `manifest.xml` and `ItemSearch.dll` directly:
+   The folder must contain `manifest.xml` and `Outliner.dll` directly:
 
    ```text
    Mods\
-     ItemSearch\
+     Outliner\
        manifest.xml
-       ItemSearch.dll
+       Outliner.dll
        preview.png
        README.md
    ```
 
-3. Start the game, open **Mods**, enable **Inventory Item Search**, and restart if requested.
+3. Start the game, open **Mods**, enable **Outliner**, and restart if requested.
 4. Approve/trust the local mod if the loader asks. Local mods are intentionally not auto-trusted.
 
 Do not place the ZIP itself inside `Mods`; extract it first.
@@ -98,10 +98,10 @@ The search box is attached to the main inventory grid and defaults to the bottom
 
 ## Settings
 
-Open **Mods -> Inventory Item Search -> gear button**. Settings are saved to:
+Open **Mods -> Outliner -> gear button**. Settings are saved to:
 
 ```text
-%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModConfigs\item_search.json
+%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModConfigs\outliner.json
 ```
 
 | Setting | Default | Notes |
@@ -129,7 +129,7 @@ There are two unrelated things called "developer mode" in the modding UI:
 1. **Per-mod Developer mode** in the Mods screen: this tells the game's mod loader to trust changes to that specific local mod folder. It is useful while rebuilding the DLL repeatedly, because you do not have to approve every new file hash. It does not enable cheats or the game console.
 2. **The game's built-in developer tools** (`dev.txt` next to the executable, or `1dev.txt` for full tools): this enables the F8 console and F9 debug panel. The mod does not require this.
 
-For normal play, leave both off. For active development, per-mod **Developer mode** can stay on for `ItemSearch`; it only affects trust for that folder.
+For normal play, leave both off. For active development, per-mod **Developer mode** can stay on for `Outliner`; it only affects trust for that folder.
 
 ## Building from source
 
@@ -152,11 +152,11 @@ The script tries to locate the game automatically, and tries the common .NET SDK
 Output:
 
 ```text
-dist\ItemSearch\ItemSearch.dll
-dist\ItemSearch\manifest.xml
-dist\ItemSearch\preview.png
-dist\ItemSearch\README.md
-dist\ItemSearch-1.0.8.zip
+dist\Outliner\Outliner.dll
+dist\Outliner\manifest.xml
+dist\Outliner\preview.png
+dist\Outliner\README.md
+dist\Outliner-2.0.0.zip
 ```
 
 ### Build and install locally
@@ -168,7 +168,7 @@ dist\ItemSearch-1.0.8.zip
 This copies the package to:
 
 ```text
-<game>\Mods\ItemSearch
+<game>\Mods\Outliner
 ```
 
 Restart the game after replacing the DLL.
@@ -176,14 +176,14 @@ Restart the game after replacing the DLL.
 ### Project layout
 
 ```text
-src\ItemSearch\
-  ItemSearch.csproj      netstandard2.1, references game assemblies
+src\Outliner\
+  Outliner.csproj      netstandard2.1, references game assemblies
   ModEntry.cs            IMod entry point
   ModSettings.cs         ModConfig settings, palette, hotkey
   SearchController.cs    lifecycle, hotkey, refresh throttling
   SearchPanel.cs         draggable native search field on the inventory grid
   SearchDragHandle.cs    search box dragging
-  ItemSearchMatcher.cs   word-prefix matcher and visible-tag extraction
+  SearchMatcher.cs      word-prefix matcher and visible-tag extraction
   HighlightController.cs outline lifecycle
   SpriteOutline.cs       solid sprite-silhouette outline
   TabHighlighter.cs      multi-tab storage tab highlighting
@@ -206,7 +206,7 @@ You need:
 - SteamCMD installed.
 - A Steam account that owns Probably Stolen.
 - The app ID: `4348910`.
-- The packaged folder `dist\ItemSearch` and `dist\ItemSearch\preview.png`.
+- The packaged folder `dist\Outliner` and `dist\Outliner\preview.png`.
 
 A VDF template is included at `workshop\workshop_build.vdf.example`. Edit the absolute Windows paths, then run a command like:
 
@@ -238,15 +238,15 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
 
 ### The mod does not appear in the Mods list
 
-- Confirm the folder is `Probably Stolen\Mods\ItemSearch\manifest.xml` and `ItemSearch.dll`, not `Mods\ItemSearch\ItemSearch\...`.
-- Confirm the manifest `ID` is `item_search`.
+- Confirm the folder is `Probably Stolen\Mods\Outliner\manifest.xml` and `Outliner.dll`, not `Mods\Outliner\Outliner\...`.
+- Confirm the manifest `ID` is `outliner`.
 - Check `Player.log`:
 
   ```text
   %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\Player.log
   ```
 
-  Look for `ItemSearch.dll`, `Harmony: 10 method(s) patched`, and `Item Search enabled`.
+  Look for `Outliner.dll`, `Harmony: 10 method(s) patched`, and `Outliner enabled`.
 
 ### The mod is listed but disabled or refuses to load
 

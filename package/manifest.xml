@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Manifest>
-  <ID>item_search</ID>
-  <Name>Inventory Item Search</Name>
+  <ID>outliner</ID>
+  <Name>Outliner</Name>
   <Author>Patryk</Author>
-  <ModVersion>1.0.8</ModVersion>
+  <ModVersion>2.0.0</ModVersion>
   <Description>Word-prefix, case-insensitive inventory search by visible item name or by the type tags shown under it. Matching items, every enclosing container, and the storage tab containing a match receive a configurable sprite-silhouette outline. The search box is draggable, the default outline color is white, and color swatches or a custom hex value can be chosen in the in-game Mods menu.</Description>
   <GameVersions />
   <Prerequisites />
   <Assemblies>
-    <Assembly>ItemSearch.dll</Assembly>
+    <Assembly>Outliner.dll</Assembly>
   </Assemblies>
   <Capabilities />
 </Manifest>

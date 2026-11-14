@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ItemSearch;
+namespace Outliner;
 
 /// <summary>
 /// Replaces the plain color-preset dropdown with actual color swatches in the

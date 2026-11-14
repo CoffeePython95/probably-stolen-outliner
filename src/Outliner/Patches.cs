@@ -1,7 +1,7 @@
 using System;
 using HarmonyLib;
 
-namespace ItemSearch;
+namespace Outliner;
 
 [HarmonyPatch(typeof(EmporiumEntry), "Update", new Type[] { })]
 internal static class EmporiumEntryUpdatePatch

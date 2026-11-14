@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace ItemSearch;
+namespace Outliner;
 
 /// <summary>
 /// Lets the player grab the search box background (or its magnifier) and drag

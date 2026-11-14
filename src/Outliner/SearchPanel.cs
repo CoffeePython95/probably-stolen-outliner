@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace ItemSearch;
+namespace Outliner;
 
 /// <summary>
 /// Small native-UI search field anchored to the main inventory window.
@@ -175,7 +175,7 @@ internal static class SearchPanel
             return false;
         }
 
-        root = new GameObject("ItemSearchPanel", typeof(RectTransform), typeof(Image));
+        root = new GameObject("OutlinerPanel", typeof(RectTransform), typeof(Image));
         rootRect = root.GetComponent<RectTransform>();
         rootRect.SetParent(parent, false);
         rootRect.localScale = Vector3.one;
@@ -221,7 +221,7 @@ internal static class SearchPanel
             CustomUIManager.ElementKind.Input,
             root.transform,
             null,
-            "ItemSearchInput");
+            "OutlinerInput");
 
         if (inputObject == null)
         {

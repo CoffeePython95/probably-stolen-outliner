@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$project = Join-Path $root "src\ItemSearch\ItemSearch.csproj"
+$project = Join-Path $root "src\Outliner\Outliner.csproj"
 
 if (-not $GameDir) {
     if ($env:PROBABLY_STOLEN_DIR) {
@@ -49,13 +49,13 @@ if (-not $Dotnet -or -not (Test-Path $Dotnet)) {
     throw "dotnet was not found. Install the .NET 8 SDK or pass -Dotnet `"<path to dotnet.exe>`"."
 }
 
-Write-Host "Building Item Search..."
+Write-Host "Building Outliner..."
 & $Dotnet build $project -c Release --nologo "-p:GameDir=$GameDir"
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet build failed with exit code $LASTEXITCODE."
 }
 
-$assembly = Join-Path $root "src\ItemSearch\bin\Release\netstandard2.1\ItemSearch.dll"
+$assembly = Join-Path $root "src\Outliner\bin\Release\netstandard2.1\Outliner.dll"
 if (-not (Test-Path $assembly)) {
     throw "Build succeeded but '$assembly' was not produced."
 }
@@ -64,7 +64,7 @@ $manifestPath = Join-Path $root "package\manifest.xml"
 [xml]$manifest = Get-Content $manifestPath
 $version = [string]$manifest.Manifest.ModVersion
 
-$dist = Join-Path $root "dist\ItemSearch"
+$dist = Join-Path $root "dist\Outliner"
 if (Test-Path $dist) {
     Remove-Item $dist -Recurse -Force
 }
@@ -75,7 +75,7 @@ Copy-Item $manifestPath $dist
 Copy-Item (Join-Path $root "README.md") $dist -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $root "package\preview.png") $dist -ErrorAction SilentlyContinue
 
-$zip = Join-Path $root "dist\ItemSearch-$version.zip"
+$zip = Join-Path $root "dist\Outliner-$version.zip"
 if (Test-Path $zip) {
     Remove-Item $zip -Force
 }
@@ -86,7 +86,7 @@ Write-Host "Zip:     $zip"
 
 if ($Install) {
     $mods = Join-Path $GameDir "Mods"
-    $target = Join-Path $mods "ItemSearch"
+    $target = Join-Path $mods "Outliner"
     New-Item -ItemType Directory -Force -Path $mods | Out-Null
     if (Test-Path $target) {
         Remove-Item $target -Recurse -Force
@@ -94,5 +94,5 @@ if ($Install) {
 
     Copy-Item $dist $target -Recurse
     Write-Host "Installed to: $target"
-    Write-Host "Enable 'Inventory Item Search' in the game's Mods menu, then restart the game."
+    Write-Host "Enable 'Outliner' in the game's Mods menu, then restart the game."
 }

@@ -1,14 +1,14 @@
 using System;
 using UnityEngine;
 
-namespace ItemSearch;
+namespace Outliner;
 
 /// <summary>
 /// Built-in Probably Stolen mod entry point.
 /// </summary>
 public sealed class ModEntry : IMod
 {
-    internal const string ModId = "item_search";
+    internal const string ModId = "outliner";
 
     internal static bool Enabled { get; private set; }
 
@@ -33,7 +33,7 @@ public sealed class ModEntry : IMod
     {
         Enabled = true;
         SearchController.Enable();
-        Log.Log("Item Search enabled. Default toggle key: " + ModSettings.HotkeyName + ".");
+        Log.Log("Outliner enabled. Default toggle key: " + ModSettings.HotkeyName + ".");
     }
 
     public void OnDisable()
@@ -41,7 +41,7 @@ public sealed class ModEntry : IMod
         Enabled = false;
         SearchController.Disable();
         SpriteOutline.ClearCache();
-        Log.Log("Item Search disabled.");
+        Log.Log("Outliner disabled.");
     }
 
     internal static void WarnOnce(string message)
@@ -66,7 +66,7 @@ public sealed class ModEntry : IMod
         }
         else
         {
-            Debug.LogError("[ItemSearch] " + context + ": " + ex);
+            Debug.LogError("[Outliner] " + context + ": " + ex);
         }
     }
 }

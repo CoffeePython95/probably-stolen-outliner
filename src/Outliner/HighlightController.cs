@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ItemSearch;
+namespace Outliner;
 
 internal static class HighlightController
 {
@@ -19,7 +19,7 @@ internal static class HighlightController
             return;
         }
 
-        string[] terms = ItemSearchMatcher.SplitTerms(query);
+        string[] terms = SearchMatcher.SplitTerms(query);
         if (terms.Length == 0 || !PlayerStore.HasInstance)
         {
             Clear();
@@ -33,9 +33,9 @@ internal static class HighlightController
             for (int i = 0; i < allItems.Count; i++)
             {
                 GameItem item = allItems[i];
-                if (ItemSearchMatcher.Matches(item, terms))
+                if (SearchMatcher.Matches(item, terms))
                 {
-                    ItemSearchMatcher.AddWithAncestors(item, results);
+                    SearchMatcher.AddWithAncestors(item, results);
                 }
             }
 

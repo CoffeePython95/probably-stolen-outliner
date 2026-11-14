@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace ItemSearch;
+namespace Outliner;
 
 internal static class SearchController
 {

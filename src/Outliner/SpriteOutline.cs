@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ItemSearch;
+namespace Outliner;
 
 /// <summary>
 /// Builds a silhouette outline from the item's sprite alpha. The outline is a
@@ -137,7 +137,7 @@ internal sealed class SpriteOutline
             return;
         }
 
-        outlineObject = new GameObject("ItemSearchOutline", typeof(RectTransform), typeof(Image));
+        outlineObject = new GameObject("OutlinerOutline", typeof(RectTransform), typeof(Image));
         outlineRect = outlineObject.GetComponent<RectTransform>();
         outlineRect.SetParent(background.rectTransform.parent, false);
         outlineRect.SetAsFirstSibling();
@@ -315,7 +315,7 @@ internal sealed class SpriteOutline
         {
             filterMode = FilterMode.Point,
             wrapMode = TextureWrapMode.Clamp,
-            name = "ItemSearchOutline"
+            name = "OutlinerOutline"
         };
         texture.SetPixels32(output);
         texture.Apply(false, false);
@@ -328,7 +328,7 @@ internal sealed class SpriteOutline
             source.pixelsPerUnit > 0f ? source.pixelsPerUnit : 100f,
             0,
             SpriteMeshType.FullRect);
-        sprite.name = "ItemSearchOutlineSprite";
+        sprite.name = "OutlinerOutlineSprite";
 
         Generated generated = new Generated
         {
@@ -423,7 +423,7 @@ internal sealed class SpriteOutline
             RenderTexture.active = temporary;
             Texture2D copy = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false)
             {
-                name = "ItemSearchReadableTexture"
+                name = "OutlinerReadableTexture"
             };
             copy.ReadPixels(new Rect(0f, 0f, texture.width, texture.height), 0, 0);
             copy.Apply(false, false);

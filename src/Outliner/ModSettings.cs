@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using UnityEngine;
 
-namespace ItemSearch;
+namespace Outliner;
 
 internal static class ModSettings
 {

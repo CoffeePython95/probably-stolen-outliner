@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ItemSearch;
+namespace Outliner;
 
 /// <summary>
 /// Highlights the individual tab buttons of a multi-tab storage container
