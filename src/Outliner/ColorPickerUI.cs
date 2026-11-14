@@ -26,6 +26,8 @@ internal static class ColorPickerUI
 
     private static CustomUIElement hexInputElement;
     private static List<Swatch> activeSwatches;
+    private static int hoveredIndex = -1;
+    private static string selectedHex = "#FFFFFF";
 
     internal static void Build(CustomUIBuilder builder, ConfigEntry entry)
     {
@@ -38,6 +40,7 @@ internal static class ColorPickerUI
         Color currentColor = ModSettings.ParseColor(currentHex, Color.white);
         List<Swatch> swatches = new List<Swatch>(ModSettings.Palette.Length);
         activeSwatches = swatches;
+        hoveredIndex = -1;
 
         builder.BeginRow(4f, TextAnchor.MiddleLeft);
         builder.AddLabel("Color", "label_color_swatches");
@@ -66,6 +69,11 @@ internal static class ColorPickerUI
             if (element.button != null)
             {
                 element.button.transition = Selectable.Transition.None;
+            }
+
+            if (element.root != null)
+            {
+                element.root.AddComponent<ColorSwatchHover>().Initialize(swatches.Count);
             }
 
             swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 2f, false)));
@@ -137,12 +145,13 @@ internal static class ColorPickerUI
         PreviewUI.SetColor(color);
     }
 
-    private static void RefreshSelection(List<Swatch> swatches, string selectedHex, Color selectedColor)
+    private static void RefreshSelection(List<Swatch> swatches, string selected, Color selectedColor)
     {
+        selectedHex = selected;
         for (int i = 0; i < swatches.Count; i++)
         {
             Swatch swatch = swatches[i];
-            bool active = string.Equals(swatch.Hex, selectedHex, System.StringComparison.OrdinalIgnoreCase);
+            bool active = string.Equals(swatch.Hex, selected, System.StringComparison.OrdinalIgnoreCase);
             if (swatch.Selection != null)
             {
                 swatch.Selection.enabled = active;
@@ -153,18 +162,58 @@ internal static class ColorPickerUI
                     swatch.Selection.effectDistance = new Vector2(2f, -2f);
                 }
             }
-
-            if (swatch.Element != null)
-            {
-                swatch.Element.SetFixedWidth(active ? 34f : 26f);
-                swatch.Element.SetPreferredSize(active ? 34f : 26f, active ? 30f : 24f);
-                if (swatch.Element.root != null)
-                {
-                    swatch.Element.root.transform.localScale = Vector3.one;
-                }
-            }
         }
 
+        ApplySwatchSizes(swatches);
+    }
+
+    internal static void SetHovered(int index)
+    {
+        hoveredIndex = index;
+        ApplySwatchSizes(activeSwatches);
+    }
+
+    internal static void ClearHovered(int index)
+    {
+        if (hoveredIndex == index)
+        {
+            hoveredIndex = -1;
+            ApplySwatchSizes(activeSwatches);
+        }
+    }
+
+    private static void ApplySwatchSizes(List<Swatch> swatches)
+    {
+        if (swatches == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < swatches.Count; i++)
+        {
+            Swatch swatch = swatches[i];
+            if (swatch.Element == null)
+            {
+                continue;
+            }
+
+            bool selected = string.Equals(swatch.Hex, selectedHex, System.StringComparison.OrdinalIgnoreCase);
+            float hover = 0f;
+            if (hoveredIndex >= 0)
+            {
+                int distance = Mathf.Abs(i - hoveredIndex);
+                hover = Mathf.Clamp01(1f - (distance / 3f));
+            }
+
+            float width = 26f + (selected ? 4f : 0f) + (14f * hover);
+            float height = 24f + (selected ? 3f : 0f) + (8f * hover);
+            swatch.Element.SetFixedWidth(width);
+            swatch.Element.SetPreferredSize(width, height);
+            if (swatch.Element.root != null)
+            {
+                swatch.Element.root.transform.localScale = Vector3.one;
+            }
+        }
     }
 
     private static void StyleHexInput(CustomUIElement element, Color color)

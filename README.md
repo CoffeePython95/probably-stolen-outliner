@@ -11,12 +11,12 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Word-prefix, case-insensitive search** over the visible item name and the type tags shown under it. Typing `bott` already finds **Bottle**.
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
-- **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match gets an outline only; the currently open tab keeps its normal styling.
+- **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match gets a simple four-edge border; the currently open tab keeps its normal styling.
 - **Solid sprite outline**: generated from the item sprite's alpha, with a small transparent gap, so it follows the actual art instead of the rectangular inventory slot. Outlines stay above the items in their own window, below other overlapping windows, and move with the window.
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
-- **Color swatches plus custom hex**: 16 actual color presets, a live-styled custom hex field, and a changing outlined-object preview. The selected swatch grows and is outlined.
+- **Interactive color swatches plus custom hex**: 16 actual presets. The hovered swatch grows most, nearby swatches grow less, and the selected swatch gets a contrasting outline; the custom hex field mirrors the chosen color.
 - **Configurable hotkey** with a safe default. Click the key button and press the key you want. The current search key is also shown in the game's load-time Keyboard Shortcuts overlay.
 
 ## Search rules
@@ -56,7 +56,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.0.9.zip`.
+1. Download or build `Outliner-2.1.0.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -115,7 +115,7 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Outline width | 2.0 | Width of the solid sprite outline. The item preview below it updates with the width. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
-The color row is a row of actual color swatches, not color names. The selected swatch grows and pushes its neighbours aside, and gets a contrasting outline. Hovering no longer covers the swatch with a dark rectangle. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5x and rotated clockwise when it is taller than wide, with the generated outline composited in. The preview reserves the maximum outline space, so changing outline width does not move the controls below, and it draws from a wider pool of small items. Each individual setting has its own square cycling-arrow reset button.
+The color row is a row of actual color swatches, not color names. The selected swatch grows and pushes its neighbours aside, and gets a contrasting outline. Hovering no longer covers the swatch with a dark rectangle; the hovered color expands smoothly and its neighbours spread by decreasing amounts. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5x and rotated clockwise when it is taller than wide, with the generated outline composited in. The preview reserves the maximum outline space, so changing outline width does not move the controls below, and it draws from a wider pool of small items. Each individual setting has its own square cycling-arrow reset button.
 
 ### Hotkey notes
 
@@ -158,7 +158,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.0.9.zip
+dist\Outliner-2.1.0.zip
 ```
 
 ### Build and install locally

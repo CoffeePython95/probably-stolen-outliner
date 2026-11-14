@@ -194,29 +194,24 @@ internal static class TabHighlighter
             return;
         }
 
-        Outline outline = plate.gameObject.GetComponent<Outline>();
-        if (!highlighted)
+        Outline legacy = plate.gameObject.GetComponent<Outline>();
+        if (legacy != null)
         {
-            if (outline != null)
-            {
-                outline.enabled = false;
-            }
-
-            return;
+            legacy.enabled = false;
         }
 
-        Color color = ModSettings.BorderColor;
-        color.a = 1f;
-
-        if (outline == null)
+        TabBorderBehaviour border = plate.gameObject.GetComponent<TabBorderBehaviour>();
+        if (border == null && highlighted)
         {
-            outline = plate.gameObject.AddComponent<Outline>();
-            outline.effectDistance = new Vector2(2f, -2f);
-            outline.useGraphicAlpha = true;
+            border = plate.gameObject.AddComponent<TabBorderBehaviour>();
         }
 
-        outline.effectColor = color;
-        outline.enabled = true;
+        if (border != null)
+        {
+            Color color = ModSettings.BorderColor;
+            color.a = 1f;
+            border.SetHighlight(color, highlighted);
+        }
     }
 
     private static bool SameMapping(
