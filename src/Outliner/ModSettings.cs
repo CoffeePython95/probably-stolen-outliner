@@ -30,26 +30,6 @@ internal static class ModSettings
         ("Silver", "#C7D0D8")
     };
 
-    private static readonly string[] HotkeyChoices =
-    {
-        "Enter",
-        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
-        "Numpad Enter",
-        "Tab",
-        "Backquote",
-        "Insert",
-        "Home",
-        "End",
-        "Page Up",
-        "Page Down",
-        "Pause",
-        "Scroll Lock",
-        "Keypad +",
-        "Keypad -",
-        "Keypad *",
-        "Keypad /"
-    };
-
     private static ConfigEntry<string> borderColor;
     private static ConfigEntry<float> borderWidth;
     private static ConfigEntry<int> panelX;
@@ -110,8 +90,8 @@ internal static class ModSettings
             "Enter",
             HotkeySection,
             () => "Toggle search",
-            HotkeyChoices,
-            () => "Key used to open and close the search box. Enter is not a native gameplay binding; the mod ignores it while a menu button or text field has focus.");
+            null,
+            () => "Type a key name: Enter, F8, Insert, Page Up, etc. Enter is not a native gameplay binding; the mod ignores it while a menu button or text field has focus.");
 
         // Keep the outline compact and close to the item art.
         if (borderWidth.Value == 3f)
@@ -172,6 +152,12 @@ internal static class ModSettings
     internal static KeyCode ToggleKey
     {
         get { return ParseKey(HotkeyName); }
+    }
+
+    internal static string NormalizeKey(string raw)
+    {
+        KeyCode key = ParseKey(raw);
+        return key == KeyCode.Return ? "Enter" : key.ToString();
     }
 
     internal static Color ParseColor(string raw, Color fallback)
@@ -260,7 +246,7 @@ internal static class ModSettings
                 return KeyCode.KeypadDivide;
         }
 
-        if (Enum.TryParse(raw, out KeyCode parsed) && parsed != KeyCode.None)
+        if (Enum.TryParse(raw, true, out KeyCode parsed) && parsed != KeyCode.None)
         {
             return parsed;
         }

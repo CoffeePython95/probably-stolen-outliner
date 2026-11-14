@@ -3,7 +3,7 @@
   <ID>outliner</ID>
   <Name>Outliner</Name>
   <Author>PtrkPtrk</Author>
-  <ModVersion>2.0.1</ModVersion>
+  <ModVersion>2.0.2</ModVersion>
   <Description>Word-prefix, case-insensitive inventory search by visible item name or by the type tags shown under it. Matching items, every enclosing container, and the storage tab containing a match receive a configurable sprite-silhouette outline. The search box is draggable, the default outline color is white, and color swatches or a custom hex value can be chosen in the in-game Mods menu.</Description>
   <GameVersions />
   <Prerequisites />

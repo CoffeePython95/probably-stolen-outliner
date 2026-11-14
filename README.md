@@ -56,7 +56,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.0.1.zip`.
+1. Download or build `Outliner-2.0.2.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -113,9 +113,9 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Color | White | Click an actual color swatch. The selected swatch is enlarged and outlined. |
 | Custom hex color | `#FFFFFF` | Selecting a swatch writes its hex here; typing a valid hex updates the field preview. |
 | Outline width | 2.0 | Width of the solid sprite outline. It sits 1 px from the item art. |
-| Toggle search | Enter | Enter, F1-F12, Numpad Enter, Tab, Backquote, Insert, Home, End, Page Up/Down, Pause, Scroll Lock, or keypad arithmetic keys. |
+| Toggle search | Enter | Type a key name such as `Enter`, `F8`, `Insert`, or `Page Up`. Case-insensitive. |
 
-The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. A small outlined item preview below the row changes every time the settings window is opened.
+The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. A life-size outlined item preview below the row changes every time the settings window is opened; wide items are rotated 90 degrees to fit. Each individual setting has its own **Reset** button.
 
 ### Hotkey notes
 
@@ -158,7 +158,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.0.1.zip
+dist\Outliner-2.0.2.zip
 ```
 
 ### Build and install locally
@@ -189,7 +189,7 @@ src\Outliner\
   HighlightController.cs outline lifecycle
   SpriteOutline.cs       solid sprite-silhouette outline
   TabHighlighter.cs      multi-tab storage tab highlighting
-  ColorPickerUI.cs       clickable color swatches in the settings window
+  ColorPickerUI.cs       color swatches, hex field, and outline preview\n  SettingsUI.cs          custom settings rows with per-setting reset buttons
   Patches.cs             Harmony patches for game UI and item elements
 package\
   manifest.xml
@@ -248,7 +248,7 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
   %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\Player.log
   ```
 
-  Look for `Outliner.dll`, `Harmony: 11 method(s) patched`, and `Outliner enabled`.
+  Look for `Outliner.dll`, `Harmony: 10 method(s) patched`, and `Outliner enabled`.
 
 ### The mod is listed but disabled or refuses to load
 

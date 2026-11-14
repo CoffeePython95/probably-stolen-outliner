@@ -68,6 +68,12 @@ internal static class ColorPickerUI
             swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 2f, false)));
         }
 
+        builder.AddButton("Reset", delegate
+        {
+            ResetColor(colorEntry);
+        }, "reset_border_color");
+        builder.Last.SetFixedWidth(58f);
+        builder.Last.SetPreferredSize(58f, 24f);
         builder.End();
 
         builder.BeginRow(4f, TextAnchor.MiddleLeft);
@@ -96,13 +102,29 @@ internal static class ColorPickerUI
         builder.BeginRow(4f, TextAnchor.MiddleLeft);
         builder.AddLabel("Preview:", "label_outline_preview");
         builder.AddFlexibleSpace();
-        builder.AddImage(NextPreviewSprite(), 64f, 64f, "outline_preview");
+        Sprite previewSprite = NextPreviewSprite();
+        builder.AddImage(previewSprite, -1f, -1f, "outline_preview");
 
         CustomUIElement preview = builder.Last;
         if (preview.image != null)
         {
             preview.image.preserveAspect = true;
             preview.image.raycastTarget = false;
+        }
+
+        if (preview.root != null)
+        {
+            Vector2 native = previewSprite != null ? previewSprite.rect.size : new Vector2(64f, 64f);
+            bool rotate = native.x > native.y * 1.45f;
+            Vector2 display = rotate ? new Vector2(native.y, native.x) : native;
+            RectTransform rect = preview.root.GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                rect.sizeDelta = display;
+                rect.localEulerAngles = rotate ? new Vector3(0f, 0f, 90f) : Vector3.zero;
+            }
+
+            preview.SetPreferredSize(display.x, display.y);
         }
 
         previewOutline = EnsureOutline(preview, currentColor, 2.5f, true);
@@ -122,6 +144,20 @@ internal static class ColorPickerUI
         }
 
         RefreshSelection(activeSwatches, NormalizeHex(hex), color);
+    }
+
+    private static void ResetColor(ConfigEntry<string> entry)
+    {
+        entry.Reset();
+        string hex = NormalizeHex(entry.Value);
+        Color color = ModSettings.ParseColor(hex, Color.white);
+        if (hexInputElement != null)
+        {
+            hexInputElement.SetString(hex);
+            StyleHexInput(hexInputElement, color);
+        }
+
+        RefreshSelection(activeSwatches, hex, color);
     }
 
     private static void RefreshSelection(List<Swatch> swatches, string selectedHex, Color selectedColor)
@@ -206,23 +242,20 @@ internal static class ColorPickerUI
 
         // A changing sample of actual item art makes the preview useful. If
         // an atlas is unavailable, fall back to the game's built-in UI icons.
-        switch (previewIndex % 4)
+        switch (previewIndex % 3)
         {
             case 0:
                 sprite = RenderHandler.TryLoadFromAtlas("Items/items_winemaking", "bottle5");
                 break;
             case 1:
-                sprite = RenderHandler.TryLoadFromAtlas("Items/items_backpack2", "simple_backpack_large");
+                sprite = RenderHandler.TryLoadFromAtlas("Items/items_winemaking", "illegal_yeast");
                 break;
             case 2:
                 sprite = RenderHandler.TryLoadFromAtlas("Items/water_container4", "pitcher");
                 break;
-            case 3:
-                sprite = RenderHandler.TryLoadFromAtlas("Items/items_winemaking", "illegal_yeast");
-                break;
         }
 
-        if (sprite != null)
+        if (sprite != null && sprite.rect.width * sprite.rect.height <= 96f * 160f)
         {
             return sprite;
         }
