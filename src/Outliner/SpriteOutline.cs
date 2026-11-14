@@ -19,6 +19,7 @@ internal sealed class SpriteOutline
     }
 
     private const int GapPixels = 1;
+    internal static int MaxPreviewMargin => GapPixels + 6 + 2;
     private const int MaxSpriteSize = 1024;
 
     private static readonly Dictionary<Sprite, Dictionary<int, Generated>> Cache =

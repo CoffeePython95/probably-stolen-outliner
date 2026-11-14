@@ -170,8 +170,8 @@ internal static class SettingsUI
             capture?.BeginCapture();
         }, "toggle_key_button");
         CustomUIElement keyButton = b.Last;
-        keyButton.SetFixedWidth(320f);
-        keyButton.SetPreferredSize(320f, 32f);
+        keyButton.SetFixedWidth(245f);
+        keyButton.SetPreferredSize(245f, 34f);
         if (keyButton.text != null)
         {
             keyButton.text.alignment = TextAlignmentOptions.Center;

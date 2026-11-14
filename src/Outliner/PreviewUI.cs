@@ -170,7 +170,8 @@ internal static class PreviewUI
         baseImage.rectTransform.localEulerAngles = rotate ? new Vector3(0f, 0f, -90f) : Vector3.zero;
         outlineImage.rectTransform.localEulerAngles = rotate ? new Vector3(0f, 0f, -90f) : Vector3.zero;
 
-        Vector2 layoutSize = rotate ? new Vector2(outlineSize.y, outlineSize.x) : outlineSize;
+        Vector2 reservedSize = (baseGameSize + new Vector2(SpriteOutline.MaxPreviewMargin * 2f, SpriteOutline.MaxPreviewMargin * 2f)) * scale;
+        Vector2 layoutSize = rotate ? new Vector2(reservedSize.y, reservedSize.x) : reservedSize;
         RectTransform rootRect = previewRoot.root.GetComponent<RectTransform>();
         if (rootRect != null)
         {
@@ -213,7 +214,7 @@ internal static class PreviewUI
 
             int width = element.modifiedShape.width;
             int height = element.modifiedShape.height;
-            if (width < 1 || height < 1 || width > 4 || height > 4 || width * height > 8)
+            if (width < 1 || height < 1 || width > 5 || height > 5 || width * height > 12)
             {
                 continue;
             }
