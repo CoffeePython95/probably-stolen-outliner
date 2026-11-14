@@ -18,7 +18,7 @@ internal sealed class SpriteOutline
         internal int Margin;
     }
 
-    private const int GapPixels = 2;
+    private const int GapPixels = 1;
     private const int MaxSpriteSize = 1024;
 
     private static readonly Dictionary<Sprite, Dictionary<int, Generated>> Cache =
@@ -163,15 +163,39 @@ internal sealed class SpriteOutline
         RectTransform source = background.rectTransform;
         Vector3 center = source.TransformPoint(source.rect.center);
 
-        outlineRect.SetParent(source.parent, false);
-        outlineRect.pivot = new Vector2(0.5f, 0.5f);
-        outlineRect.localScale = source.localScale;
-        outlineRect.localRotation = source.localRotation;
-        outlineRect.position = center;
+        RenderHandler renderHandler = RenderHandler.current;
+        RectTransform overlay = renderHandler != null && renderHandler.overlayRoot != null
+            ? renderHandler.overlayRoot.rectTransform
+            : null;
+
+        if (overlay != null)
+        {
+            // Draw above the store UI instead of being part of the item's
+            // hierarchy, where neighbouring item graphics can cover it.
+            outlineRect.SetParent(overlay, false);
+            outlineRect.pivot = new Vector2(0.5f, 0.5f);
+            outlineRect.position = center;
+            outlineRect.rotation = source.rotation;
+            Vector3 sourceScale = source.lossyScale;
+            Vector3 overlayScale = overlay.lossyScale;
+            outlineRect.localScale = new Vector3(
+                overlayScale.x != 0f ? sourceScale.x / overlayScale.x : 1f,
+                overlayScale.y != 0f ? sourceScale.y / overlayScale.y : 1f,
+                overlayScale.z != 0f ? sourceScale.z / overlayScale.z : 1f);
+            outlineRect.SetAsFirstSibling();
+        }
+        else
+        {
+            outlineRect.SetParent(source.parent, false);
+            outlineRect.pivot = new Vector2(0.5f, 0.5f);
+            outlineRect.localScale = source.localScale;
+            outlineRect.localRotation = source.localRotation;
+            outlineRect.position = center;
+            outlineRect.SetAsFirstSibling();
+        }
 
         Vector2 sourceSize = source.rect.size;
         outlineRect.sizeDelta = sourceSize + new Vector2(margin * 2, margin * 2);
-        outlineRect.SetAsFirstSibling();
     }
 
     internal void Hide()

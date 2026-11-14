@@ -105,7 +105,7 @@ internal static class ModSettings
 
         borderWidth = config.Define(
             "border_width",
-            3f,
+            2f,
             HighlightSection,
             () => "Outline width",
             0.5f,
@@ -129,10 +129,10 @@ internal static class ModSettings
             borderColor.Set("#FFFFFF");
         }
 
-        // The old default was a thinner, softer two-layer outline.
-        if (borderWidth.Value == 2f)
+        // Keep the outline compact and close to the item art.
+        if (borderWidth.Value == 3f)
         {
-            borderWidth.Set(3f);
+            borderWidth.Set(2f);
         }
     }
 
@@ -153,7 +153,7 @@ internal static class ModSettings
 
     internal static float BorderWidth
     {
-        get { return borderWidth != null ? borderWidth.Value : 3f; }
+        get { return borderWidth != null ? borderWidth.Value : 2f; }
     }
 
     internal static Color BorderColor

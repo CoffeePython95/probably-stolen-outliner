@@ -10,7 +10,7 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match is tinted and outlined.
-- **Solid sprite outline**: generated from the item sprite's alpha, with a small transparent gap, so it follows the actual art instead of the rectangular inventory slot.
+- **Solid sprite outline**: generated from the item sprite's alpha, with a small transparent gap, so it follows the actual art instead of the rectangular inventory slot. Outlines render on the top overlay, above inventory and window graphics.
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
@@ -54,7 +54,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `ItemSearch-1.0.6.zip`.
+1. Download or build `ItemSearch-1.0.8.zip`.
 2. Extract the `ItemSearch` folder into:
 
    ```text
@@ -110,7 +110,7 @@ Open **Mods -> Inventory Item Search -> gear button**. Settings are saved to:
 | Search box width | 320 | 200-700 UI pixels. |
 | Color | White | Click an actual color swatch. A `Custom` button switches to the hex field. |
 | Custom hex color | `#FFFFFF` | Used when the color swatches are set to **Custom**. |
-| Outline width | 3.0 | Width of the solid sprite outline. A few pixels works best. |
+| Outline width | 2.0 | Width of the solid sprite outline. It sits 1 px from the item art. |
 | Toggle search | Enter | Enter, F1-F12, Numpad Enter, Tab, Backquote, Insert, Home, End, Page Up/Down, Pause, Scroll Lock, or keypad arithmetic keys. |
 
 The color row is a row of actual color swatches, not color names. The selected swatch gets a contrasting outline, and the search box border previews the selected color immediately. The custom hex field remains available for exact colors.
@@ -156,7 +156,7 @@ dist\ItemSearch\ItemSearch.dll
 dist\ItemSearch\manifest.xml
 dist\ItemSearch\preview.png
 dist\ItemSearch\README.md
-dist\ItemSearch-1.0.6.zip
+dist\ItemSearch-1.0.8.zip
 ```
 
 ### Build and install locally
