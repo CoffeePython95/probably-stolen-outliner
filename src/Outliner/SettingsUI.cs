@@ -169,8 +169,8 @@ internal static class SettingsUI
             capture?.BeginCapture();
         }, "toggle_key_button");
         CustomUIElement keyButton = b.Last;
-        keyButton.SetFixedWidth(180f);
-        keyButton.SetPreferredSize(180f, 24f);
+        keyButton.SetFixedWidth(280f);
+        keyButton.SetPreferredSize(280f, 30f);
 
         if (keyButton.root != null)
         {
@@ -196,9 +196,10 @@ internal static class SettingsUI
 
     private static void AddResetButton(CustomUIBuilder b, ConfigEntry entry, Action callback)
     {
-        b.AddButton("\u21BA", callback, "reset_" + entry.Key);
+        b.AddIconButton(ResetIcon.Sprite, 26f, callback, null, "reset_" + entry.Key);
         b.Last.SetFixedWidth(26f);
-        b.Last.SetPreferredSize(26f, 24f);
+        b.Last.SetPreferredSize(26f, 26f);
+        b.Last.SetImageColor(Color.white);
     }
     private static void ResizePreview(CustomUIElement preview, float value)
     {

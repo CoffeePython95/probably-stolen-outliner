@@ -66,12 +66,13 @@ internal static class ColorPickerUI
             swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 2f, false)));
         }
 
-        builder.AddButton("↺", delegate
+        builder.AddIconButton(ResetIcon.Sprite, 26f, delegate
         {
             ResetColor(colorEntry);
-        }, "reset_border_color");
+        }, null, "reset_border_color");
         builder.Last.SetFixedWidth(26f);
-        builder.Last.SetPreferredSize(26f, 24f);
+        builder.Last.SetPreferredSize(26f, 26f);
+        builder.Last.SetImageColor(Color.white);
         builder.End();
 
         builder.BeginRow(4f, TextAnchor.MiddleLeft);

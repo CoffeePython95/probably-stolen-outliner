@@ -56,7 +56,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.0.3.zip`.
+1. Download or build `Outliner-2.0.4.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -115,7 +115,7 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Outline width | 2.0 | Width of the solid sprite outline. The item preview below it updates with the width. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
-The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is a life-size item preview that changes every time the settings window is opened. Each individual setting has its own square cycling-arrow reset button.
+The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is a life-size item preview that uses the game grid and canvas scale, and it changes every time the settings window is opened. Each individual setting has its own square cycling-arrow reset button.
 
 ### Hotkey notes
 
@@ -158,7 +158,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.0.3.zip
+dist\Outliner-2.0.4.zip
 ```
 
 ### Build and install locally

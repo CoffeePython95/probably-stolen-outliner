@@ -35,6 +35,7 @@ internal static class PreviewUI
     private static Outline previewOutline;
     private static Color currentColor = Color.white;
     private static float currentWidth = 2f;
+    private static float previewScale = 1f;
 
     internal static void Build(CustomUIBuilder builder)
     {
@@ -46,17 +47,11 @@ internal static class PreviewUI
             grid = 16;
         }
 
-        Vector2 size;
         bool isFallback = sprite == null;
-        if (sprite != null)
-        {
-            size = new Vector2(item.Width * grid, item.Height * grid);
-        }
-        else
+        if (sprite == null)
         {
             CustomUIManager manager = CustomUIManager.Instance;
             sprite = manager != null ? manager.spriteSetting : null;
-            size = new Vector2(grid * 2, grid * 2);
         }
 
         builder.BeginRow(4f, TextAnchor.MiddleLeft);
@@ -64,8 +59,26 @@ internal static class PreviewUI
         builder.End();
 
         builder.BeginRow(0f, TextAnchor.MiddleLeft);
-        builder.AddImage(sprite, size.x, size.y, "outline_preview");
+        builder.AddImage(sprite, -1f, -1f, "outline_preview");
         CustomUIElement preview = builder.Last;
+
+        Canvas settingsCanvas = preview.root != null
+            ? preview.root.GetComponentInParent<Canvas>()
+            : null;
+        float settingsScale = settingsCanvas != null
+            ? Mathf.Max(0.01f, settingsCanvas.scaleFactor)
+            : 1f;
+        float gameScale = RenderHandler.current != null &&
+                          RenderHandler.current.windowUICanvas != null
+            ? Mathf.Max(0.01f, RenderHandler.current.windowUICanvas.scaleFactor)
+            : 1f;
+        previewScale = Mathf.Clamp(gameScale / settingsScale, 0.5f, 4f);
+
+        Vector2 baseSize = sprite != null && !isFallback
+            ? new Vector2(item.Width * grid, item.Height * grid)
+            : new Vector2(grid * 2, grid * 2);
+        Vector2 size = baseSize * previewScale;
+
         preview.SetFixedWidth(size.x);
         preview.SetPreferredSize(size.x, size.y);
         if (preview.image != null)
@@ -108,7 +121,8 @@ internal static class PreviewUI
         }
 
         previewOutline.effectColor = currentColor;
-        previewOutline.effectDistance = new Vector2(currentWidth, -currentWidth);
+        float width = currentWidth * previewScale;
+        previewOutline.effectDistance = new Vector2(width, -width);
         previewOutline.useGraphicAlpha = true;
         previewOutline.enabled = true;
     }
