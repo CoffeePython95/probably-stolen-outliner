@@ -1,5 +1,7 @@
 # Outliner
 
+Author: **PtrkPtrk**
+
 A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable solid outline around every match, every container that holds a match, and the storage tab containing it.
 
 The mod uses the game's built-in mod loader and UI. It does not need BepInEx, MelonLoader, or any injected DLL.
@@ -14,7 +16,7 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
-- **Color swatches plus custom hex**: click an actual color swatch, or enter a custom `#RRGGBB` / `#RRGGBBAA` value.
+- **Color swatches plus custom hex**: 16 actual color presets, a live-styled custom hex field, and a changing outlined-object preview. The selected swatch is enlarged and outlined.
 - **Configurable hotkey** with a safe default. `Enter` is not a native gameplay binding, and the mod ignores it while a menu button or text field has focus.
 
 ## Search rules
@@ -54,7 +56,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.0.0.zip`.
+1. Download or build `Outliner-2.0.1.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -107,13 +109,13 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Setting | Default | Notes |
 | --- | --- | --- |
 | Search box position | Bottom left | Drag the search box background or magnifier to move it. The position is saved automatically. |
-| Search box width | 320 | 200-700 UI pixels. |
-| Color | White | Click an actual color swatch. A `Custom` button switches to the hex field. |
-| Custom hex color | `#FFFFFF` | Used when the color swatches are set to **Custom**. |
+| Search box width | 320 | 200-700 UI pixels. A 1:1 preview box appears below the slider and updates while dragging. |
+| Color | White | Click an actual color swatch. The selected swatch is enlarged and outlined. |
+| Custom hex color | `#FFFFFF` | Selecting a swatch writes its hex here; typing a valid hex updates the field preview. |
 | Outline width | 2.0 | Width of the solid sprite outline. It sits 1 px from the item art. |
 | Toggle search | Enter | Enter, F1-F12, Numpad Enter, Tab, Backquote, Insert, Home, End, Page Up/Down, Pause, Scroll Lock, or keypad arithmetic keys. |
 
-The color row is a row of actual color swatches, not color names. The selected swatch gets a contrasting outline, and the search box border previews the selected color immediately. The custom hex field remains available for exact colors.
+The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. A small outlined item preview below the row changes every time the settings window is opened.
 
 ### Hotkey notes
 
@@ -156,7 +158,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.0.0.zip
+dist\Outliner-2.0.1.zip
 ```
 
 ### Build and install locally
@@ -246,7 +248,7 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
   %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\Player.log
   ```
 
-  Look for `Outliner.dll`, `Harmony: 10 method(s) patched`, and `Outliner enabled`.
+  Look for `Outliner.dll`, `Harmony: 11 method(s) patched`, and `Outliner enabled`.
 
 ### The mod is listed but disabled or refuses to load
 

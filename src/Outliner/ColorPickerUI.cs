@@ -5,46 +5,54 @@ using UnityEngine.UI;
 namespace Outliner;
 
 /// <summary>
-/// Replaces the plain color-preset dropdown with actual color swatches in the
-/// game's generated mod settings window.
+/// Custom color UI for the generated mod settings window: real swatches, a
+/// live-styled hex field, and a small outlined object preview.
 /// </summary>
 internal static class ColorPickerUI
 {
     private sealed class Swatch
     {
-        internal readonly string Choice;
+        internal readonly string Hex;
         internal readonly CustomUIElement Element;
         internal readonly Outline Selection;
 
-        internal Swatch(string choice, CustomUIElement element, Outline selection)
+        internal Swatch(string hex, CustomUIElement element, Outline selection)
         {
-            Choice = choice;
+            Hex = hex;
             Element = element;
             Selection = selection;
         }
     }
 
+    private static int previewIndex;
+    private static Outline previewOutline;
+    private static CustomUIElement hexInputElement;
+    private static List<Swatch> activeSwatches;
+
     internal static void Build(CustomUIBuilder builder, ConfigEntry entry)
     {
-        if (!(entry is ConfigEntry<string> stringEntry))
+        if (!(entry is ConfigEntry<string> colorEntry))
         {
             return;
         }
 
-        List<Swatch> swatches = new List<Swatch>();
+        string currentHex = NormalizeHex(colorEntry.Value);
+        Color currentColor = ModSettings.ParseColor(currentHex, Color.white);
+        List<Swatch> swatches = new List<Swatch>(ModSettings.Palette.Length);
+        activeSwatches = swatches;
+
         builder.BeginRow(4f, TextAnchor.MiddleLeft);
         builder.AddLabel("Color", "label_color_swatches");
         builder.AddFlexibleSpace();
 
-        for (int i = 1; i < ModSettings.PaletteChoices.Length; i++)
+        for (int i = 0; i < ModSettings.Palette.Length; i++)
         {
-            string choice = ModSettings.PaletteChoices[i];
-            Color color = ModSettings.GetPaletteColor(choice);
-            string selected = choice;
+            string hex = ModSettings.Palette[i].Hex;
+            Color color = ModSettings.ParseColor(hex, Color.white);
 
             builder.AddButton("", delegate
             {
-                Select(stringEntry, selected, swatches);
+                SelectColor(colorEntry, hex);
             }, "swatch_" + i);
 
             CustomUIElement element = builder.Last;
@@ -57,59 +65,121 @@ internal static class ColorPickerUI
             }
 
             element.SetImageColor(color);
-            swatches.Add(new Swatch(choice, element, EnsureSelectionOutline(element)));
+            swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 2f, false)));
         }
 
-        builder.AddButton("Custom", delegate
-        {
-            Select(stringEntry, ModSettings.CustomColorChoice, swatches);
-        }, "swatch_custom");
+        builder.End();
 
-        CustomUIElement custom = builder.Last;
-        custom.SetFixedWidth(62f);
-        custom.SetPreferredSize(62f, 24f);
-        swatches.Add(new Swatch(
-            ModSettings.CustomColorChoice,
-            custom,
-            EnsureSelectionOutline(custom)));
+        builder.BeginRow(4f, TextAnchor.MiddleLeft);
+        builder.AddLabel("Custom hex", "label_custom_hex");
+        builder.AddFlexibleSpace();
+        builder.AddInput("", currentHex, null, "border_color");
+
+        CustomUIElement hexInput = builder.Last;
+        hexInputElement = hexInput;
+        hexInput.SetFixedWidth(245f);
+        StyleHexInput(hexInput, currentColor);
+        if (hexInput.input != null)
+        {
+            hexInput.input.onValueChanged.AddListener(delegate(string value)
+            {
+                if (ModSettings.TryParseColor(value, out Color color))
+                {
+                    StyleHexInput(hexInput, color);
+                    RefreshSelection(swatches, NormalizeHex(value), color);
+                }
+            });
+        }
 
         builder.End();
-        Refresh(stringEntry.Value, swatches);
+
+        builder.BeginRow(4f, TextAnchor.MiddleLeft);
+        builder.AddLabel("Preview:", "label_outline_preview");
+        builder.AddFlexibleSpace();
+        builder.AddImage(NextPreviewSprite(), 64f, 64f, "outline_preview");
+
+        CustomUIElement preview = builder.Last;
+        if (preview.image != null)
+        {
+            preview.image.preserveAspect = true;
+            preview.image.raycastTarget = false;
+        }
+
+        previewOutline = EnsureOutline(preview, currentColor, 2.5f, true);
+        builder.End();
+
+        RefreshSelection(swatches, currentHex, currentColor);
     }
 
-    private static void Select(
-        ConfigEntry<string> entry,
-        string choice,
-        List<Swatch> swatches)
+    private static void SelectColor(ConfigEntry<string> entry, string hex)
     {
-        entry.Set(choice);
-        Refresh(choice, swatches);
+        entry.Set(hex);
+        Color color = ModSettings.ParseColor(hex, Color.white);
+        if (hexInputElement != null)
+        {
+            hexInputElement.SetString(hex);
+            StyleHexInput(hexInputElement, color);
+        }
+
+        RefreshSelection(activeSwatches, NormalizeHex(hex), color);
     }
 
-    private static void Refresh(string selected, List<Swatch> swatches)
+    private static void RefreshSelection(List<Swatch> swatches, string selectedHex, Color selectedColor)
     {
         for (int i = 0; i < swatches.Count; i++)
         {
             Swatch swatch = swatches[i];
-            bool active = swatch.Choice == selected;
-            if (swatch.Selection == null)
+            bool active = string.Equals(swatch.Hex, selectedHex, System.StringComparison.OrdinalIgnoreCase);
+            if (swatch.Selection != null)
             {
-                continue;
+                swatch.Selection.enabled = active;
+                if (active)
+                {
+                    Color swatchColor = ModSettings.ParseColor(swatch.Hex, Color.white);
+                    swatch.Selection.effectColor = Contrast(swatchColor);
+                    swatch.Selection.effectDistance = new Vector2(2f, -2f);
+                }
             }
 
-            swatch.Selection.enabled = active;
-            if (active)
+            if (swatch.Element != null && swatch.Element.root != null)
             {
-                Color color = ModSettings.GetPaletteColor(swatch.Choice);
-                float luminance = (0.299f * color.r) + (0.587f * color.g) + (0.114f * color.b);
-                swatch.Selection.effectColor = luminance > 0.55f
-                    ? new Color(0.04f, 0.04f, 0.04f, 1f)
-                    : Color.white;
+                swatch.Element.root.transform.localScale = active
+                    ? new Vector3(1.18f, 1.18f, 1f)
+                    : Vector3.one;
             }
+        }
+
+        if (previewOutline != null)
+        {
+            previewOutline.effectColor = selectedColor;
+            previewOutline.enabled = true;
         }
     }
 
-    private static Outline EnsureSelectionOutline(CustomUIElement element)
+    private static void StyleHexInput(CustomUIElement element, Color color)
+    {
+        if (element == null)
+        {
+            return;
+        }
+
+        if (element.input != null && element.input.textComponent != null)
+        {
+            element.input.textComponent.color = color;
+        }
+
+        Outline border = EnsureOutline(element, color, 2f, true);
+        if (border != null)
+        {
+            border.effectColor = color;
+        }
+    }
+
+    private static Outline EnsureOutline(
+        CustomUIElement element,
+        Color color,
+        float distance,
+        bool enabled)
     {
         if (element == null || element.root == null)
         {
@@ -122,9 +192,83 @@ internal static class ColorPickerUI
             outline = element.root.AddComponent<Outline>();
         }
 
-        outline.effectDistance = new Vector2(1f, -1f);
+        outline.effectColor = color;
+        outline.effectDistance = new Vector2(distance, -distance);
         outline.useGraphicAlpha = true;
-        outline.enabled = false;
+        outline.enabled = enabled;
         return outline;
+    }
+
+    private static Sprite NextPreviewSprite()
+    {
+        previewIndex++;
+        Sprite sprite = null;
+
+        // A changing sample of actual item art makes the preview useful. If
+        // an atlas is unavailable, fall back to the game's built-in UI icons.
+        switch (previewIndex % 4)
+        {
+            case 0:
+                sprite = RenderHandler.TryLoadFromAtlas("Items/items_winemaking", "bottle5");
+                break;
+            case 1:
+                sprite = RenderHandler.TryLoadFromAtlas("Items/items_backpack2", "simple_backpack_large");
+                break;
+            case 2:
+                sprite = RenderHandler.TryLoadFromAtlas("Items/water_container4", "pitcher");
+                break;
+            case 3:
+                sprite = RenderHandler.TryLoadFromAtlas("Items/items_winemaking", "illegal_yeast");
+                break;
+        }
+
+        if (sprite != null)
+        {
+            return sprite;
+        }
+
+        CustomUIManager manager = CustomUIManager.Instance;
+        if (manager == null)
+        {
+            return null;
+        }
+
+        Sprite[] fallback =
+        {
+            manager.spriteMagnifier,
+            manager.spriteSetting,
+            manager.spriteFile,
+            manager.spriteWarning,
+            manager.spriteGreenCheck
+        };
+
+        for (int i = 0; i < fallback.Length; i++)
+        {
+            Sprite candidate = fallback[(previewIndex + i) % fallback.Length];
+            if (candidate != null)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private static string NormalizeHex(string raw)
+    {
+        if (ModSettings.TryParseColor(raw, out Color color))
+        {
+            return "#" + ColorUtility.ToHtmlStringRGB(color);
+        }
+
+        return "#FFFFFF";
+    }
+
+    private static Color Contrast(Color background)
+    {
+        float luminance = (0.299f * background.r) + (0.587f * background.g) + (0.114f * background.b);
+        return luminance > 0.55f
+            ? new Color(0.04f, 0.04f, 0.04f, 1f)
+            : Color.white;
     }
 }

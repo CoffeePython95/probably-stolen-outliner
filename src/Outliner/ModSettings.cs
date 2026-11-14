@@ -10,22 +10,24 @@ internal static class ModSettings
     private const string HighlightSection = "Highlights";
     private const string HotkeySection = "Hotkey";
 
-    internal const string CustomColorChoice = "Custom (hex)";
-    internal static readonly string WhiteChoice = "<color=#FFFFFF>\u25A0</color> White";
-
-    internal static readonly string[] PaletteChoices =
+    internal static readonly (string Name, string Hex)[] Palette =
     {
-        CustomColorChoice,
-        "<color=#FFD24A>\u25A0</color> Gold",
-        "<color=#6BE675>\u25A0</color> Green",
-        "<color=#54D7FF>\u25A0</color> Cyan",
-        "<color=#FF7AC8>\u25A0</color> Pink",
-        "<color=#FF5A5A>\u25A0</color> Red",
-        WhiteChoice,
-        "<color=#9C7BFF>\u25A0</color> Purple",
-        "<color=#FF9F43>\u25A0</color> Orange",
-        "<color=#58E0C0>\u25A0</color> Mint",
-        "<color=#C7D0D8>\u25A0</color> Silver"
+        ("White", "#FFFFFF"),
+        ("Gold", "#FFD24A"),
+        ("Amber", "#FFB347"),
+        ("Orange", "#FF8A3D"),
+        ("Red", "#FF5A5A"),
+        ("Rose", "#FF7AC8"),
+        ("Pink", "#FF9DE2"),
+        ("Purple", "#B388FF"),
+        ("Violet", "#8A7BFF"),
+        ("Blue", "#54A8FF"),
+        ("Cyan", "#54D7FF"),
+        ("Teal", "#40E0D0"),
+        ("Mint", "#58E0C0"),
+        ("Green", "#6BE675"),
+        ("Lime", "#C6FF5A"),
+        ("Silver", "#C7D0D8")
     };
 
     private static readonly string[] HotkeyChoices =
@@ -48,7 +50,6 @@ internal static class ModSettings
         "Keypad /"
     };
 
-    private static ConfigEntry<string> colorPreset;
     private static ConfigEntry<string> borderColor;
     private static ConfigEntry<float> borderWidth;
     private static ConfigEntry<int> panelX;
@@ -87,21 +88,13 @@ internal static class ModSettings
             700,
             () => "Width of the search box in UI pixels. Drag the search box itself to move it.");
 
-        colorPreset = config.Define(
-            "color_preset",
-            WhiteChoice,
-            HighlightSection,
-            () => "Color palette",
-            PaletteChoices,
-            () => "Pick a ready-made glow color.");
-
         borderColor = config.Define(
             "border_color",
             "#FFFFFF",
             HighlightSection,
-            () => ColorLabel("Custom hex color"),
+            () => "Color",
             null,
-            () => "Used when the palette is set to Custom (hex). Accepts #RRGGBB or #RRGGBBAA.");
+            () => "Click a color swatch or enter a custom hex value. Accepts #RRGGBB or #RRGGBBAA.");
 
         borderWidth = config.Define(
             "border_width",
@@ -119,15 +112,6 @@ internal static class ModSettings
             () => "Toggle search",
             HotkeyChoices,
             () => "Key used to open and close the search box. Enter is not a native gameplay binding; the mod ignores it while a menu button or text field has focus.");
-
-        // The pre-palette default was gold. Move that old default to white,
-        // but leave any deliberate custom colors alone after this one-time
-        // migration (the palette is no longer Custom after the change).
-        if (colorPreset.Value == CustomColorChoice && borderColor.Value == "#FFD24A")
-        {
-            colorPreset.Set(WhiteChoice);
-            borderColor.Set("#FFFFFF");
-        }
 
         // Keep the outline compact and close to the item art.
         if (borderWidth.Value == 3f)
@@ -158,23 +142,7 @@ internal static class ModSettings
 
     internal static Color BorderColor
     {
-        get
-        {
-            if (colorPreset != null && colorPreset.Value != CustomColorChoice)
-            {
-                if (TryParseColor(colorPreset.Value, out Color preset))
-                {
-                    return preset;
-                }
-            }
-
-            return ParseColor(borderColor != null ? borderColor.Value : null, Color.white);
-        }
-    }
-
-    internal static Color GetPaletteColor(string choice)
-    {
-        return TryParseColor(choice, out Color color) ? color : Color.white;
+        get { return ParseColor(borderColor != null ? borderColor.Value : null, Color.white); }
     }
 
     internal static void SetPanelPosition(Vector2 position)
@@ -206,18 +174,12 @@ internal static class ModSettings
         get { return ParseKey(HotkeyName); }
     }
 
-    private static string ColorLabel(string text)
-    {
-        Color color = BorderColor;
-        return "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">\u25A0</color> " + text;
-    }
-
-    private static Color ParseColor(string raw, Color fallback)
+    internal static Color ParseColor(string raw, Color fallback)
     {
         return TryParseColor(raw, out Color color) ? color : fallback;
     }
 
-    private static bool TryParseColor(string raw, out Color color)
+    internal static bool TryParseColor(string raw, out Color color)
     {
         color = default;
         if (string.IsNullOrEmpty(raw))
