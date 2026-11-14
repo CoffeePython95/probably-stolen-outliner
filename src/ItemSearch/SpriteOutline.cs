@@ -259,6 +259,7 @@ internal sealed class SpriteOutline
             return default;
         }
 
+        bool[] sourceMask = BuildOpaqueMask(pixels, width, height);
         bool[] opaque = new bool[textureWidth * textureHeight];
         for (int y = 0; y < height; y++)
         {
@@ -266,7 +267,7 @@ internal sealed class SpriteOutline
             int targetRow = (y + margin) * textureWidth + margin;
             for (int x = 0; x < width; x++)
             {
-                opaque[targetRow + x] = pixels[sourceRow + x].a > 0.01f;
+                opaque[targetRow + x] = sourceMask[sourceRow + x];
             }
         }
 
@@ -417,6 +418,153 @@ internal sealed class SpriteOutline
                 RenderTexture.ReleaseTemporary(temporary);
             }
         }
+    }
+
+    private static bool[] BuildOpaqueMask(Color[] pixels, int width, int height)
+    {
+        int count = width * height;
+        bool[] alphaMask = new bool[count];
+        for (int i = 0; i < count; i++)
+        {
+            alphaMask[i] = pixels[i].a > 0.01f;
+        }
+
+        if (width < 3 || height < 3)
+        {
+            return alphaMask;
+        }
+
+        int borderPixels = 0;
+        int opaqueBorderPixels = 0;
+        for (int x = 0; x < width; x++)
+        {
+            CountBorder(alphaMask, x, borderPixels++, ref opaqueBorderPixels);
+            if (height > 1)
+            {
+                CountBorder(alphaMask, ((height - 1) * width) + x, borderPixels++, ref opaqueBorderPixels);
+            }
+        }
+
+        for (int y = 1; y < height - 1; y++)
+        {
+            CountBorder(alphaMask, y * width, borderPixels++, ref opaqueBorderPixels);
+            CountBorder(alphaMask, (y * width) + width - 1, borderPixels++, ref opaqueBorderPixels);
+        }
+
+        if (opaqueBorderPixels < borderPixels * 0.8f)
+        {
+            return alphaMask;
+        }
+
+        Color c0 = pixels[0];
+        Color c1 = pixels[width - 1];
+        Color c2 = pixels[(height - 1) * width];
+        Color c3 = pixels[((height - 1) * width) + width - 1];
+        if (!Similar(c0, c1) || !Similar(c0, c2) || !Similar(c0, c3))
+        {
+            return alphaMask;
+        }
+
+        Color reference = (c0 + c1 + c2 + c3) * 0.25f;
+        bool[] background = new bool[count];
+        Queue<int> queue = new Queue<int>();
+
+        for (int x = 0; x < width; x++)
+        {
+            SeedBackground(pixels, background, queue, x, reference);
+            SeedBackground(pixels, background, queue, ((height - 1) * width) + x, reference);
+        }
+
+        for (int y = 1; y < height - 1; y++)
+        {
+            SeedBackground(pixels, background, queue, y * width, reference);
+            SeedBackground(pixels, background, queue, (y * width) + width - 1, reference);
+        }
+
+        int[] offsetX = { -1, 1, 0, 0 };
+        int[] offsetY = { 0, 0, -1, 1 };
+        while (queue.Count > 0)
+        {
+            int index = queue.Dequeue();
+            int x = index % width;
+            int y = index / width;
+            for (int i = 0; i < 4; i++)
+            {
+                int nx = x + offsetX[i];
+                int ny = y + offsetY[i];
+                if (nx < 0 || ny < 0 || nx >= width || ny >= height)
+                {
+                    continue;
+                }
+
+                int next = (ny * width) + nx;
+                if (background[next] || !alphaMask[next])
+                {
+                    continue;
+                }
+
+                if (!Similar(pixels[next], reference))
+                {
+                    continue;
+                }
+
+                background[next] = true;
+                queue.Enqueue(next);
+            }
+        }
+
+        int remaining = 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (alphaMask[i] && !background[i])
+            {
+                remaining++;
+            }
+        }
+
+        if (remaining < count / 20)
+        {
+            return alphaMask;
+        }
+
+        bool[] result = new bool[count];
+        for (int i = 0; i < count; i++)
+        {
+            result[i] = alphaMask[i] && !background[i];
+        }
+
+        return result;
+    }
+
+    private static void CountBorder(bool[] mask, int index, int borderIndex, ref int opaqueBorderPixels)
+    {
+        if (mask[index])
+        {
+            opaqueBorderPixels++;
+        }
+    }
+
+    private static void SeedBackground(
+        Color[] pixels,
+        bool[] background,
+        Queue<int> queue,
+        int index,
+        Color reference)
+    {
+        if (background[index] || pixels[index].a <= 0.01f || !Similar(pixels[index], reference))
+        {
+            return;
+        }
+
+        background[index] = true;
+        queue.Enqueue(index);
+    }
+
+    private static bool Similar(Color first, Color second)
+    {
+        return Mathf.Abs(first.r - second.r) <= 0.12f &&
+               Mathf.Abs(first.g - second.g) <= 0.12f &&
+               Mathf.Abs(first.b - second.b) <= 0.12f;
     }
 
     private static int[] ComputeDistance(

@@ -24,6 +24,7 @@ internal static class SearchPanel
     private static RectTransform inputRect;
     private static Image iconImage;
     private static Outline panelOutline;
+    private static RectTransform gridRect;
     private static int focusTries;
 
     internal static bool IsAlive
@@ -72,7 +73,7 @@ internal static class SearchPanel
             return;
         }
 
-        RectTransform parent = ParentFor(entry);
+        RectTransform parent = PanelParent(entry);
         if (parent == null)
         {
             return;
@@ -138,6 +139,7 @@ internal static class SearchPanel
         inputRect = null;
         iconImage = null;
         panelOutline = null;
+        gridRect = null;
         focusTries = 0;
     }
 
@@ -148,7 +150,7 @@ internal static class SearchPanel
             return false;
         }
 
-        RectTransform parent = ParentFor(entry);
+        RectTransform parent = PanelParent(entry);
         if (parent == null)
         {
             return false;
@@ -276,6 +278,8 @@ internal static class SearchPanel
             return;
         }
 
+        gridRect = ParentFor(entry);
+
         float width = Mathf.Clamp(ModSettings.PanelWidth, 200, 700);
         rootRect.sizeDelta = new Vector2(width, PanelHeight);
         rootRect.anchorMin = Vector2.zero;
@@ -284,7 +288,21 @@ internal static class SearchPanel
 
         if (!SearchDragHandle.IsDragging)
         {
-            rootRect.anchoredPosition = new Vector2(ModSettings.PanelX, ModSettings.PanelY);
+            if (gridRect != null && rootRect.parent != gridRect)
+            {
+                // The panel lives on the top overlay, but its saved position
+                // is relative to the inventory grid so it stays useful when
+                // the inventory moves or resizes.
+                Vector3 world = gridRect.TransformPoint(new Vector3(
+                    gridRect.rect.min.x + ModSettings.PanelX,
+                    gridRect.rect.min.y + ModSettings.PanelY,
+                    0f));
+                rootRect.position = world;
+            }
+            else
+            {
+                rootRect.anchoredPosition = new Vector2(ModSettings.PanelX, ModSettings.PanelY);
+            }
         }
 
         if (panelOutline != null)
@@ -306,6 +324,17 @@ internal static class SearchPanel
         }
     }
 
+    private static RectTransform PanelParent(EmporiumEntry entry)
+    {
+        RenderHandler renderHandler = RenderHandler.current;
+        if (renderHandler != null && renderHandler.overlayRoot != null)
+        {
+            return renderHandler.overlayRoot.rectTransform;
+        }
+
+        return ParentFor(entry);
+    }
+
     private static RectTransform ParentFor(EmporiumEntry entry)
     {
         if (entry != null && entry.invElement != null && entry.invElement.inner != null)
@@ -323,7 +352,19 @@ internal static class SearchPanel
 
     private static void SavePosition(Vector2 position)
     {
-        ModSettings.SetPanelPosition(position);
+        if (rootRect != null && gridRect != null)
+        {
+            Vector3 world = rootRect.TransformPoint(rootRect.rect.min);
+            Vector3 local = gridRect.InverseTransformPoint(world);
+            ModSettings.SetPanelPosition(new Vector2(
+                local.x - gridRect.rect.min.x,
+                local.y - gridRect.rect.min.y));
+        }
+        else
+        {
+            ModSettings.SetPanelPosition(position);
+        }
+
         focusTries = 3;
     }
 
