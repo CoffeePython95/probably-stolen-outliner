@@ -56,7 +56,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.0.2.zip`.
+1. Download or build `Outliner-2.0.3.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -112,10 +112,10 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Search box width | 320 | 200-700 UI pixels. A 1:1 preview box appears below the slider and updates while dragging. |
 | Color | White | Click an actual color swatch. The selected swatch is enlarged and outlined. |
 | Custom hex color | `#FFFFFF` | Selecting a swatch writes its hex here; typing a valid hex updates the field preview. |
-| Outline width | 2.0 | Width of the solid sprite outline. It sits 1 px from the item art. |
-| Toggle search | Enter | Type a key name such as `Enter`, `F8`, `Insert`, or `Page Up`. Case-insensitive. |
+| Outline width | 2.0 | Width of the solid sprite outline. The item preview below it updates with the width. |
+| Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
-The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. A life-size outlined item preview below the row changes every time the settings window is opened; wide items are rotated 90 degrees to fit. Each individual setting has its own **Reset** button.
+The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is a life-size item preview that changes every time the settings window is opened. Each individual setting has its own square cycling-arrow reset button.
 
 ### Hotkey notes
 
@@ -158,7 +158,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.0.2.zip
+dist\Outliner-2.0.3.zip
 ```
 
 ### Build and install locally
@@ -185,12 +185,14 @@ src\Outliner\
   SearchController.cs    lifecycle, hotkey, refresh throttling
   SearchPanel.cs         draggable native search field on the inventory grid
   SearchDragHandle.cs    search box dragging
-  SearchMatcher.cs      word-prefix matcher and visible-tag extraction
+  SearchMatcher.cs       word-prefix matcher and visible-tag extraction
   HighlightController.cs outline lifecycle
   SpriteOutline.cs       solid sprite-silhouette outline
   TabHighlighter.cs      multi-tab storage tab highlighting
-  ColorPickerUI.cs       color swatches, hex field, and outline preview\n  SettingsUI.cs          custom settings rows with per-setting reset buttons
-  Patches.cs             Harmony patches for game UI and item elements
+  ColorPickerUI.cs       color swatches, hex field, and outline preview
+  SettingsUI.cs          custom settings rows with per-setting reset buttons
+  PreviewUI.cs           life-size outline preview
+  KeyCaptureBehaviour.cs key rebinding capture
 package\
   manifest.xml
   preview.png
@@ -278,6 +280,12 @@ Another mod or the game console may use the same key. Choose a different key in 
 ### `Enter` does something else
 
 The mod intentionally ignores the toggle while a menu button or text field has focus. If you want search to open from anywhere, choose an F-key or Insert instead.
+
+## Language support
+
+Search matching works with localized item names and localized type-tag labels. Words are lowercased with the invariant culture and tokenized as Unicode letters/digits, so non-English item names can be searched. The English type tags under the item name still work too.
+
+The mod's own settings labels are currently English-only; there is no separate mod localization file yet.
 
 ## Compatibility and safety
 

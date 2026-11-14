@@ -24,8 +24,6 @@ internal static class ColorPickerUI
         }
     }
 
-    private static int previewIndex;
-    private static Outline previewOutline;
     private static CustomUIElement hexInputElement;
     private static List<Swatch> activeSwatches;
 
@@ -68,12 +66,12 @@ internal static class ColorPickerUI
             swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 2f, false)));
         }
 
-        builder.AddButton("Reset", delegate
+        builder.AddButton("↺", delegate
         {
             ResetColor(colorEntry);
         }, "reset_border_color");
-        builder.Last.SetFixedWidth(58f);
-        builder.Last.SetPreferredSize(58f, 24f);
+        builder.Last.SetFixedWidth(26f);
+        builder.Last.SetPreferredSize(26f, 24f);
         builder.End();
 
         builder.BeginRow(4f, TextAnchor.MiddleLeft);
@@ -93,44 +91,15 @@ internal static class ColorPickerUI
                 {
                     StyleHexInput(hexInput, color);
                     RefreshSelection(swatches, NormalizeHex(value), color);
+                    PreviewUI.SetColor(color);
                 }
             });
         }
 
         builder.End();
 
-        builder.BeginRow(4f, TextAnchor.MiddleLeft);
-        builder.AddLabel("Preview:", "label_outline_preview");
-        builder.AddFlexibleSpace();
-        Sprite previewSprite = NextPreviewSprite();
-        builder.AddImage(previewSprite, -1f, -1f, "outline_preview");
-
-        CustomUIElement preview = builder.Last;
-        if (preview.image != null)
-        {
-            preview.image.preserveAspect = true;
-            preview.image.raycastTarget = false;
-        }
-
-        if (preview.root != null)
-        {
-            Vector2 native = previewSprite != null ? previewSprite.rect.size : new Vector2(64f, 64f);
-            bool rotate = native.x > native.y * 1.45f;
-            Vector2 display = rotate ? new Vector2(native.y, native.x) : native;
-            RectTransform rect = preview.root.GetComponent<RectTransform>();
-            if (rect != null)
-            {
-                rect.sizeDelta = display;
-                rect.localEulerAngles = rotate ? new Vector3(0f, 0f, 90f) : Vector3.zero;
-            }
-
-            preview.SetPreferredSize(display.x, display.y);
-        }
-
-        previewOutline = EnsureOutline(preview, currentColor, 2.5f, true);
-        builder.End();
-
         RefreshSelection(swatches, currentHex, currentColor);
+        PreviewUI.SetColor(currentColor);
     }
 
     private static void SelectColor(ConfigEntry<string> entry, string hex)
@@ -144,6 +113,7 @@ internal static class ColorPickerUI
         }
 
         RefreshSelection(activeSwatches, NormalizeHex(hex), color);
+        PreviewUI.SetColor(color);
     }
 
     private static void ResetColor(ConfigEntry<string> entry)
@@ -158,6 +128,7 @@ internal static class ColorPickerUI
         }
 
         RefreshSelection(activeSwatches, hex, color);
+        PreviewUI.SetColor(color);
     }
 
     private static void RefreshSelection(List<Swatch> swatches, string selectedHex, Color selectedColor)
@@ -185,11 +156,6 @@ internal static class ColorPickerUI
             }
         }
 
-        if (previewOutline != null)
-        {
-            previewOutline.effectColor = selectedColor;
-            previewOutline.enabled = true;
-        }
     }
 
     private static void StyleHexInput(CustomUIElement element, Color color)
@@ -233,58 +199,6 @@ internal static class ColorPickerUI
         outline.useGraphicAlpha = true;
         outline.enabled = enabled;
         return outline;
-    }
-
-    private static Sprite NextPreviewSprite()
-    {
-        previewIndex++;
-        Sprite sprite = null;
-
-        // A changing sample of actual item art makes the preview useful. If
-        // an atlas is unavailable, fall back to the game's built-in UI icons.
-        switch (previewIndex % 3)
-        {
-            case 0:
-                sprite = RenderHandler.TryLoadFromAtlas("Items/items_winemaking", "bottle5");
-                break;
-            case 1:
-                sprite = RenderHandler.TryLoadFromAtlas("Items/items_winemaking", "illegal_yeast");
-                break;
-            case 2:
-                sprite = RenderHandler.TryLoadFromAtlas("Items/water_container4", "pitcher");
-                break;
-        }
-
-        if (sprite != null && sprite.rect.width * sprite.rect.height <= 96f * 160f)
-        {
-            return sprite;
-        }
-
-        CustomUIManager manager = CustomUIManager.Instance;
-        if (manager == null)
-        {
-            return null;
-        }
-
-        Sprite[] fallback =
-        {
-            manager.spriteMagnifier,
-            manager.spriteSetting,
-            manager.spriteFile,
-            manager.spriteWarning,
-            manager.spriteGreenCheck
-        };
-
-        for (int i = 0; i < fallback.Length; i++)
-        {
-            Sprite candidate = fallback[(previewIndex + i) % fallback.Length];
-            if (candidate != null)
-            {
-                return candidate;
-            }
-        }
-
-        return null;
     }
 
     private static string NormalizeHex(string raw)

@@ -91,7 +91,7 @@ internal static class ModSettings
             HotkeySection,
             () => "Toggle search",
             null,
-            () => "Type a key name: Enter, F8, Insert, Page Up, etc. Enter is not a native gameplay binding; the mod ignores it while a menu button or text field has focus.");
+            () => "Click the key button, then press the key you want. Enter is not a native gameplay binding; the mod ignores it while a menu button or text field has focus.");
 
         // Keep the outline compact and close to the item art.
         if (borderWidth.Value == 3f)

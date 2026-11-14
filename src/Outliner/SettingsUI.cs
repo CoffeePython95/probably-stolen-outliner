@@ -24,6 +24,11 @@ internal static class SettingsUI
             case "toggle_key":
                 BuildKey(builder, config, entry);
                 break;
+            case "border_width":
+                BuildGeneric(builder, config, entry);
+                PreviewUI.SetWidth(entry.BoxedValue is float width ? width : 2f);
+                PreviewUI.Build(builder);
+                break;
             default:
                 BuildGeneric(builder, config, entry);
                 break;
@@ -69,10 +74,22 @@ internal static class SettingsUI
         }
 
         CustomUIElement widget = b.Last;
+        if (entry.Key == "border_width")
+        {
+            widget.OnSlider(delegate(float value)
+            {
+                PreviewUI.SetWidth(value);
+            });
+        }
+
         AddResetButton(b, entry, delegate
         {
             ResetEntry(entry);
             WriteWidget(entry, widget);
+            if (entry.Key == "border_width")
+            {
+                PreviewUI.SetWidth(entry.BoxedValue is float width ? width : 2f);
+            }
         });
         b.End();
     }
@@ -144,33 +161,45 @@ internal static class SettingsUI
         b.BeginRow(4f, TextAnchor.MiddleLeft);
         AddLabel(b, config, entry);
         b.AddFlexibleSpace();
-        b.AddInput("Enter, F8, Insert...", ConfigEntry.Format(entry.BoxedValue), null, entry.Key);
-        b.Last.SetFixedWidth(245f);
-        CustomUIElement input = b.Last;
-        if (input.input != null)
+
+        ConfigEntry<string> textEntry = entry as ConfigEntry<string>;
+        KeyCaptureBehaviour capture = null;
+        b.AddButton(ModSettings.HotkeyName, delegate
         {
-            input.input.onEndEdit.AddListener(delegate(string value)
+            capture?.BeginCapture();
+        }, "toggle_key_button");
+        CustomUIElement keyButton = b.Last;
+        keyButton.SetFixedWidth(180f);
+        keyButton.SetPreferredSize(180f, 24f);
+
+        if (keyButton.root != null)
+        {
+            capture = keyButton.root.AddComponent<KeyCaptureBehaviour>();
+            capture.Initialize(keyButton, delegate(string key)
             {
-                string normalized = ModSettings.NormalizeKey(value);
-                input.SetString(normalized);
+                textEntry?.Set(key);
             });
         }
 
         AddResetButton(b, entry, delegate
         {
             ResetEntry(entry);
-            input.SetString(ConfigEntry.Format(entry.BoxedValue));
+            string key = ConfigEntry.Format(entry.BoxedValue);
+            keyButton.SetText(key);
+            if (capture != null)
+            {
+                capture.SetLabel(key);
+            }
         });
         b.End();
     }
 
     private static void AddResetButton(CustomUIBuilder b, ConfigEntry entry, Action callback)
     {
-        b.AddButton("Reset", callback, "reset_" + entry.Key);
-        b.Last.SetFixedWidth(58f);
-        b.Last.SetPreferredSize(58f, 24f);
+        b.AddButton("\u21BA", callback, "reset_" + entry.Key);
+        b.Last.SetFixedWidth(26f);
+        b.Last.SetPreferredSize(26f, 24f);
     }
-
     private static void ResizePreview(CustomUIElement preview, float value)
     {
         float width = Mathf.Clamp(value, 200f, 700f);
