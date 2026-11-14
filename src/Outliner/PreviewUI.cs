@@ -27,7 +27,18 @@ internal static class PreviewUI
     {
         new FallbackItem("Items/items_winemaking", "bottle5"),
         new FallbackItem("Items/items_winemaking", "illegal_yeast"),
-        new FallbackItem("Items/water_container4", "pitcher")
+        new FallbackItem("Items/water_container4", "pitcher"),
+        new FallbackItem("Items/items_medical", "bandage_small"),
+        new FallbackItem("Items/items_food", "cheese"),
+        new FallbackItem("Items/items_food", "cat_bar"),
+        new FallbackItem("Items/items_misc", "the_coin"),
+        new FallbackItem("Items/items_misc", "blank_card"),
+        new FallbackItem("Items/items_misc", "liquid_luck_bottle"),
+        new FallbackItem("Items/items_winemaking", "yeast_gen"),
+        new FallbackItem("Items/water_container3", "50ml"),
+        new FallbackItem("Items/items_armor", "kotton_fabric"),
+        new FallbackItem("Items/items_hydroponic_plant", "fillerweed_seed"),
+        new FallbackItem("Items/items_tool2", "toolbox_new")
     };
 
     internal const float VisualScale = 1.5f;
@@ -49,9 +60,17 @@ internal static class PreviewUI
         Vector2 gameSize;
         if (!TryGetGameItem(out sprite, out gameSize))
         {
-            FallbackItem fallback = FallbackItems[previewIndex++ % FallbackItems.Length];
-            sprite = RenderHandler.TryLoadFromAtlas(fallback.Atlas, fallback.Sprite);
-            gameSize = sprite != null ? sprite.rect.size : Vector2.zero;
+            int start = previewIndex++ % FallbackItems.Length;
+            for (int i = 0; i < FallbackItems.Length; i++)
+            {
+                FallbackItem fallback = FallbackItems[(start + i) % FallbackItems.Length];
+                sprite = RenderHandler.TryLoadFromAtlas(fallback.Atlas, fallback.Sprite);
+                if (sprite != null)
+                {
+                    gameSize = sprite.rect.size;
+                    break;
+                }
+            }
         }
 
         builder.BeginRow(4f, TextAnchor.MiddleLeft);

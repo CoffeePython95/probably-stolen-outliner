@@ -56,7 +56,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.0.7.zip`.
+1. Download or build `Outliner-2.0.8.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -158,7 +158,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.0.7.zip
+dist\Outliner-2.0.8.zip
 ```
 
 ### Build and install locally
