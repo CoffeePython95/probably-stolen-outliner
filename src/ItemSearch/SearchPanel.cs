@@ -182,6 +182,9 @@ internal static class SearchPanel
         SearchDragHandle drag = root.AddComponent<SearchDragHandle>();
         drag.Initialize(rootRect, SavePosition);
 
+        LayoutElement layout = root.AddComponent<LayoutElement>();
+        layout.ignoreLayout = true;
+
         // The CustomUI input prefab is wider than this compact panel. Clip it
         // to the panel instead of letting it draw over half the inventory.
         root.AddComponent<RectMask2D>();
@@ -281,12 +284,7 @@ internal static class SearchPanel
 
         if (!SearchDragHandle.IsDragging)
         {
-            RectTransform parentRect = rootRect.parent as RectTransform;
-            float maxX = parentRect != null ? Mathf.Max(0f, parentRect.rect.width - width) : 4000f;
-            float maxY = parentRect != null ? Mathf.Max(0f, parentRect.rect.height - PanelHeight) : 4000f;
-            rootRect.anchoredPosition = new Vector2(
-                Mathf.Clamp(ModSettings.PanelX, 0f, maxX),
-                Mathf.Clamp(ModSettings.PanelY, 0f, maxY));
+            rootRect.anchoredPosition = new Vector2(ModSettings.PanelX, ModSettings.PanelY);
         }
 
         if (panelOutline != null)

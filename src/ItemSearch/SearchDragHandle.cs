@@ -35,18 +35,7 @@ public sealed class SearchDragHandle : MonoBehaviour, IBeginDragHandler, IDragHa
 
         Canvas canvas = GetComponentInParent<Canvas>();
         float scale = canvas != null ? Mathf.Max(0.0001f, canvas.scaleFactor) : 1f;
-        Vector2 position = target.anchoredPosition + (eventData.delta / scale);
-
-        RectTransform parent = target.parent as RectTransform;
-        if (parent != null)
-        {
-            float maxX = Mathf.Max(0f, parent.rect.width - target.rect.width);
-            float maxY = Mathf.Max(0f, parent.rect.height - target.rect.height);
-            position.x = Mathf.Clamp(position.x, 0f, maxX);
-            position.y = Mathf.Clamp(position.y, 0f, maxY);
-        }
-
-        target.anchoredPosition = position;
+        target.anchoredPosition += eventData.delta / scale;
     }
 
     public void OnEndDrag(PointerEventData eventData)

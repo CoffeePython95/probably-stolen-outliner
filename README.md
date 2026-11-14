@@ -11,7 +11,8 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match is tinted and outlined.
 - **Solid sprite outline**: generated from the item sprite's alpha, with a small transparent gap, so it follows the actual art instead of the rectangular inventory slot.
-- **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere; the position is saved.
+- **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
+- **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
 - **Color swatches plus custom hex**: click an actual color swatch, or enter a custom `#RRGGBB` / `#RRGGBBAA` value.
 - **Configurable hotkey** with a safe default. `Enter` is not a native gameplay binding, and the mod ignores it while a menu button or text field has focus.
@@ -53,7 +54,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `ItemSearch-1.0.4.zip`.
+1. Download or build `ItemSearch-1.0.5.zip`.
 2. Extract the `ItemSearch` folder into:
 
    ```text
@@ -155,7 +156,7 @@ dist\ItemSearch\ItemSearch.dll
 dist\ItemSearch\manifest.xml
 dist\ItemSearch\preview.png
 dist\ItemSearch\README.md
-dist\ItemSearch-1.0.4.zip
+dist\ItemSearch-1.0.5.zip
 ```
 
 ### Build and install locally
@@ -245,7 +246,7 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
   %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\Player.log
   ```
 
-  Look for `ItemSearch.dll`, `Harmony: 9 method(s) patched`, and `Item Search enabled`.
+  Look for `ItemSearch.dll`, `Harmony: 10 method(s) patched`, and `Item Search enabled`.
 
 ### The mod is listed but disabled or refuses to load
 
@@ -262,7 +263,7 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
 ### The search box is off-screen
 
 - Drag it by its background or magnifier icon. It is clamped to the inventory grid while dragging.
-- If a saved position no longer fits after the inventory resizes, the mod clamps it back into view on the next layout.
+- The position is saved automatically; drag it back if you move it off-screen.
 
 ### Typing `ttle` does not find Bottle
 

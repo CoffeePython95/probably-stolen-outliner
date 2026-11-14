@@ -25,6 +25,9 @@ internal sealed class SpriteOutline
         new Dictionary<Sprite, Dictionary<int, Generated>>();
 
     private static readonly List<Texture2D> GeneratedTextures = new List<Texture2D>();
+    private static readonly Dictionary<Texture2D, Texture2D> ReadableTextures =
+        new Dictionary<Texture2D, Texture2D>();
+
     private static bool warnedFallback;
 
     private readonly TreeNodeRender background;
@@ -218,6 +221,15 @@ internal sealed class SpriteOutline
 
         GeneratedTextures.Clear();
         Cache.Clear();
+        foreach (Texture2D texture in ReadableTextures.Values)
+        {
+            if (texture != null)
+            {
+                UnityEngine.Object.Destroy(texture);
+            }
+        }
+
+        ReadableTextures.Clear();
     }
 
     private static Generated GetGenerated(Sprite source, int thickness)
@@ -344,28 +356,54 @@ internal sealed class SpriteOutline
             }
         }
 
+        Texture2D readable = GetReadableTexture(texture);
+        if (readable == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return readable.GetPixels(
+                Mathf.RoundToInt(rect.x),
+                Mathf.RoundToInt(rect.y),
+                width,
+                height);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static Texture2D GetReadableTexture(Texture2D texture)
+    {
+        if (ReadableTextures.TryGetValue(texture, out Texture2D cached) && cached != null)
+        {
+            return cached;
+        }
+
         RenderTexture temporary = null;
         RenderTexture previous = RenderTexture.active;
-        Texture2D copy = null;
         try
         {
             temporary = RenderTexture.GetTemporary(
-                width,
-                height,
+                texture.width,
+                texture.height,
                 0,
                 RenderTextureFormat.ARGB32,
                 RenderTextureReadWrite.Default);
-            Graphics.Blit(
-                texture,
-                temporary,
-                new Vector2(rect.width / texture.width, rect.height / texture.height),
-                new Vector2(rect.x / texture.width, rect.y / texture.height));
+            Graphics.Blit(texture, temporary);
 
             RenderTexture.active = temporary;
-            copy = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            copy.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
+            Texture2D copy = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false)
+            {
+                name = "ItemSearchReadableTexture"
+            };
+            copy.ReadPixels(new Rect(0f, 0f, texture.width, texture.height), 0, 0);
             copy.Apply(false, false);
-            return copy.GetPixels();
+            ReadableTextures[texture] = copy;
+            return copy;
         }
         catch
         {
@@ -377,11 +415,6 @@ internal sealed class SpriteOutline
             if (temporary != null)
             {
                 RenderTexture.ReleaseTemporary(temporary);
-            }
-
-            if (copy != null)
-            {
-                UnityEngine.Object.Destroy(copy);
             }
         }
     }

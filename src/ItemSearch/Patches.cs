@@ -83,6 +83,26 @@ internal static class ItemMultiSelectPressPatch
     }
 }
 
+[HarmonyPatch(typeof(ItemTooltipHandler), "OnEventUpdate", new Type[] { })]
+internal static class ItemTooltipUpdatePatch
+{
+    [HarmonyPrefix]
+    internal static bool Prefix()
+    {
+        if (!SearchPanel.ContainsPointer())
+        {
+            return true;
+        }
+
+        if (OverlayHandler.current != null)
+        {
+            OverlayHandler.current.HideTooltip();
+        }
+
+        return false;
+    }
+}
+
 [HarmonyPatch(typeof(ModConfigWindow), "BuildEntry", new Type[]
 {
     typeof(CustomUIBuilder),
