@@ -256,6 +256,13 @@ internal sealed class SpriteOutline
         ReadableTextures.Clear();
     }
 
+    internal static Sprite GetGeneratedPreview(Sprite source, int thickness, out int margin)
+    {
+        Generated generated = GetGenerated(source, Mathf.Clamp(thickness, 1, 6));
+        margin = generated.Margin;
+        return generated.Sprite;
+    }
+
     private static Generated GetGenerated(Sprite source, int thickness)
     {
         if (source == null || source.texture == null)

@@ -130,3 +130,15 @@ internal static class ModConfigWindowBuildEntryPatch
         return false;
     }
 }
+[HarmonyPatch(typeof(StoreUIManager), "Update", new Type[] { })]
+internal static class StoreUIManagerUpdatePatch
+{
+    [HarmonyPostfix]
+    internal static void Postfix(StoreUIManager __instance)
+    {
+        if (__instance.controlHintOverlay != null && __instance.controlHintOverlay.activeInHierarchy)
+        {
+            ShortcutHintUI.Ensure(__instance.controlHintOverlay);
+        }
+    }
+}

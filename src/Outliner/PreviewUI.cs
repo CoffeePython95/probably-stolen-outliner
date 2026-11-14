@@ -1,69 +1,79 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Outliner;
 
 /// <summary>
-/// Life-size outline preview shown below the outline-width setting.
+/// Life-size item preview shown below the outline-width setting. The preview
+/// is composited from the item sprite and a generated gap outline, so it
+/// matches the in-game outline at every width.
 /// </summary>
 internal static class PreviewUI
 {
-    private sealed class PreviewItem
+    private sealed class FallbackItem
     {
         internal readonly string Atlas;
         internal readonly string Sprite;
-        internal readonly int Width;
-        internal readonly int Height;
 
-        internal PreviewItem(string atlas, string sprite, int width, int height)
+        internal FallbackItem(string atlas, string sprite)
         {
             Atlas = atlas;
             Sprite = sprite;
-            Width = width;
-            Height = height;
         }
     }
 
-    private static readonly PreviewItem[] Items =
+    private static readonly FallbackItem[] FallbackItems =
     {
-        new PreviewItem("Items/items_winemaking", "bottle5", 1, 4),
-        new PreviewItem("Items/items_winemaking", "illegal_yeast", 1, 2),
-        new PreviewItem("Items/water_container4", "pitcher", 3, 4)
+        new FallbackItem("Items/items_winemaking", "bottle5"),
+        new FallbackItem("Items/items_winemaking", "illegal_yeast"),
+        new FallbackItem("Items/water_container4", "pitcher")
     };
 
     private static int previewIndex;
-    private static Outline previewOutline;
     private static Color currentColor = Color.white;
     private static float currentWidth = 2f;
-    private static float previewScale = 1f;
+
+    private static CustomUIElement previewRoot;
+    private static Image baseImage;
+    private static Image outlineImage;
+    private static Sprite baseSprite;
+    private static Vector2 baseGameSize;
+    private static float canvasScale = 1f;
 
     internal static void Build(CustomUIBuilder builder)
     {
-        PreviewItem item = Items[previewIndex++ % Items.Length];
-        Sprite sprite = RenderHandler.TryLoadFromAtlas(item.Atlas, item.Sprite);
-        int grid = UISettings.current != null ? UISettings.current.gridSize : 16;
-        if (grid < 1)
+        Sprite sprite;
+        Vector2 gameSize;
+        if (!TryGetGameItem(out sprite, out gameSize))
         {
-            grid = 16;
-        }
-
-        bool isFallback = sprite == null;
-        if (sprite == null)
-        {
-            CustomUIManager manager = CustomUIManager.Instance;
-            sprite = manager != null ? manager.spriteSetting : null;
+            FallbackItem fallback = FallbackItems[previewIndex++ % FallbackItems.Length];
+            sprite = RenderHandler.TryLoadFromAtlas(fallback.Atlas, fallback.Sprite);
+            gameSize = sprite != null ? sprite.rect.size : Vector2.zero;
         }
 
         builder.BeginRow(4f, TextAnchor.MiddleLeft);
         builder.AddLabel("Preview:", "label_outline_preview");
         builder.End();
 
-        builder.BeginRow(0f, TextAnchor.MiddleLeft);
-        builder.AddImage(sprite, -1f, -1f, "outline_preview");
-        CustomUIElement preview = builder.Last;
+        if (sprite == null || gameSize.x <= 0f || gameSize.y <= 0f)
+        {
+            return;
+        }
 
-        Canvas settingsCanvas = preview.root != null
-            ? preview.root.GetComponentInParent<Canvas>()
+        builder.BeginRow(0f, TextAnchor.MiddleLeft);
+        builder.AddImage((Sprite)null, 1f, 1f, "outline_preview");
+        previewRoot = builder.Last;
+        if (previewRoot.image != null)
+        {
+            previewRoot.image.sprite = null;
+            previewRoot.image.type = Image.Type.Simple;
+            previewRoot.image.color = new Color(0f, 0f, 0f, 0f);
+            previewRoot.image.raycastTarget = false;
+        }
+
+        Canvas settingsCanvas = previewRoot.root != null
+            ? previewRoot.root.GetComponentInParent<Canvas>()
             : null;
         float settingsScale = settingsCanvas != null
             ? Mathf.Max(0.01f, settingsCanvas.scaleFactor)
@@ -72,74 +82,151 @@ internal static class PreviewUI
                           RenderHandler.current.windowUICanvas != null
             ? Mathf.Max(0.01f, RenderHandler.current.windowUICanvas.scaleFactor)
             : 1f;
-        previewScale = Mathf.Clamp(gameScale / settingsScale, 0.5f, 4f);
+        canvasScale = Mathf.Clamp(gameScale / settingsScale, 0.5f, 4f);
 
-        Vector2 baseSize = sprite != null && !isFallback
-            ? new Vector2(item.Width * grid, item.Height * grid)
-            : new Vector2(grid * 2, grid * 2);
-        Vector2 size = baseSize * previewScale;
-
-        preview.SetFixedWidth(size.x);
-        preview.SetPreferredSize(size.x, size.y);
-        if (preview.image != null)
-        {
-            preview.image.preserveAspect = isFallback;
-            preview.image.raycastTarget = false;
-        }
-
-        if (preview.root != null)
-        {
-            RectTransform rect = preview.root.GetComponent<RectTransform>();
-            if (rect != null)
-            {
-                rect.sizeDelta = size;
-            }
-        }
-
-        previewOutline = EnsureOutline(preview);
-        ApplyStyle();
+        baseSprite = sprite;
+        baseGameSize = gameSize;
+        CreateImages();
+        Rebuild();
         builder.End();
     }
 
     internal static void SetColor(Color color)
     {
         currentColor = color;
-        ApplyStyle();
+        if (outlineImage != null)
+        {
+            outlineImage.color = currentColor;
+        }
     }
 
     internal static void SetWidth(float width)
     {
         currentWidth = Mathf.Clamp(width, 0.5f, 6f);
-        ApplyStyle();
+        Rebuild();
     }
 
-    private static void ApplyStyle()
+    private static void CreateImages()
     {
-        if (previewOutline == null)
+        if (previewRoot == null || previewRoot.root == null)
         {
             return;
         }
 
-        previewOutline.effectColor = currentColor;
-        float width = currentWidth * previewScale;
-        previewOutline.effectDistance = new Vector2(width, -width);
-        previewOutline.useGraphicAlpha = true;
-        previewOutline.enabled = true;
+        outlineImage = CreateImage("OutlinerPreviewOutline", currentColor);
+        baseImage = CreateImage("OutlinerPreviewBase", Color.white);
+        baseImage.sprite = baseSprite;
+        baseImage.preserveAspect = false;
+        baseImage.raycastTarget = false;
     }
 
-    private static Outline EnsureOutline(CustomUIElement element)
+    private static Image CreateImage(string name, Color color)
     {
-        if (element == null || element.root == null)
+        GameObject gameObject = new GameObject(name, typeof(RectTransform), typeof(Image));
+        RectTransform rect = gameObject.GetComponent<RectTransform>();
+        rect.SetParent(previewRoot.root.transform, false);
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = Vector2.zero;
+
+        Image image = gameObject.GetComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        image.type = Image.Type.Simple;
+        image.preserveAspect = false;
+        return image;
+    }
+
+    private static void Rebuild()
+    {
+        if (previewRoot == null || baseImage == null || outlineImage == null)
         {
-            return null;
+            return;
         }
 
-        Outline outline = element.root.GetComponent<Outline>();
+        int thickness = Mathf.Clamp(Mathf.RoundToInt(currentWidth), 1, 6);
+        Sprite outline = SpriteOutline.GetGeneratedPreview(baseSprite, thickness, out int margin);
         if (outline == null)
         {
-            outline = element.root.AddComponent<Outline>();
+            outlineImage.enabled = false;
+        }
+        else
+        {
+            outlineImage.enabled = true;
+            outlineImage.sprite = outline;
+            outlineImage.color = currentColor;
         }
 
-        return outline;
+        Vector2 baseSize = baseGameSize * canvasScale;
+        Vector2 outlineSize = (baseGameSize + new Vector2(margin * 2f, margin * 2f)) * canvasScale;
+        baseImage.rectTransform.sizeDelta = baseSize;
+        outlineImage.rectTransform.sizeDelta = outlineSize;
+
+        RectTransform rootRect = previewRoot.root.GetComponent<RectTransform>();
+        if (rootRect != null)
+        {
+            rootRect.sizeDelta = outlineSize;
+        }
+
+        previewRoot.SetFixedWidth(outlineSize.x);
+        previewRoot.SetPreferredSize(outlineSize.x, outlineSize.y);
+
+        if (outlineImage != null)
+        {
+            outlineImage.transform.SetAsFirstSibling();
+        }
+
+        if (baseImage != null)
+        {
+            baseImage.transform.SetAsLastSibling();
+        }
+    }
+
+    private static bool TryGetGameItem(out Sprite sprite, out Vector2 gameSize)
+    {
+        sprite = null;
+        gameSize = Vector2.zero;
+        if (!PlayerStore.HasInstance)
+        {
+            return false;
+        }
+
+        List<GameItemElement> candidates = new List<GameItemElement>();
+        List<GameItem> items = PlayerStore.Instance.FindAllItem();
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (!(items[i] is GameItemElement element) || element.IsDestroyed() ||
+                element.background == null || element.background.image == null ||
+                element.background.image.sprite == null || element.modifiedShape == null)
+            {
+                continue;
+            }
+
+            int width = element.modifiedShape.width;
+            int height = element.modifiedShape.height;
+            if (width < 1 || height < 1 || width > 4 || height > 4 || width * height > 8)
+            {
+                continue;
+            }
+
+            candidates.Add(element);
+        }
+
+        if (candidates.Count == 0)
+        {
+            return false;
+        }
+
+        GameItemElement chosen = candidates[previewIndex++ % candidates.Count];
+        sprite = chosen.background.image.sprite;
+        gameSize = chosen.background.rectTransform.rect.size;
+        if (gameSize.x <= 0f || gameSize.y <= 0f)
+        {
+            gameSize = sprite.rect.size;
+        }
+
+        return true;
     }
 }

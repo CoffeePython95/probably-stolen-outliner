@@ -17,7 +17,7 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
 - **Color swatches plus custom hex**: 16 actual color presets, a live-styled custom hex field, and a changing outlined-object preview. The selected swatch is enlarged and outlined.
-- **Configurable hotkey** with a safe default. `Enter` is not a native gameplay binding, and the mod ignores it while a menu button or text field has focus.
+- **Configurable hotkey** with a safe default. Click the key button and press the key you want. The current search key is also shown in the game's load-time Keyboard Shortcuts overlay.
 
 ## Search rules
 
@@ -56,7 +56,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.0.4.zip`.
+1. Download or build `Outliner-2.0.5.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -115,7 +115,7 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Outline width | 2.0 | Width of the solid sprite outline. The item preview below it updates with the width. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
-The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is a life-size item preview that uses the game grid and canvas scale, and it changes every time the settings window is opened. Each individual setting has its own square cycling-arrow reset button.
+The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is a life-size item preview based on the actual in-game item rectangle and canvas scale, with the generated outline composited in, so it matches the game and stays clean at maximum width. It changes every time the settings window is opened. Each individual setting has its own square cycling-arrow reset button.
 
 ### Hotkey notes
 
@@ -158,7 +158,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.0.4.zip
+dist\Outliner-2.0.5.zip
 ```
 
 ### Build and install locally
@@ -193,6 +193,8 @@ src\Outliner\
   SettingsUI.cs          custom settings rows with per-setting reset buttons
   PreviewUI.cs           life-size outline preview
   KeyCaptureBehaviour.cs key rebinding capture
+  ResetIcon.cs           generated square reset icon
+  ShortcutHintUI.cs      search key in the shortcut overlay
 package\
   manifest.xml
   preview.png
@@ -250,7 +252,7 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
   %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\Player.log
   ```
 
-  Look for `Outliner.dll`, `Harmony: 10 method(s) patched`, and `Outliner enabled`.
+  Look for `Outliner.dll`, `Harmony: 11 method(s) patched`, and `Outliner enabled`.
 
 ### The mod is listed but disabled or refuses to load
 

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -169,8 +170,15 @@ internal static class SettingsUI
             capture?.BeginCapture();
         }, "toggle_key_button");
         CustomUIElement keyButton = b.Last;
-        keyButton.SetFixedWidth(280f);
-        keyButton.SetPreferredSize(280f, 30f);
+        keyButton.SetFixedWidth(320f);
+        keyButton.SetPreferredSize(320f, 32f);
+        if (keyButton.text != null)
+        {
+            keyButton.text.alignment = TextAlignmentOptions.Center;
+            keyButton.text.enableWordWrapping = false;
+            keyButton.text.overflowMode = TextOverflowModes.Overflow;
+            keyButton.text.fontSize = 18f;
+        }
 
         if (keyButton.root != null)
         {
