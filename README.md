@@ -1,35 +1,36 @@
 # Inventory Item Search
 
-A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable glow outline around every match and every container that holds a match.
+A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable glow outline around every match, every container that holds a match, and the storage tab containing it.
 
 The mod uses the game's built-in mod loader and UI. It does not need BepInEx, MelonLoader, or any injected DLL.
 
 ## Features
 
-- **Whole-word, case-insensitive search** over the visible item name and the type tags shown under it.
+- **Word-prefix, case-insensitive search** over the visible item name and the type tags shown under it. Typing `bott` already finds **Bottle**.
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match is tinted and outlined.
-- **Glow outline**, not a flat border. Three contour layers fade outward from the configured color.
-- **Native search box** anchored to the main inventory grid. The default is the bottom-left corner; the corner, offsets, and width are configurable.
+- **Sprite outline with glow**: the game's UI outline effect follows the item's actual transparent silhouette, not its rectangular inventory slot.
+- **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere; the position is saved.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
-- **Color palette plus custom hex**: choose a ready-made color from the settings dropdown, or enter a custom `#RRGGBB` / `#RRGGBBAA` value.
+- **Color swatches plus custom hex**: click an actual color swatch, or enter a custom `#RRGGBB` / `#RRGGBBAA` value.
 - **Configurable hotkey** with a safe default. `Enter` is not a native gameplay binding, and the mod ignores it while a menu button or text field has focus.
 
 ## Search rules
 
-Search is **whole-word and case-insensitive**. It deliberately does not match the middle of a word.
+Search is **word-prefix and case-insensitive**. Each query word is matched against the beginning of a word, so partial typing works, but the middle of a word does not.
 
 | Query | Item | Result |
 | --- | --- | --- |
+| `bott` | Bottle | Match |
 | `bottle` | Bottle | Match |
 | `ttle` | Bottle | No match |
-| `water pitcher` | Water Pitcher | Match (both words must be present) |
+| `water pit` | Water Pitcher | Match (both prefixes must be present) |
 | `household` | Item with `HOUSEHOLD_GOOD` | Match |
 | `substance` | Item with `SUBSTANCE` | Match |
 | `filter` | Item with the `FILTER` type tag | Match |
 
-Multiple words use **AND** semantics: every word must appear somewhere in the item's searchable name/tag data. The words do not need to be adjacent, so `pitcher water` matches **Water Pitcher**.
+Multiple words use **AND** semantics: every prefix must match the beginning of a word somewhere in the item's searchable name/tag data. The words do not need to be adjacent, so `pitcher water` matches **Water Pitcher**.
 
 Search sources include:
 
@@ -52,7 +53,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `ItemSearch-1.0.1.zip`.
+1. Download or build `ItemSearch-1.0.2.zip`.
 2. Extract the `ItemSearch` folder into:
 
    ```text
@@ -79,7 +80,7 @@ Do not place the ZIP itself inside `Mods`; extract it first.
 
 1. Open the store/emporium and make sure the main inventory is visible.
 2. Press **Enter** (default) to open the search box.
-3. Type a whole word or several words, for example:
+3. Start typing the beginning of a word, or several words, for example:
 
    ```text
    water
@@ -92,7 +93,7 @@ Do not place the ZIP itself inside `Mods`; extract it first.
 5. Press **Enter** again or `Escape` to close the search. The query is cleared on close.
 6. Clicking elsewhere does not close the box, so you can inspect or open a highlighted container while the search remains active.
 
-The search box is attached to the main inventory grid and follows its position when the inventory is resized. It defaults to the bottom-left of the grid. If it covers items you want to click, move it with the settings.
+The search box is attached to the main inventory grid and defaults to the bottom-left of the grid. Click and drag its dark background to move it anywhere on the inventory. Its position is saved automatically in the mod config.
 
 ## Settings
 
@@ -104,16 +105,14 @@ Open **Mods -> Inventory Item Search -> gear button**. Settings are saved to:
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| Search box corner | Bottom left | Bottom left/right or top left/right of the main inventory grid. |
-| Horizontal offset | 12 | UI pixels from the chosen corner. Negative values move outward. |
-| Vertical offset | 12 | UI pixels from the chosen corner. Negative values move outward. |
+| Search box position | Bottom left | Drag the search box background or magnifier to move it. The position is saved automatically. |
 | Search box width | 320 | 200-700 UI pixels. |
-| Color palette | Custom (hex) | Ready-made glow colors shown in color in the dropdown. |
-| Custom hex color | `#FFD24A` | Used when the palette is set to **Custom (hex)**. |
-| Outline width | 2.0 | The three-layer glow scales with this value and the game's grid size. |
+| Color | White | Click an actual color swatch. A `Custom` button switches to the hex field. |
+| Custom hex color | `#FFFFFF` | Used when the color swatches are set to **Custom**. |
+| Outline width | 2.0 | Width of the sprite outline; the soft outer layer scales with it. |
 | Toggle search | Enter | Enter, F1-F12, Numpad Enter, Tab, Backquote, Insert, Home, End, Page Up/Down, Pause, Scroll Lock, or keypad arithmetic keys. |
 
-The color palette is the visual way to choose a border color. The palette entries and the settings label show the actual color, and the search box outline previews it immediately after applying. Keeping the custom hex field means exact colors can still be shared or copied.
+The color row is a row of actual color swatches, not color names. The selected swatch gets a contrasting outline, and the search box border previews the selected color immediately. The custom hex field remains available for exact colors.
 
 ### Hotkey notes
 
@@ -156,7 +155,7 @@ dist\ItemSearch\ItemSearch.dll
 dist\ItemSearch\manifest.xml
 dist\ItemSearch\preview.png
 dist\ItemSearch\README.md
-dist\ItemSearch-1.0.1.zip
+dist\ItemSearch-1.0.2.zip
 ```
 
 ### Build and install locally
@@ -181,14 +180,14 @@ src\ItemSearch\
   ModEntry.cs            IMod entry point
   ModSettings.cs         ModConfig settings, palette, hotkey
   SearchController.cs    lifecycle, hotkey, refresh throttling
-  SearchPanel.cs         native search field attached to inventory grid
-  ItemSearchMatcher.cs   whole-word matcher and visible-tag extraction
-  HighlightController.cs frame lifecycle
+  SearchPanel.cs         draggable native search field on the inventory grid
+  SearchDragHandle.cs    search box dragging
+  ItemSearchMatcher.cs   word-prefix matcher and visible-tag extraction
+  HighlightController.cs outline lifecycle
+  SpriteOutline.cs       sprite-silhouette outline + glow
   TabHighlighter.cs      multi-tab storage tab highlighting
-  BorderFrame.cs         three-layer glow contour
-  OutlineGeometry.cs     footprint contour extraction
-  OutlineSegment.cs      contour segment data
-  Patches.cs             Harmony patches for EmporiumEntry / GameItemElement
+  ColorPickerUI.cs       clickable color swatches in the settings window
+  Patches.cs             Harmony patches for game UI and item elements
 package\
   manifest.xml
   preview.png
@@ -246,7 +245,7 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
   %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\Player.log
   ```
 
-  Look for `ItemSearch.dll`, `Harmony: 5 method(s) patched`, and `Item Search enabled`.
+  Look for `ItemSearch.dll`, `Harmony: 7 method(s) patched`, and `Item Search enabled`.
 
 ### The mod is listed but disabled or refuses to load
 
@@ -262,12 +261,12 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
 
 ### The search box is off-screen
 
-- Set the corner and offsets in the mod settings. Negative offsets move the box outward; positive offsets move it inward.
-- The search box is attached to the main inventory grid and follows resizing.
+- Drag it by its background or magnifier icon. It is clamped to the inventory grid while dragging.
+- If a saved position no longer fits after the inventory resizes, the mod clamps it back into view on the next layout.
 
 ### Typing `ttle` does not find Bottle
 
-That is intentional. Search matches whole words only. Use `bottle` or `bottle water`. Partial-word matching was removed by request.
+That is intentional. Search matches word prefixes only. Use `bott` or `bottle`. Typing the middle of a word such as `ttle` is intentionally not a match.
 
 ### The hotkey opens another menu
 
@@ -284,7 +283,7 @@ The mod intentionally ignores the toggle while a menu button or text field has f
 - References game assemblies at build time only. No game assemblies are redistributed.
 - Does not modify save data.
 - Settings are stored as ordinary mod config JSON.
-- The outline contour approach is inspired by the workshop mod **CustomerHighlight**.
+- The sprite-outline effect uses Unity's built-in UI `Outline` mesh effect. An earlier contour-based implementation was inspired by the workshop mod **CustomerHighlight**.
 
 ## Credits
 

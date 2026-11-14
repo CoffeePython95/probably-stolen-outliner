@@ -10,32 +10,18 @@ internal static class ModSettings
     private const string HighlightSection = "Highlights";
     private const string HotkeySection = "Hotkey";
 
-    private static ConfigEntry<string> colorPreset;
-    private static ConfigEntry<string> borderColor;
-    private static ConfigEntry<float> borderWidth;
-    private static ConfigEntry<string> panelCorner;
-    private static ConfigEntry<int> panelOffsetX;
-    private static ConfigEntry<int> panelOffsetY;
-    private static ConfigEntry<int> panelWidth;
-    private static ConfigEntry<string> hotkey;
+    internal const string CustomColorChoice = "Custom (hex)";
+    internal static readonly string WhiteChoice = "<color=#FFFFFF>\u25A0</color> White";
 
-    private static readonly string[] CornerChoices =
+    internal static readonly string[] PaletteChoices =
     {
-        "Bottom left",
-        "Bottom right",
-        "Top left",
-        "Top right"
-    };
-
-    private static readonly string[] PaletteChoices =
-    {
-        "Custom (hex)",
+        CustomColorChoice,
         "<color=#FFD24A>\u25A0</color> Gold",
         "<color=#6BE675>\u25A0</color> Green",
         "<color=#54D7FF>\u25A0</color> Cyan",
         "<color=#FF7AC8>\u25A0</color> Pink",
         "<color=#FF5A5A>\u25A0</color> Red",
-        "<color=#FFFFFF>\u25A0</color> White",
+        WhiteChoice,
         "<color=#9C7BFF>\u25A0</color> Purple",
         "<color=#FF9F43>\u25A0</color> Orange",
         "<color=#58E0C0>\u25A0</color> Mint",
@@ -62,35 +48,35 @@ internal static class ModSettings
         "Keypad /"
     };
 
+    private static ConfigEntry<string> colorPreset;
+    private static ConfigEntry<string> borderColor;
+    private static ConfigEntry<float> borderWidth;
+    private static ConfigEntry<int> panelX;
+    private static ConfigEntry<int> panelY;
+    private static ConfigEntry<int> panelWidth;
+    private static ConfigEntry<string> hotkey;
+
     internal static void Initialize()
     {
         ModConfig config = ModHelper.GetConfig(ModEntry.ModId);
 
-        panelCorner = config.Define(
-            "panel_corner",
-            "Bottom left",
-            AppearanceSection,
-            () => "Search box corner",
-            CornerChoices,
-            () => "Corner of the main inventory window that the search box is anchored to.");
-
-        panelOffsetX = config.Define(
-            "panel_offset_x",
+        panelX = config.Define(
+            "panel_x",
             12,
             AppearanceSection,
-            () => "Horizontal offset",
-            -2000,
-            2000,
-            () => "Distance in UI pixels from the selected corner. Negative values move the box outward.");
+            () => "Search box X",
+            -4000,
+            4000,
+            null);
 
-        panelOffsetY = config.Define(
-            "panel_offset_y",
+        panelY = config.Define(
+            "panel_y",
             12,
             AppearanceSection,
-            () => "Vertical offset",
-            -2000,
-            2000,
-            () => "Distance in UI pixels from the selected corner. Negative values move the box outward.");
+            () => "Search box Y",
+            -4000,
+            4000,
+            null);
 
         panelWidth = config.Define(
             "panel_width",
@@ -99,23 +85,23 @@ internal static class ModSettings
             () => "Search box width",
             200,
             700,
-            () => "Width of the search box in UI pixels.");
+            () => "Width of the search box in UI pixels. Drag the search box itself to move it.");
 
         colorPreset = config.Define(
             "color_preset",
-            "Custom (hex)",
+            WhiteChoice,
             HighlightSection,
-            () => ColorLabel("Color palette"),
+            () => "Color palette",
             PaletteChoices,
-            () => "Pick a ready-made glow color. Choose Custom (hex) to use the hex field below.");
+            () => "Pick a ready-made glow color.");
 
         borderColor = config.Define(
             "border_color",
-            "#FFD24A",
+            "#FFFFFF",
             HighlightSection,
             () => ColorLabel("Custom hex color"),
             null,
-            () => "Used when Color palette is Custom (hex). Accepts #RRGGBB or #RRGGBBAA.");
+            () => "Used when the palette is set to Custom (hex). Accepts #RRGGBB or #RRGGBBAA.");
 
         borderWidth = config.Define(
             "border_width",
@@ -124,7 +110,7 @@ internal static class ModSettings
             () => "Outline width",
             0.5f,
             6f,
-            () => "Base outline width. The glow scales with the game's inventory grid size.");
+            () => "Base outline width. The soft second layer scales with it.");
 
         hotkey = config.Define(
             "toggle_key",
@@ -133,21 +119,25 @@ internal static class ModSettings
             () => "Toggle search",
             HotkeyChoices,
             () => "Key used to open and close the search box. Enter is not a native gameplay binding; the mod ignores it while a menu button or text field has focus.");
+
+        // The pre-palette default was gold. Move that old default to white,
+        // but leave any deliberate custom colors alone after this one-time
+        // migration (the palette is no longer Custom after the change).
+        if (colorPreset.Value == CustomColorChoice && borderColor.Value == "#FFD24A")
+        {
+            colorPreset.Set(WhiteChoice);
+            borderColor.Set("#FFFFFF");
+        }
     }
 
-    internal static string PanelCorner
+    internal static int PanelX
     {
-        get { return panelCorner != null ? panelCorner.Value : "Bottom left"; }
+        get { return panelX != null ? panelX.Value : 12; }
     }
 
-    internal static int PanelOffsetX
+    internal static int PanelY
     {
-        get { return panelOffsetX != null ? panelOffsetX.Value : 12; }
-    }
-
-    internal static int PanelOffsetY
-    {
-        get { return panelOffsetY != null ? panelOffsetY.Value : 12; }
+        get { return panelY != null ? panelY.Value : 12; }
     }
 
     internal static int PanelWidth
@@ -164,13 +154,35 @@ internal static class ModSettings
     {
         get
         {
-            if (colorPreset != null && colorPreset.Value != "Custom (hex)" &&
-                TryParseColor(colorPreset.Value, out Color preset))
+            if (colorPreset != null && colorPreset.Value != CustomColorChoice)
             {
-                return preset;
+                if (TryParseColor(colorPreset.Value, out Color preset))
+                {
+                    return preset;
+                }
             }
 
-            return ParseColor(borderColor != null ? borderColor.Value : null, new Color(1f, 0.82f, 0.29f, 1f));
+            return ParseColor(borderColor != null ? borderColor.Value : null, Color.white);
+        }
+    }
+
+    internal static Color GetPaletteColor(string choice)
+    {
+        return TryParseColor(choice, out Color color) ? color : Color.white;
+    }
+
+    internal static void SetPanelPosition(Vector2 position)
+    {
+        int x = Mathf.RoundToInt(position.x);
+        int y = Mathf.RoundToInt(position.y);
+        if (panelX != null)
+        {
+            panelX.Set(x);
+        }
+
+        if (panelY != null)
+        {
+            panelY.Set(y);
         }
     }
 
@@ -186,16 +198,6 @@ internal static class ModSettings
     internal static KeyCode ToggleKey
     {
         get { return ParseKey(HotkeyName); }
-    }
-
-    internal static bool IsBottomCorner
-    {
-        get { return PanelCorner != "Top left" && PanelCorner != "Top right"; }
-    }
-
-    internal static bool IsRightCorner
-    {
-        get { return PanelCorner == "Bottom right" || PanelCorner == "Top right"; }
     }
 
     private static string ColorLabel(string text)

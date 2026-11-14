@@ -6,8 +6,8 @@ namespace ItemSearch;
 
 internal static class HighlightController
 {
-    private static readonly Dictionary<GameItemElement, BorderFrame> Frames =
-        new Dictionary<GameItemElement, BorderFrame>();
+    private static readonly Dictionary<GameItemElement, SpriteOutline> Frames =
+        new Dictionary<GameItemElement, SpriteOutline>();
 
     private static readonly HashSet<GameItemElement> Matched = new HashSet<GameItemElement>();
     private static readonly List<GameItemElement> Stale = new List<GameItemElement>();
@@ -41,14 +41,13 @@ internal static class HighlightController
 
             Color color = ModSettings.BorderColor;
             float width = ModSettings.BorderWidth;
-            int gridSize = UISettings.current.gridSize;
 
             Matched.Clear();
             foreach (GameItem item in results)
             {
                 if (item is GameItemElement element)
                 {
-                    Show(element, gridSize, color, width);
+                    Show(element, color, width);
                 }
             }
 
@@ -62,7 +61,7 @@ internal static class HighlightController
         }
     }
 
-    private static void Show(GameItemElement element, int gridSize, Color color, float width)
+    private static void Show(GameItemElement element, Color color, float width)
     {
         if (element == null || element.IsDestroyed() || element.middle == null ||
             element.background == null || element.background.image == null ||
@@ -77,21 +76,21 @@ internal static class HighlightController
             return;
         }
 
-        if (!Frames.TryGetValue(element, out BorderFrame frame))
+        if (!Frames.TryGetValue(element, out SpriteOutline outline))
         {
-            frame = new BorderFrame(element.middle);
-            Frames.Add(element, frame);
+            outline = new SpriteOutline(element.middle);
+            Frames.Add(element, outline);
         }
 
-        frame.SetStyle(color, width);
-        frame.Draw(gridSize, element.modifiedShape);
+        outline.SetStyle(color, width);
+        outline.Draw();
         Matched.Add(element);
     }
 
     private static void RemoveStaleFrames()
     {
         Stale.Clear();
-        foreach (KeyValuePair<GameItemElement, BorderFrame> pair in Frames)
+        foreach (KeyValuePair<GameItemElement, SpriteOutline> pair in Frames)
         {
             if (pair.Key == null || !Matched.Contains(pair.Key) || pair.Value == null)
             {
@@ -102,9 +101,9 @@ internal static class HighlightController
         for (int i = 0; i < Stale.Count; i++)
         {
             GameItemElement element = Stale[i];
-            if (Frames.TryGetValue(element, out BorderFrame frame))
+            if (Frames.TryGetValue(element, out SpriteOutline outline))
             {
-                frame.Dispose();
+                outline.Dispose();
                 Frames.Remove(element);
             }
         }
@@ -114,32 +113,32 @@ internal static class HighlightController
 
     internal static void BackgroundChanged(GameItemElement element, bool visible)
     {
-        if (!Frames.TryGetValue(element, out BorderFrame frame))
+        if (!Frames.TryGetValue(element, out SpriteOutline outline))
         {
             return;
         }
 
         if (!visible || !Matched.Contains(element))
         {
-            frame.Hide();
+            outline.Hide();
             return;
         }
 
         try
         {
-            frame.SetStyle(ModSettings.BorderColor, ModSettings.BorderWidth);
-            frame.Draw(UISettings.current.gridSize, element.modifiedShape);
+            outline.SetStyle(ModSettings.BorderColor, ModSettings.BorderWidth);
+            outline.Draw();
         }
         catch (Exception ex)
         {
-            frame.Hide();
+            outline.Hide();
             ModEntry.Error(ex, "Could not redraw item outline");
         }
     }
 
     internal static void GeometryChanged(GameItemElement element)
     {
-        if (!Frames.TryGetValue(element, out BorderFrame frame))
+        if (!Frames.TryGetValue(element, out SpriteOutline outline))
         {
             return;
         }
@@ -149,16 +148,16 @@ internal static class HighlightController
             if (!Matched.Contains(element) || element.background == null ||
                 element.background.image == null || !element.background.image.enabled)
             {
-                frame.Hide();
+                outline.Hide();
                 return;
             }
 
-            frame.SetStyle(ModSettings.BorderColor, ModSettings.BorderWidth);
-            frame.Draw(UISettings.current.gridSize, element.modifiedShape);
+            outline.SetStyle(ModSettings.BorderColor, ModSettings.BorderWidth);
+            outline.Draw();
         }
         catch (Exception ex)
         {
-            frame.Hide();
+            outline.Hide();
             ModEntry.Error(ex, "Could not update item outline");
         }
     }
@@ -170,9 +169,9 @@ internal static class HighlightController
             return;
         }
 
-        if (Frames.TryGetValue(element, out BorderFrame frame))
+        if (Frames.TryGetValue(element, out SpriteOutline outline))
         {
-            frame.Dispose();
+            outline.Dispose();
             Frames.Remove(element);
         }
 
@@ -181,9 +180,9 @@ internal static class HighlightController
 
     internal static void Clear()
     {
-        foreach (BorderFrame frame in Frames.Values)
+        foreach (SpriteOutline outline in Frames.Values)
         {
-            frame.Dispose();
+            outline.Dispose();
         }
 
         Frames.Clear();

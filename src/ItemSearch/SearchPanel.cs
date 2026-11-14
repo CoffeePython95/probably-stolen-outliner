@@ -165,6 +165,9 @@ internal static class SearchPanel
         rootRect.localScale = Vector3.one;
         rootRect.localRotation = Quaternion.identity;
 
+        SearchDragHandle drag = root.AddComponent<SearchDragHandle>();
+        drag.Initialize(rootRect, SavePosition);
+
         // The CustomUI input prefab is wider than this compact panel. Clip it
         // to the panel instead of letting it draw over half the inventory.
         root.AddComponent<RectMask2D>();
@@ -190,8 +193,9 @@ internal static class SearchPanel
         iconImage = iconObject.GetComponent<Image>();
         iconImage.sprite = manager.spriteMagnifier;
         iconImage.preserveAspect = true;
-        iconImage.raycastTarget = false;
+        iconImage.raycastTarget = true;
         iconImage.color = new Color(1f, 1f, 1f, 0.85f);
+        iconObject.AddComponent<SearchDragHandle>().Initialize(rootRect, SavePosition);
         iconObject.SetActive(iconImage.sprite != null);
 
         GameObject inputObject = manager.SpawnElement(
@@ -257,23 +261,19 @@ internal static class SearchPanel
 
         float width = Mathf.Clamp(ModSettings.PanelWidth, 200, 700);
         rootRect.sizeDelta = new Vector2(width, PanelHeight);
-        rootRect.anchorMin = AnchorForCorner();
-        rootRect.anchorMax = rootRect.anchorMin;
-        rootRect.pivot = rootRect.anchorMin;
+        rootRect.anchorMin = Vector2.zero;
+        rootRect.anchorMax = Vector2.zero;
+        rootRect.pivot = Vector2.zero;
 
-        float x = ModSettings.PanelOffsetX;
-        float y = ModSettings.PanelOffsetY;
-        if (ModSettings.IsRightCorner)
+        if (!SearchDragHandle.IsDragging)
         {
-            x = -x;
+            RectTransform parentRect = rootRect.parent as RectTransform;
+            float maxX = parentRect != null ? Mathf.Max(0f, parentRect.rect.width - width) : 4000f;
+            float maxY = parentRect != null ? Mathf.Max(0f, parentRect.rect.height - PanelHeight) : 4000f;
+            rootRect.anchoredPosition = new Vector2(
+                Mathf.Clamp(ModSettings.PanelX, 0f, maxX),
+                Mathf.Clamp(ModSettings.PanelY, 0f, maxY));
         }
-
-        if (!ModSettings.IsBottomCorner)
-        {
-            y = -y;
-        }
-
-        rootRect.anchoredPosition = new Vector2(x, y);
 
         if (panelOutline != null)
         {
@@ -309,25 +309,10 @@ internal static class SearchPanel
         return entry != null && entry.invWindow != null ? entry.invWindow.rectTransform : null;
     }
 
-    private static Vector2 AnchorForCorner()
+    private static void SavePosition(Vector2 position)
     {
-        string corner = ModSettings.PanelCorner;
-        if (corner == "Top left")
-        {
-            return new Vector2(0f, 1f);
-        }
-
-        if (corner == "Top right")
-        {
-            return new Vector2(1f, 1f);
-        }
-
-        if (corner == "Bottom right")
-        {
-            return new Vector2(1f, 0f);
-        }
-
-        return Vector2.zero;
+        ModSettings.SetPanelPosition(position);
+        focusTries = 3;
     }
 
     private static void TryFocus()

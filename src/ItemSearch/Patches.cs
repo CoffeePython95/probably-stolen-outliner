@@ -62,3 +62,34 @@ internal static class MachineryTabsRefreshPatch
         TabHighlighter.Apply(__instance);
     }
 }
+
+[HarmonyPatch(typeof(ModConfigWindow), "BuildEntry", new Type[]
+{
+    typeof(CustomUIBuilder),
+    typeof(ModConfig),
+    typeof(ConfigEntry)
+})]
+internal static class ModConfigWindowBuildEntryPatch
+{
+    [HarmonyPrefix]
+    internal static bool Prefix(CustomUIBuilder builder, ModConfig config, ConfigEntry entry)
+    {
+        if (config == null || entry == null || config.ModId != ModEntry.ModId)
+        {
+            return true;
+        }
+
+        if (entry.Key == "panel_x" || entry.Key == "panel_y")
+        {
+            return false;
+        }
+
+        if (entry.Key == "color_preset")
+        {
+            ColorPickerUI.Build(builder, entry);
+            return false;
+        }
+
+        return true;
+    }
+}

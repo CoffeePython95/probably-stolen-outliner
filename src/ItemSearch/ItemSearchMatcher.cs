@@ -65,13 +65,26 @@ internal static class ItemSearchMatcher
         HashSet<string> words = BuildSearchWords(item);
         for (int i = 0; i < terms.Length; i++)
         {
-            if (!words.Contains(terms[i]))
+            if (!HasWordStartingWith(words, terms[i]))
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private static bool HasWordStartingWith(HashSet<string> words, string prefix)
+    {
+        foreach (string word in words)
+        {
+            if (word.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     internal static void AddWithAncestors(GameItem item, HashSet<GameItem> results)
