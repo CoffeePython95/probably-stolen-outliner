@@ -1,0 +1,22 @@
+# Game and tool analysis artifacts (large, generated, not ours to redistribute)
+docs/decompiled/
+tools/
+analysis/
+
+# .NET build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Packaged builds and local game installs
+dist/
+artifacts/
+*.zip
+
+# OS/editor noise
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
