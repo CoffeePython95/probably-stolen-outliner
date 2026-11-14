@@ -1,0 +1,230 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace ItemSearch;
+
+internal static class SearchController
+{
+    private static bool enabled;
+    private static bool open;
+    private static string query = "";
+    private static bool dirty = true;
+    private static float nextRefresh;
+    private static bool tickFailureLogged;
+
+    internal static void Enable()
+    {
+        enabled = true;
+        open = false;
+        query = "";
+        dirty = true;
+        nextRefresh = 0f;
+        tickFailureLogged = false;
+    }
+
+    internal static void Disable()
+    {
+        enabled = false;
+        open = false;
+        query = "";
+        SearchPanel.Close();
+        SearchPanel.Destroy();
+        HighlightController.Clear();
+    }
+
+    internal static void Tick(EmporiumEntry entry)
+    {
+        if (!enabled || entry == null)
+        {
+            return;
+        }
+
+        try
+        {
+            HandleHotkey(entry);
+
+            if (!open)
+            {
+                SearchPanel.Hide();
+                return;
+            }
+
+            if (entry.invWindow == null || entry.invWindow.rectTransform == null)
+            {
+                Close();
+                return;
+            }
+
+            if (!entry.invWindow.IsVisible())
+            {
+                SearchPanel.Hide();
+                return;
+            }
+
+            SearchPanel.Update(entry);
+            if (!SearchPanel.IsAlive)
+            {
+                Close();
+                return;
+            }
+
+            if (dirty || Time.unscaledTime >= nextRefresh)
+            {
+                dirty = false;
+                nextRefresh = Time.unscaledTime + 0.2f;
+                HighlightController.Refresh(query);
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!tickFailureLogged)
+            {
+                tickFailureLogged = true;
+                ModEntry.Error(ex, "Search update failed");
+            }
+
+            Close();
+        }
+    }
+
+    internal static void OnQueryChanged(string value)
+    {
+        query = value ?? "";
+        dirty = true;
+        nextRefresh = 0f;
+    }
+
+    internal static void OnSubmit(string value)
+    {
+        if (!string.Equals(query, value ?? "", StringComparison.Ordinal))
+        {
+            OnQueryChanged(value);
+        }
+    }
+
+    internal static void OnEmporiumDestroyed()
+    {
+        open = false;
+        query = "";
+        SearchPanel.Destroy();
+        HighlightController.Clear();
+    }
+
+    private static void HandleHotkey(EmporiumEntry entry)
+    {
+        if (open && Input.GetKeyDown(KeyCode.Escape))
+        {
+            Close();
+            return;
+        }
+
+        if (KeyBindHelper.IsCapturing)
+        {
+            return;
+        }
+
+        KeyCode key = ModSettings.ToggleKey;
+        if (key == KeyCode.None || !Input.GetKeyDown(key))
+        {
+            return;
+        }
+
+        if (open)
+        {
+            if (SearchPanel.IsInputFocused && IsTypingKey(key))
+            {
+                return;
+            }
+
+            Close();
+            return;
+        }
+
+        if (StoreUIManager.IsTextFieldFocused() || HasSelectedSelectable())
+        {
+            return;
+        }
+
+        if (CustomUIManager.Instance != null && CustomUIManager.Instance.HasEscapeTarget())
+        {
+            return;
+        }
+
+        if (entry.invWindow == null || !entry.invWindow.IsVisible())
+        {
+            return;
+        }
+
+        Open(entry);
+    }
+
+    private static void Open(EmporiumEntry entry)
+    {
+        if (!SearchPanel.Open(entry))
+        {
+            return;
+        }
+
+        open = true;
+        query = "";
+        dirty = true;
+        nextRefresh = 0f;
+    }
+
+    private static void Close()
+    {
+        open = false;
+        query = "";
+        SearchPanel.Close();
+        HighlightController.Clear();
+    }
+
+    private static bool HasSelectedSelectable()
+    {
+        if (EventSystem.current == null)
+        {
+            return false;
+        }
+
+        GameObject selected = EventSystem.current.currentSelectedGameObject;
+        if (selected == null)
+        {
+            return false;
+        }
+
+        Transform current = selected.transform;
+        while (current != null)
+        {
+            if (current.GetComponent<Selectable>() != null)
+            {
+                return true;
+            }
+
+            current = current.parent;
+        }
+
+        return false;
+    }
+
+    private static bool IsTypingKey(KeyCode key)
+    {
+        if (key == KeyCode.BackQuote || key == KeyCode.Space)
+        {
+            return true;
+        }
+
+        if (key >= KeyCode.Alpha0 && key <= KeyCode.Alpha9)
+        {
+            return true;
+        }
+
+        if (key >= KeyCode.Keypad0 && key <= KeyCode.KeypadDivide)
+        {
+            return true;
+        }
+
+        return false;
+    }
+}

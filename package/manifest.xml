@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>item_search</ID>
+  <Name>Inventory Item Search</Name>
+  <Author>Patryk</Author>
+  <ModVersion>1.0.0</ModVersion>
+  <Description>Whole-word, case-insensitive inventory search by item name or by the type tags shown under the item name. Matching items and every enclosing container receive a configurable glow outline. Toggle with Enter by default; position, palette/custom hex, outline width, and hotkey are configurable in the in-game Mods menu.</Description>
+  <GameVersions />
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>ItemSearch.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

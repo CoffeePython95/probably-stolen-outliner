@@ -1,0 +1,71 @@
+using System;
+using UnityEngine;
+
+namespace ItemSearch;
+
+/// <summary>
+/// Built-in Probably Stolen mod entry point.
+/// </summary>
+public sealed class ModEntry : IMod
+{
+    internal const string ModId = "item_search";
+
+    internal static bool Enabled { get; private set; }
+
+    internal static ModLog Log { get; private set; }
+
+    private static string lastWarning;
+
+    public void Init(ModManifest manifest)
+    {
+        Log = new ModLog(manifest);
+        try
+        {
+            ModSettings.Initialize();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Could not initialize settings: " + ex);
+        }
+    }
+
+    public void OnEnable()
+    {
+        Enabled = true;
+        SearchController.Enable();
+        Log.Log("Item Search enabled. Default toggle key: " + ModSettings.HotkeyName + ".");
+    }
+
+    public void OnDisable()
+    {
+        Enabled = false;
+        SearchController.Disable();
+        Log.Log("Item Search disabled.");
+    }
+
+    internal static void WarnOnce(string message)
+    {
+        if (lastWarning == message)
+        {
+            return;
+        }
+
+        lastWarning = message;
+        if (Log != null)
+        {
+            Log.Warning(message);
+        }
+    }
+
+    internal static void Error(Exception ex, string context)
+    {
+        if (Log != null)
+        {
+            Log.Error(context + ": " + ex);
+        }
+        else
+        {
+            Debug.LogError("[ItemSearch] " + context + ": " + ex);
+        }
+    }
+}
