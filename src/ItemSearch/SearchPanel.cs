@@ -165,6 +165,10 @@ internal static class SearchPanel
         rootRect.localScale = Vector3.one;
         rootRect.localRotation = Quaternion.identity;
 
+        // The CustomUI input prefab is wider than this compact panel. Clip it
+        // to the panel instead of letting it draw over half the inventory.
+        root.AddComponent<RectMask2D>();
+
         Image background = root.GetComponent<Image>();
         background.color = new Color(0.065f, 0.07f, 0.08f, 0.95f);
         background.raycastTarget = true;
@@ -215,6 +219,16 @@ internal static class SearchPanel
         if (inputRect == null)
         {
             inputRect = input.transform as RectTransform;
+        }
+
+        RectTransform fieldRect = input.transform as RectTransform;
+        if (fieldRect != null && fieldRect != inputRect)
+        {
+            fieldRect.anchorMin = Vector2.zero;
+            fieldRect.anchorMax = Vector2.one;
+            fieldRect.pivot = new Vector2(0.5f, 0.5f);
+            fieldRect.offsetMin = Vector2.zero;
+            fieldRect.offsetMax = Vector2.zero;
         }
 
         input.lineType = TMP_InputField.LineType.SingleLine;
@@ -346,4 +360,5 @@ internal static class SearchPanel
             EventSystem.current.SetSelectedGameObject(null);
         }
     }
+
 }

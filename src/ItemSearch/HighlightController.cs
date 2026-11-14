@@ -53,6 +53,7 @@ internal static class HighlightController
             }
 
             RemoveStaleFrames();
+            TabHighlighter.Update(results);
         }
         catch (Exception ex)
         {
@@ -188,5 +189,6 @@ internal static class HighlightController
         Frames.Clear();
         Matched.Clear();
         Stale.Clear();
+        TabHighlighter.Clear();
     }
 }

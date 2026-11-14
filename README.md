@@ -9,6 +9,7 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Whole-word, case-insensitive search** over the visible item name and the type tags shown under it.
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
+- **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match is tinted and outlined.
 - **Glow outline**, not a flat border. Three contour layers fade outward from the configured color.
 - **Native search box** anchored to the main inventory grid. The default is the bottom-left corner; the corner, offsets, and width are configurable.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
@@ -51,7 +52,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `ItemSearch-1.0.0.zip`.
+1. Download or build `ItemSearch-1.0.1.zip`.
 2. Extract the `ItemSearch` folder into:
 
    ```text
@@ -155,7 +156,7 @@ dist\ItemSearch\ItemSearch.dll
 dist\ItemSearch\manifest.xml
 dist\ItemSearch\preview.png
 dist\ItemSearch\README.md
-dist\ItemSearch-1.0.0.zip
+dist\ItemSearch-1.0.1.zip
 ```
 
 ### Build and install locally
@@ -181,8 +182,9 @@ src\ItemSearch\
   ModSettings.cs         ModConfig settings, palette, hotkey
   SearchController.cs    lifecycle, hotkey, refresh throttling
   SearchPanel.cs         native search field attached to inventory grid
-  ItemSearchMatcher.cs   whole-word matcher and tag extraction
+  ItemSearchMatcher.cs   whole-word matcher and visible-tag extraction
   HighlightController.cs frame lifecycle
+  TabHighlighter.cs      multi-tab storage tab highlighting
   BorderFrame.cs         three-layer glow contour
   OutlineGeometry.cs     footprint contour extraction
   OutlineSegment.cs      contour segment data

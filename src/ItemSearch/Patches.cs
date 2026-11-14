@@ -52,3 +52,13 @@ internal static class GameItemElementDestroyPatch
         HighlightController.ItemDestroyed(__instance);
     }
 }
+
+[HarmonyPatch(typeof(MachineryTabs), "RefreshTabs", new Type[] { })]
+internal static class MachineryTabsRefreshPatch
+{
+    [HarmonyPostfix]
+    internal static void Postfix(MachineryTabs __instance)
+    {
+        TabHighlighter.Apply(__instance);
+    }
+}
