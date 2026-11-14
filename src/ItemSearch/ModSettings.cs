@@ -105,12 +105,12 @@ internal static class ModSettings
 
         borderWidth = config.Define(
             "border_width",
-            2f,
+            3f,
             HighlightSection,
             () => "Outline width",
             0.5f,
             6f,
-            () => "Base outline width. The soft second layer scales with it.");
+            () => "Width of the solid outline around the item art. A few pixels works best.");
 
         hotkey = config.Define(
             "toggle_key",
@@ -127,6 +127,12 @@ internal static class ModSettings
         {
             colorPreset.Set(WhiteChoice);
             borderColor.Set("#FFFFFF");
+        }
+
+        // The old default was a thinner, softer two-layer outline.
+        if (borderWidth.Value == 2f)
+        {
+            borderWidth.Set(3f);
         }
     }
 
@@ -147,7 +153,7 @@ internal static class ModSettings
 
     internal static float BorderWidth
     {
-        get { return borderWidth != null ? borderWidth.Value : 2f; }
+        get { return borderWidth != null ? borderWidth.Value : 3f; }
     }
 
     internal static Color BorderColor

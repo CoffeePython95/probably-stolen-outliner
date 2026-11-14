@@ -1,31 +1,27 @@
-using System;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace ItemSearch;
 
 /// <summary>
-/// Draws a glow outline around the actual item sprite. Unity's UI Outline
+/// Draws a solid outline around the actual item sprite. Unity's UI Outline
 /// effect repeats the sprite mesh around its alpha silhouette, so irregular
 /// item art gets an outline instead of a rectangular slot border.
 /// </summary>
 internal sealed class SpriteOutline
 {
     private readonly TreeNodeRender parent;
-    private readonly Outline core;
-    private readonly Outline glow;
+    private readonly Outline outline;
 
     private bool visible;
     private Color color = Color.white;
-    private float width = 2f;
+    private float width = 3f;
 
     internal SpriteOutline(TreeNodeRender parent)
     {
         this.parent = parent;
-        core = parent.gameObject.AddComponent<Outline>();
-        glow = parent.gameObject.AddComponent<Outline>();
-        core.useGraphicAlpha = true;
-        glow.useGraphicAlpha = true;
+        outline = parent.gameObject.AddComponent<Outline>();
+        outline.useGraphicAlpha = true;
         Hide();
     }
 
@@ -52,50 +48,32 @@ internal sealed class SpriteOutline
 
     private void Apply()
     {
-        if (core != null)
+        if (outline == null)
         {
-            core.effectColor = color;
-            core.effectDistance = new Vector2(width, -width);
-            core.useGraphicAlpha = true;
-            core.enabled = true;
+            return;
         }
 
-        if (glow != null)
-        {
-            Color glowColor = color;
-            glowColor.a *= 0.3f;
-            glow.effectColor = glowColor;
-            glow.effectDistance = new Vector2(width * 2.4f, -width * 2.4f);
-            glow.useGraphicAlpha = true;
-            glow.enabled = true;
-        }
+        outline.effectColor = color;
+        outline.effectDistance = new Vector2(width, -width);
+        outline.useGraphicAlpha = true;
+        outline.enabled = true;
     }
 
     internal void Hide()
     {
         visible = false;
-        if (core != null)
+        if (outline != null)
         {
-            core.enabled = false;
-        }
-
-        if (glow != null)
-        {
-            glow.enabled = false;
+            outline.enabled = false;
         }
     }
 
     internal void Dispose()
     {
         Hide();
-        if (core != null)
+        if (outline != null)
         {
-            UnityEngine.Object.Destroy(core);
-        }
-
-        if (glow != null)
-        {
-            UnityEngine.Object.Destroy(glow);
+            UnityEngine.Object.Destroy(outline);
         }
     }
 }

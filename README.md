@@ -1,6 +1,6 @@
 # Inventory Item Search
 
-A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable glow outline around every match, every container that holds a match, and the storage tab containing it.
+A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable solid outline around every match, every container that holds a match, and the storage tab containing it.
 
 The mod uses the game's built-in mod loader and UI. It does not need BepInEx, MelonLoader, or any injected DLL.
 
@@ -10,7 +10,7 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match is tinted and outlined.
-- **Sprite outline with glow**: the game's UI outline effect follows the item's actual transparent silhouette, not its rectangular inventory slot.
+- **Solid sprite outline**: the game's UI outline effect follows the item's actual transparent silhouette, not its rectangular inventory slot.
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere; the position is saved.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
 - **Color swatches plus custom hex**: click an actual color swatch, or enter a custom `#RRGGBB` / `#RRGGBBAA` value.
@@ -109,7 +109,7 @@ Open **Mods -> Inventory Item Search -> gear button**. Settings are saved to:
 | Search box width | 320 | 200-700 UI pixels. |
 | Color | White | Click an actual color swatch. A `Custom` button switches to the hex field. |
 | Custom hex color | `#FFFFFF` | Used when the color swatches are set to **Custom**. |
-| Outline width | 2.0 | Width of the sprite outline; the soft outer layer scales with it. |
+| Outline width | 3.0 | Width of the solid sprite outline. A few pixels works best. |
 | Toggle search | Enter | Enter, F1-F12, Numpad Enter, Tab, Backquote, Insert, Home, End, Page Up/Down, Pause, Scroll Lock, or keypad arithmetic keys. |
 
 The color row is a row of actual color swatches, not color names. The selected swatch gets a contrasting outline, and the search box border previews the selected color immediately. The custom hex field remains available for exact colors.
@@ -184,7 +184,7 @@ src\ItemSearch\
   SearchDragHandle.cs    search box dragging
   ItemSearchMatcher.cs   word-prefix matcher and visible-tag extraction
   HighlightController.cs outline lifecycle
-  SpriteOutline.cs       sprite-silhouette outline + glow
+  SpriteOutline.cs       solid sprite-silhouette outline
   TabHighlighter.cs      multi-tab storage tab highlighting
   ColorPickerUI.cs       clickable color swatches in the settings window
   Patches.cs             Harmony patches for game UI and item elements
