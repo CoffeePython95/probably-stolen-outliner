@@ -78,7 +78,8 @@ internal static class HighlightController
 
         if (!Frames.TryGetValue(element, out SpriteOutline outline))
         {
-            outline = new SpriteOutline(element.middle);
+            // The item art is on background; middle is only the layout node.
+            outline = new SpriteOutline(element.background);
             Frames.Add(element, outline);
         }
 

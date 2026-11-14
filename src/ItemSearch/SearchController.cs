@@ -189,7 +189,7 @@ internal static class SearchController
         }
 
         GameObject selected = EventSystem.current.currentSelectedGameObject;
-        if (selected == null)
+        if (selected == null || !selected.activeInHierarchy)
         {
             return false;
         }
@@ -197,9 +197,10 @@ internal static class SearchController
         Transform current = selected.transform;
         while (current != null)
         {
-            if (current.GetComponent<Selectable>() != null)
+            Selectable selectable = current.GetComponent<Selectable>();
+            if (selectable != null)
             {
-                return true;
+                return selectable.IsActive() && selectable.IsInteractable();
             }
 
             current = current.parent;
