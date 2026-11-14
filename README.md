@@ -115,7 +115,7 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Outline width | 2.0 | Width of the solid sprite outline. The item preview below it updates with the width. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
-The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5Ă„â€šĂ˘â‚¬â€ť and rotated clockwise when it is taller than wide, with the generated outline composited in. It stays clean at maximum width. It changes every time the settings window is opened. Each individual setting has its own square cycling-arrow reset button.
+The color row is a row of actual color swatches, not color names. The selected swatch is enlarged and gets a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5x and rotated clockwise when it is taller than wide, with the generated outline composited in. The preview reserves the maximum outline space, so changing outline width does not move the controls below, and it draws from a wider pool of small items. Each individual setting has its own square cycling-arrow reset button.
 
 ### Hotkey notes
 
