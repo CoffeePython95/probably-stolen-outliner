@@ -53,7 +53,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `ItemSearch-1.0.2.zip`.
+1. Download or build `ItemSearch-1.0.3.zip`.
 2. Extract the `ItemSearch` folder into:
 
    ```text
@@ -155,7 +155,7 @@ dist\ItemSearch\ItemSearch.dll
 dist\ItemSearch\manifest.xml
 dist\ItemSearch\preview.png
 dist\ItemSearch\README.md
-dist\ItemSearch-1.0.2.zip
+dist\ItemSearch-1.0.3.zip
 ```
 
 ### Build and install locally
