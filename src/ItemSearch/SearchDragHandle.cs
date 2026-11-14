@@ -8,7 +8,7 @@ namespace ItemSearch;
 /// Lets the player grab the search box background (or its magnifier) and drag
 /// the box around the inventory grid. The final position is persisted.
 /// </summary>
-internal sealed class SearchDragHandle : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public sealed class SearchDragHandle : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     private RectTransform target;
     private Action<Vector2> onDragEnd;

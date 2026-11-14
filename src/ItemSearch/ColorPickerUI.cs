@@ -50,6 +50,12 @@ internal static class ColorPickerUI
             CustomUIElement element = builder.Last;
             element.SetFixedWidth(26f);
             element.SetPreferredSize(26f, 24f);
+            if (element.image != null)
+            {
+                element.image.sprite = null;
+                element.image.type = Image.Type.Simple;
+            }
+
             element.SetImageColor(color);
             swatches.Add(new Swatch(choice, element, EnsureSelectionOutline(element)));
         }
