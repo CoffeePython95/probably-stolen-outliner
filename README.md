@@ -10,7 +10,7 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match is tinted and outlined.
-- **Solid sprite outline**: the game's UI outline effect follows the item's actual transparent silhouette, not its rectangular inventory slot.
+- **Solid sprite outline**: generated from the item sprite's alpha, with a small transparent gap, so it follows the actual art instead of the rectangular inventory slot.
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere; the position is saved.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
 - **Color swatches plus custom hex**: click an actual color swatch, or enter a custom `#RRGGBB` / `#RRGGBBAA` value.
@@ -53,7 +53,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `ItemSearch-1.0.3.zip`.
+1. Download or build `ItemSearch-1.0.4.zip`.
 2. Extract the `ItemSearch` folder into:
 
    ```text
@@ -155,7 +155,7 @@ dist\ItemSearch\ItemSearch.dll
 dist\ItemSearch\manifest.xml
 dist\ItemSearch\preview.png
 dist\ItemSearch\README.md
-dist\ItemSearch-1.0.3.zip
+dist\ItemSearch-1.0.4.zip
 ```
 
 ### Build and install locally
@@ -245,7 +245,7 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
   %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\Player.log
   ```
 
-  Look for `ItemSearch.dll`, `Harmony: 7 method(s) patched`, and `Item Search enabled`.
+  Look for `ItemSearch.dll`, `Harmony: 9 method(s) patched`, and `Item Search enabled`.
 
 ### The mod is listed but disabled or refuses to load
 
@@ -283,7 +283,7 @@ The mod intentionally ignores the toggle while a menu button or text field has f
 - References game assemblies at build time only. No game assemblies are redistributed.
 - Does not modify save data.
 - Settings are stored as ordinary mod config JSON.
-- The sprite-outline effect uses Unity's built-in UI `Outline` mesh effect. An earlier contour-based implementation was inspired by the workshop mod **CustomerHighlight**.
+- Item outlines are generated from the sprite alpha at runtime, with a GPU readback fallback for non-readable textures. An earlier contour-based implementation was inspired by the workshop mod **CustomerHighlight**.
 
 ## Credits
 

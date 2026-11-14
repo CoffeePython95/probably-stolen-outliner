@@ -63,6 +63,26 @@ internal static class MachineryTabsRefreshPatch
     }
 }
 
+[HarmonyPatch(typeof(ItemMouseDragHandler), "OnEventPress")]
+internal static class ItemMouseDragPressPatch
+{
+    [HarmonyPrefix]
+    internal static bool Prefix()
+    {
+        return !SearchPanel.ContainsPointer();
+    }
+}
+
+[HarmonyPatch(typeof(ItemMultiSelectHandler), "OnEventPress")]
+internal static class ItemMultiSelectPressPatch
+{
+    [HarmonyPrefix]
+    internal static bool Prefix()
+    {
+        return !SearchPanel.ContainsPointer();
+    }
+}
+
 [HarmonyPatch(typeof(ModConfigWindow), "BuildEntry", new Type[]
 {
     typeof(CustomUIBuilder),

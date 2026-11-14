@@ -36,6 +36,20 @@ internal static class SearchPanel
         get { return input != null && input.isFocused; }
     }
 
+    internal static bool ContainsPointer()
+    {
+        if (root == null || rootRect == null || !root.activeInHierarchy)
+        {
+            return false;
+        }
+
+        Canvas canvas = root.GetComponentInParent<Canvas>();
+        Camera camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
+            ? canvas.worldCamera
+            : null;
+        return RectTransformUtility.RectangleContainsScreenPoint(rootRect, Input.mousePosition, camera);
+    }
+
     internal static bool Open(EmporiumEntry entry)
     {
         if (!Ensure(entry))

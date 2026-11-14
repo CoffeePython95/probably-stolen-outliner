@@ -40,6 +40,7 @@ public sealed class ModEntry : IMod
     {
         Enabled = false;
         SearchController.Disable();
+        SpriteOutline.ClearCache();
         Log.Log("Item Search disabled.");
     }
 
