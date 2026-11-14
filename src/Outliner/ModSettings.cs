@@ -66,7 +66,7 @@ internal static class ModSettings
             () => "Search box width",
             200,
             700,
-            () => "Width of the search box in UI pixels. Drag the search box itself to move it.");
+            () => "Changes how wide the search box is. The preview below shows the result; drag the real box to move it.");
 
         borderColor = config.Define(
             "border_color",
@@ -83,7 +83,7 @@ internal static class ModSettings
             () => "Outline width",
             0.5f,
             6f,
-            () => "Width of the solid outline around the item art. A few pixels works best.");
+            () => "Changes how thick the outline is. The preview below updates with it.");
 
         hotkey = config.Define(
             "toggle_key",

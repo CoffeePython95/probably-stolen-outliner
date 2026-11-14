@@ -124,10 +124,8 @@ internal static class SettingsUI
         b.End();
 
         b.BeginRow(0f, TextAnchor.MiddleLeft);
-        b.AddImage((Sprite)null, width, 42f, "width_preview");
+        b.AddImage((Sprite)null, width * PreviewUI.VisualScale, 42f * PreviewUI.VisualScale, "width_preview");
         preview = b.Last;
-        preview.SetFixedWidth(width);
-        preview.SetPreferredSize(width, 42f);
         if (preview.image != null)
         {
             preview.image.sprite = null;
@@ -147,6 +145,8 @@ internal static class SettingsUI
             border.effectColor = ModSettings.BorderColor;
             border.effectDistance = new Vector2(1f, -1f);
             border.useGraphicAlpha = true;
+            CreateSearchPreview(preview.root.transform);
+            ResizePreview(preview, width);
         }
 
         b.End();
@@ -211,9 +211,75 @@ internal static class SettingsUI
     }
     private static void ResizePreview(CustomUIElement preview, float value)
     {
-        float width = Mathf.Clamp(value, 200f, 700f);
+        float width = Mathf.Clamp(value, 200f, 700f) * PreviewUI.VisualScale;
+        float height = 42f * PreviewUI.VisualScale;
         preview.SetFixedWidth(width);
-        preview.SetPreferredSize(width, 42f);
+        preview.SetPreferredSize(width, height);
+        RectTransform rect = preview.root != null
+            ? preview.root.GetComponent<RectTransform>()
+            : null;
+        if (rect != null)
+        {
+            rect.sizeDelta = new Vector2(width, height);
+        }
+    }
+
+    private static void CreateSearchPreview(Transform parent)
+    {
+        float scale = PreviewUI.VisualScale;
+
+        Image field = CreateImage("SearchPreviewField", parent, new Color(0.55f, 0.55f, 0.55f, 0.95f));
+        RectTransform fieldRect = field.rectTransform;
+        fieldRect.anchorMin = Vector2.zero;
+        fieldRect.anchorMax = Vector2.one;
+        fieldRect.pivot = new Vector2(0.5f, 0.5f);
+        fieldRect.offsetMin = new Vector2(34f * scale, 7f * scale);
+        fieldRect.offsetMax = new Vector2(-8f * scale, -7f * scale);
+
+        CustomUIManager manager = CustomUIManager.Instance;
+        if (manager != null && manager.spriteMagnifier != null)
+        {
+            Image icon = CreateImage("SearchPreviewIcon", parent, Color.white);
+            RectTransform iconRect = icon.rectTransform;
+            iconRect.anchorMin = new Vector2(0f, 0.5f);
+            iconRect.anchorMax = new Vector2(0f, 0.5f);
+            iconRect.pivot = new Vector2(0f, 0.5f);
+            iconRect.sizeDelta = new Vector2(16f * scale, 16f * scale);
+            iconRect.anchoredPosition = new Vector2(10f * scale, 0f);
+            icon.sprite = manager.spriteMagnifier;
+            icon.preserveAspect = true;
+        }
+
+        if (TMP_Settings.defaultFontAsset != null)
+        {
+            GameObject textObject = new GameObject("SearchPreviewPlaceholder", typeof(RectTransform), typeof(TextMeshProUGUI));
+            RectTransform textRect = textObject.GetComponent<RectTransform>();
+            textRect.SetParent(fieldRect, false);
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(12f * scale, 0f);
+            textRect.offsetMax = new Vector2(-8f * scale, 0f);
+            TextMeshProUGUI text = textObject.GetComponent<TextMeshProUGUI>();
+            text.font = TMP_Settings.defaultFontAsset;
+            text.fontSize = 16f * scale;
+            text.text = "Search items or tags...";
+            text.color = new Color(0.88f, 0.88f, 0.88f, 0.65f);
+            text.alignment = TextAlignmentOptions.MidlineLeft;
+            text.enableWordWrapping = false;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.raycastTarget = false;
+        }
+    }
+
+    private static Image CreateImage(string name, Transform parent, Color color)
+    {
+        GameObject gameObject = new GameObject(name, typeof(RectTransform), typeof(Image));
+        RectTransform rect = gameObject.GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        Image image = gameObject.GetComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
     }
 
     private static void ResetEntry(ConfigEntry entry)

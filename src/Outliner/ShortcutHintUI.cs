@@ -8,6 +8,7 @@ namespace Outliner;
 /// </summary>
 internal static class ShortcutHintUI
 {
+    private static GameObject ownerOverlay;
     private static GameObject labelObject;
     private static TMP_Text labelText;
 
@@ -18,8 +19,13 @@ internal static class ShortcutHintUI
             return;
         }
 
-        if (labelObject == null || labelObject.transform.parent != overlay.transform)
+        if (labelObject == null || ownerOverlay != overlay)
         {
+            if (labelObject != null)
+            {
+                UnityEngine.Object.Destroy(labelObject);
+            }
+
             Create(overlay);
         }
 
@@ -54,6 +60,7 @@ internal static class ShortcutHintUI
             return;
         }
 
+        ownerOverlay = overlay;
         labelObject = UnityEngine.Object.Instantiate(sample.gameObject, sample.transform.parent);
         labelObject.name = "OutlinerSearchShortcut";
         labelText = labelObject.GetComponent<TMP_Text>();

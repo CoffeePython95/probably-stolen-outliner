@@ -30,6 +30,8 @@ internal static class PreviewUI
         new FallbackItem("Items/water_container4", "pitcher")
     };
 
+    internal const float VisualScale = 1.5f;
+
     private static int previewIndex;
     private static Color currentColor = Color.white;
     private static float currentWidth = 2f;
@@ -159,19 +161,24 @@ internal static class PreviewUI
             outlineImage.color = currentColor;
         }
 
-        Vector2 baseSize = baseGameSize * canvasScale;
-        Vector2 outlineSize = (baseGameSize + new Vector2(margin * 2f, margin * 2f)) * canvasScale;
+        float scale = canvasScale * VisualScale;
+        Vector2 baseSize = baseGameSize * scale;
+        Vector2 outlineSize = (baseGameSize + new Vector2(margin * 2f, margin * 2f)) * scale;
+        bool rotate = baseGameSize.y > baseGameSize.x;
         baseImage.rectTransform.sizeDelta = baseSize;
         outlineImage.rectTransform.sizeDelta = outlineSize;
+        baseImage.rectTransform.localEulerAngles = rotate ? new Vector3(0f, 0f, -90f) : Vector3.zero;
+        outlineImage.rectTransform.localEulerAngles = rotate ? new Vector3(0f, 0f, -90f) : Vector3.zero;
 
+        Vector2 layoutSize = rotate ? new Vector2(outlineSize.y, outlineSize.x) : outlineSize;
         RectTransform rootRect = previewRoot.root.GetComponent<RectTransform>();
         if (rootRect != null)
         {
-            rootRect.sizeDelta = outlineSize;
+            rootRect.sizeDelta = layoutSize;
         }
 
-        previewRoot.SetFixedWidth(outlineSize.x);
-        previewRoot.SetPreferredSize(outlineSize.x, outlineSize.y);
+        previewRoot.SetFixedWidth(layoutSize.x);
+        previewRoot.SetPreferredSize(layoutSize.x, layoutSize.y);
 
         if (outlineImage != null)
         {
