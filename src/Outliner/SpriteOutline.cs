@@ -164,36 +164,37 @@ internal sealed class SpriteOutline
         RectTransform source = background.rectTransform;
         Vector3 center = source.TransformPoint(source.rect.center);
 
-        RenderHandler renderHandler = RenderHandler.current;
-        RectTransform overlay = renderHandler != null && renderHandler.overlayRoot != null
-            ? renderHandler.overlayRoot.rectTransform
+        PixelWindow window = background.FindParentWindow();
+        RectTransform target = window != null && window.handler != null
+            ? window.handler.rectTransform
             : null;
 
-        if (overlay != null)
+        if (target == null)
         {
-            // Draw above the store UI instead of being part of the item's
-            // hierarchy, where neighbouring item graphics can cover it.
-            outlineRect.SetParent(overlay, false);
-            outlineRect.pivot = new Vector2(0.5f, 0.5f);
-            outlineRect.position = center;
-            outlineRect.rotation = source.rotation;
-            Vector3 sourceScale = source.lossyScale;
-            Vector3 overlayScale = overlay.lossyScale;
-            outlineRect.localScale = new Vector3(
-                overlayScale.x != 0f ? sourceScale.x / overlayScale.x : 1f,
-                overlayScale.y != 0f ? sourceScale.y / overlayScale.y : 1f,
-                overlayScale.z != 0f ? sourceScale.z / overlayScale.z : 1f);
-            outlineRect.SetAsFirstSibling();
+            // Fallback: use the source hierarchy if the parent window could
+            // not be resolved.
+            target = source.parent as RectTransform;
         }
-        else
+
+        if (target == null)
         {
-            outlineRect.SetParent(source.parent, false);
-            outlineRect.pivot = new Vector2(0.5f, 0.5f);
-            outlineRect.localScale = source.localScale;
-            outlineRect.localRotation = source.localRotation;
-            outlineRect.position = center;
-            outlineRect.SetAsFirstSibling();
+            return;
         }
+
+        // Keep the outline inside its own window, above that window's items
+        // but below other windows. This makes overlapping windows clip/hide
+        // the outline naturally and makes the outline follow window drags.
+        outlineRect.SetParent(target, false);
+        outlineRect.pivot = new Vector2(0.5f, 0.5f);
+        outlineRect.position = center;
+        outlineRect.rotation = source.rotation;
+        Vector3 sourceScale = source.lossyScale;
+        Vector3 targetScale = target.lossyScale;
+        outlineRect.localScale = new Vector3(
+            targetScale.x != 0f ? sourceScale.x / targetScale.x : 1f,
+            targetScale.y != 0f ? sourceScale.y / targetScale.y : 1f,
+            targetScale.z != 0f ? sourceScale.z / targetScale.z : 1f);
+        outlineRect.SetAsLastSibling();
 
         Vector2 sourceSize = source.rect.size;
         outlineRect.sizeDelta = sourceSize + new Vector2(margin * 2, margin * 2);

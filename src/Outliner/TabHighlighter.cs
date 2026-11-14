@@ -211,30 +211,12 @@ internal static class TabHighlighter
         if (outline == null)
         {
             outline = plate.gameObject.AddComponent<Outline>();
-            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectDistance = new Vector2(2f, -2f);
             outline.useGraphicAlpha = true;
         }
 
         outline.effectColor = color;
         outline.enabled = true;
-
-        Color baseColor = plate.image.color;
-        Color tint = color;
-        tint.a = Mathf.Max(baseColor.a, 0.75f);
-        plate.image.color = Color.Lerp(baseColor, tint, 0.8f);
-
-        if (text != null && text.text != null)
-        {
-            text.text.color = ContrastColor(color);
-        }
-    }
-
-    private static Color ContrastColor(Color background)
-    {
-        float luminance = (0.299f * background.r) + (0.587f * background.g) + (0.114f * background.b);
-        return luminance > 0.55f
-            ? new Color(0.06f, 0.06f, 0.06f, 1f)
-            : new Color(1f, 1f, 1f, 1f);
     }
 
     private static bool SameMapping(

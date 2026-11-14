@@ -63,6 +63,11 @@ internal static class ColorPickerUI
             }
 
             element.SetImageColor(color);
+            if (element.button != null)
+            {
+                element.button.transition = Selectable.Transition.None;
+            }
+
             swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 2f, false)));
         }
 
@@ -149,11 +154,14 @@ internal static class ColorPickerUI
                 }
             }
 
-            if (swatch.Element != null && swatch.Element.root != null)
+            if (swatch.Element != null)
             {
-                swatch.Element.root.transform.localScale = active
-                    ? new Vector3(1.18f, 1.18f, 1f)
-                    : Vector3.one;
+                swatch.Element.SetFixedWidth(active ? 34f : 26f);
+                swatch.Element.SetPreferredSize(active ? 34f : 26f, active ? 30f : 24f);
+                if (swatch.Element.root != null)
+                {
+                    swatch.Element.root.transform.localScale = Vector3.one;
+                }
             }
         }
 
