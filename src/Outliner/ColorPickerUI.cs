@@ -29,6 +29,7 @@ internal static class ColorPickerUI
         private readonly RectTransform row;
 
         private bool updating;
+        private float suppressToggleUntil;
 
         internal ColorField(
             ConfigEntry<string> entry,
@@ -55,6 +56,15 @@ internal static class ColorPickerUI
         {
             if (popup == null || popup.root == null)
             {
+                return;
+            }
+
+            // OnEndEdit closes a valid picker when the input loses focus. If
+            // that focus loss came from clicking this compact field, ignore
+            // the immediately following click so the menu does not reopen.
+            if (Time.unscaledTime < suppressToggleUntil)
+            {
+                suppressToggleUntil = 0f;
                 return;
             }
 
@@ -171,13 +181,35 @@ internal static class ColorPickerUI
                 return;
             }
 
-            if (!ModSettings.TryParseColor(raw, out _))
+            if (!ModSettings.TryParseColor(raw, out Color color))
             {
                 Refresh();
                 return;
             }
 
-            Choose(raw);
+            // Keep the picker open on focus loss so clicking the compact field
+            // can close it without the focus event immediately reopening it.
+            bool wasOpen = popup != null && popup.root != null && popup.root.activeSelf;
+            string hex = NormalizeHex(raw);
+            updating = true;
+            entry.Set(hex);
+            UpdateDisplay(hex, color, updateInput: true);
+            updating = false;
+            changed?.Invoke(hex);
+
+            if (wasOpen)
+            {
+                suppressToggleUntil = Time.unscaledTime + 0.25f;
+                Close();
+            }
+        }
+
+        internal void OnSubmit(string raw)
+        {
+            if (!updating)
+            {
+                Choose(raw);
+            }
         }
 
         private void Close()
@@ -337,6 +369,7 @@ internal static class ColorPickerUI
         {
             input.input.onValueChanged.AddListener(field.OnTyped);
             input.input.onEndEdit.AddListener(field.OnEndEdit);
+            input.input.onSubmit.AddListener(field.OnSubmit);
         }
 
         field.Refresh();

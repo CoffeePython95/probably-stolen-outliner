@@ -76,6 +76,14 @@ internal sealed class WarningOverlay
                 outline.Hide();
             }
 
+            // Search is deliberately kept visible in serving mode, so give it
+            // the normal tight slot inset instead of space reserved for the
+            // now-hidden warning ring.
+            if (searchMatched)
+            {
+                HighlightController.SetSearchFrameGap(element, -1f);
+            }
+
             HighlightController.BringMatchedFrameToFront(element);
             UpdateBadges(flags, window);
             return;
@@ -163,6 +171,14 @@ internal sealed class WarningOverlay
         if (outline != null)
         {
             outline.Hide();
+        }
+
+        // The search frame stays visible during serving. Drop the space that
+        // was reserved for the warning ring immediately.
+        if (element != null && HighlightController.IsMatched(element) &&
+            !CustomerOutlineController.IsWanted(element))
+        {
+            HighlightController.SetSearchFrameGap(element, -1f);
         }
     }
 
