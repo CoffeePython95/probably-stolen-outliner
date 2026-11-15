@@ -32,7 +32,7 @@ internal sealed class SearchFrame
     internal void SetStyle(Color value, float valueWidth)
     {
         color = value;
-        width = Mathf.Clamp(Mathf.RoundToInt(valueWidth), 1, 6);
+        width = Mathf.Clamp(Mathf.RoundToInt(valueWidth), 1, 3);
         if (visible)
         {
             Apply();

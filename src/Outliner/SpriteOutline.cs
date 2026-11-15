@@ -19,7 +19,7 @@ internal sealed class SpriteOutline
     }
 
     private const int GapPixels = 1;
-    internal static int MaxPreviewMargin => GapPixels + 6 + 2;
+    internal static int MaxPreviewMargin => GapPixels + 3 + 2;
     private const int MaxSpriteSize = 1024;
 
     // Combined key: (extraGap << 8) | thickness.
@@ -58,7 +58,7 @@ internal sealed class SpriteOutline
     internal void SetStyle(Color value, float valueWidth)
     {
         color = value;
-        width = Mathf.Clamp(valueWidth, 0.5f, 6f);
+        width = Mathf.Clamp(valueWidth, 0.5f, 3f);
         if (visible)
         {
             Apply();
@@ -108,7 +108,7 @@ internal sealed class SpriteOutline
             return;
         }
 
-        int thickness = Mathf.Clamp(Mathf.RoundToInt(width), 1, 6);
+        int thickness = Mathf.Clamp(Mathf.RoundToInt(width), 1, 3);
         if (cachedSprite != background.image.sprite || cachedThickness != thickness ||
             cachedExtraGap != extraGap)
         {
@@ -302,7 +302,7 @@ internal sealed class SpriteOutline
 
     internal static Sprite GetGeneratedPreview(Sprite source, int thickness, out int margin)
     {
-        Generated generated = GetGenerated(source, Mathf.Clamp(thickness, 1, 6), 0);
+        Generated generated = GetGenerated(source, Mathf.Clamp(thickness, 1, 3), 0);
         margin = generated.Margin;
         return generated.Sprite;
     }

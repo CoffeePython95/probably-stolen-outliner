@@ -376,7 +376,7 @@ internal static class WarningPreviewUI
         float scale = PreviewUI.ItemScaleFor(preview.ItemSize);
         Vector2 baseSize = preview.ItemSize * scale;
         float gap = -1f * scale;
-        float thickness = Mathf.Clamp(ModSettings.BorderWidth, 1f, 6f) * scale;
+        float thickness = Mathf.Clamp(ModSettings.BorderWidth, 1f, 3f) * scale;
         preview.Base.rectTransform.sizeDelta = baseSize;
         preview.Base.rectTransform.anchoredPosition = Vector2.zero;
         preview.Frame.sizeDelta = baseSize + new Vector2(gap * 2f, gap * 2f);

@@ -55,7 +55,7 @@ internal sealed class WarningOverlay
                 int searchWidth = Mathf.Clamp(
                     Mathf.RoundToInt(ModSettings.BorderWidth),
                     1,
-                    6);
+                    3);
                 HighlightController.SetSearchFrameGap(
                     element,
                     ModSettings.CustomerWidth + searchWidth + 2f);
@@ -77,7 +77,7 @@ internal sealed class WarningOverlay
             if (searchMatched)
             {
                 int customerWidth = CustomerOutlineController.WantedWidth(element);
-                int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 6);
+                int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3);
                 HighlightController.SetSearchFrameGap(
                     element,
                     customerWidth > 0 ? customerWidth + searchWidth + 2f : -1f);
@@ -97,7 +97,7 @@ internal sealed class WarningOverlay
                 // Search is the outermost outline. Reserve enough room for the
                 // customer ring, the warning ring, and the search frame's own
                 // thickness so the lines never overlap.
-                int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 6);
+                int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3);
                 float searchGap = customerWidth > 0
                     ? customerWidth + warningWidth + searchWidth + 4f
                     : warningWidth + searchWidth + 2f;

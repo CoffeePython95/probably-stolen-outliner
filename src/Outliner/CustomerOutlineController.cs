@@ -430,7 +430,7 @@ internal static class CustomerOutlineController
                     ModSettings.CustomerWidth + Mathf.Clamp(
                         Mathf.RoundToInt(ModSettings.BorderWidth),
                         1,
-                        6) + 2f);
+                        3) + 2f);
                 HighlightController.BringMatchedFrameToFront(element);
             }
         }

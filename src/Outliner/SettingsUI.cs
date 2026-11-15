@@ -9,8 +9,8 @@ namespace Outliner;
 
 /// <summary>
 /// Replaces the auto-generated rows for Outliner's settings so the rows can
-/// show richer previews. Each section header carries one reset button; the
-/// individual rows no longer do.
+/// show richer previews. Each section ends with one reset button at the
+/// bottom-right; the individual rows no longer do.
 /// </summary>
 internal static class SettingsUI
 {
@@ -36,6 +36,8 @@ internal static class SettingsUI
     private static ModConfig currentConfig;
     private static string currentSection;
 
+    internal static string CurrentSection => currentSection;
+
     /// <summary>
     /// Called when the Outliner settings window starts building. The section
     /// callbacks reference the previous window's widgets, so drop them before a
@@ -56,6 +58,7 @@ internal static class SettingsUI
         }
 
         SectionResets[section] = new List<Action>();
+        currentSection = section;
     }
 
     /// <summary>
@@ -158,16 +161,14 @@ internal static class SettingsUI
                     builder,
                     entry,
                     indent: false,
-                    colorLabel: "Stolen color",
-                    hexLabel: "Stolen hex");
+                    colorLabel: "Stolen color");
                 break;
             case "customer_contraband_color":
                 BuildWarningColor(
                     builder,
                     entry,
                     indent: false,
-                    colorLabel: "Contraband color",
-                    hexLabel: "Contraband hex");
+                    colorLabel: "Contraband color");
                 break;
             case "customer_width":
                 BuildPixelWidth(builder, entry, null);
@@ -219,7 +220,7 @@ internal static class SettingsUI
         int value = Mathf.Clamp(
             Mathf.RoundToInt(Convert.ToSingle(entry.BoxedValue, CultureInfo.InvariantCulture)),
             1,
-            6);
+            3);
 
         b.BeginRow(4f, TextAnchor.MiddleLeft);
         RectTransform row = b.CurrentContainer;
@@ -230,7 +231,7 @@ internal static class SettingsUI
 
         AddLabel(b, null, entry);
         b.AddFlexibleSpace();
-        b.AddSlider(1f, 6f, value, null, wholeNumbers: true, entry.Key);
+        b.AddSlider(1f, 3f, value, null, wholeNumbers: true, entry.Key);
         b.Last.SetFixedWidth(185f);
         CustomUIElement slider = b.Last;
 
@@ -244,7 +245,7 @@ internal static class SettingsUI
             int fallback = Mathf.Clamp(
                 Mathf.RoundToInt(Convert.ToSingle(entry.BoxedValue, CultureInfo.InvariantCulture)),
                 1,
-                6);
+                3);
             slider.SetFloat(fallback);
             valueLabel.SetText(fallback.ToString(CultureInfo.InvariantCulture) + " px");
             changed?.Invoke(fallback);
@@ -263,7 +264,7 @@ internal static class SettingsUI
 
         slider.OnSlider(delegate(float raw)
         {
-            int px = Mathf.Clamp(Mathf.RoundToInt(raw), 1, 6);
+            int px = Mathf.Clamp(Mathf.RoundToInt(raw), 1, 3);
             valueLabel.SetText(px.ToString(CultureInfo.InvariantCulture) + " px");
             changed?.Invoke(px);
             WarningKind widthKind = WarningKindForKey(entry.Key);
@@ -299,8 +300,7 @@ internal static class SettingsUI
         CustomUIBuilder b,
         ConfigEntry entry,
         bool indent = true,
-        string colorLabel = "Color",
-        string hexLabel = "Custom hex")
+        string colorLabel = "Color")
     {
         if (!(entry is ConfigEntry<string> colorEntry))
         {
@@ -315,7 +315,7 @@ internal static class SettingsUI
         Action<string> applyColor = null;
         CustomUIElement input = null;
 
-        b.BeginRow(4f, TextAnchor.LowerLeft);
+        b.BeginRow(4f, TextAnchor.MiddleLeft);
         RectTransform colorRow = b.CurrentContainer;
         if (indent)
         {
@@ -345,6 +345,12 @@ internal static class SettingsUI
             });
         }
 
+        // The hex field shares the swatch row and is sized for #RRGGBBAA.
+        b.AddInput("", currentHex, null, entry.Key);
+        input = b.Last;
+        input.SetFixedWidth(ColorPickerUI.HexInputWidth);
+        ColorPickerUI.StyleHexInput(input, currentColor);
+
         AddResetButton(b, entry, delegate
         {
             ResetEntry(entry);
@@ -366,21 +372,6 @@ internal static class SettingsUI
                 WarningPreviewUI.RefreshCustomer();
             }
         });
-        b.End();
-
-        b.BeginRow(4f, TextAnchor.MiddleLeft);
-        RectTransform hexRow = b.CurrentContainer;
-        if (indent)
-        {
-            b.AddSpace(24f);
-        }
-
-        b.AddLabel(hexLabel, "label_custom_hex_" + entry.Key);
-        b.AddFlexibleSpace();
-        b.AddInput("", currentHex, null, entry.Key);
-        input = b.Last;
-        input.SetFixedWidth(245f);
-        ColorPickerUI.StyleHexInput(input, currentColor);
         b.End();
 
         if (input.input != null)
@@ -451,7 +442,6 @@ internal static class SettingsUI
         {
             WarningUiState state = GetWarningState(kind);
             state.OutlineRows.Add(colorRow);
-            state.OutlineRows.Add(hexRow);
             ApplyWarningState(kind);
         }
     }
@@ -660,9 +650,9 @@ internal static class SettingsUI
         }
 
         outline.effectColor = WarningContrast(color);
-        outline.effectDistance = new Vector2(1f, -1f);
+        outline.effectDistance = new Vector2(2f, -2f);
         outline.useGraphicAlpha = true;
-        outline.enabled = true;
+        outline.enabled = false;
         return outline;
     }
 
@@ -686,12 +676,15 @@ internal static class SettingsUI
                 swatch.Hex,
                 selected,
                 StringComparison.OrdinalIgnoreCase);
-            Color color = ModSettings.ParseColor(swatch.Hex, Color.white);
-            swatch.Selection.enabled = true;
-            swatch.Selection.effectColor = WarningContrast(color);
-            swatch.Selection.effectDistance = active
-                ? new Vector2(2f, -2f)
-                : new Vector2(1f, -1f);
+            // Only the selected swatch gets a selection ring. The old thin
+            // outline on every swatch made the whole palette look selected.
+            swatch.Selection.enabled = active;
+            if (active)
+            {
+                Color color = ModSettings.ParseColor(swatch.Hex, Color.white);
+                swatch.Selection.effectColor = WarningContrast(color);
+                swatch.Selection.effectDistance = new Vector2(2f, -2f);
+            }
         }
     }
 
@@ -749,14 +742,16 @@ internal static class SettingsUI
             layout.minHeight = 30f;
             layout.preferredHeight = 30f;
 
-            b.AddLabel("â‰ˇ", "priority_handle_" + kind);
+            // ASCII grip: the old glyph was mojibake in the saved source and
+            // rendered as a broken character in the list.
+            b.AddLabel("|||", "priority_handle_" + kind);
             CustomUIElement handle = b.Last;
-            handle.SetFixedWidth(20f);
+            handle.SetFixedWidth(24f);
             if (handle.text != null)
             {
                 handle.text.raycastTarget = false;
                 handle.text.alignment = TextAlignmentOptions.Center;
-                handle.text.fontSize = 18f;
+                handle.text.fontSize = 15f;
             }
 
             b.AddImage(
@@ -893,7 +888,7 @@ internal static class SettingsUI
             WriteWidget(entry, widget);
             if (entry.Key == "border_width")
             {
-                PreviewUI.SetWidth(entry.BoxedValue is float width ? width : 2f);
+                PreviewUI.SetWidth(entry.BoxedValue is float width ? width : 1f);
             }
         });
         b.End();

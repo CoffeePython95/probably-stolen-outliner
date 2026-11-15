@@ -10,6 +10,8 @@ namespace Outliner;
 /// </summary>
 internal static class ColorPickerUI
 {
+    internal const float HexInputWidth = 108f;
+
     private sealed class Swatch
     {
         internal readonly string Hex;
@@ -40,7 +42,7 @@ internal static class ColorPickerUI
         List<Swatch> swatches = new List<Swatch>(ModSettings.Palette.Length);
         activeSwatches = swatches;
 
-        builder.BeginRow(4f, TextAnchor.LowerLeft);
+        builder.BeginRow(4f, TextAnchor.MiddleLeft);
         builder.AddLabel("Color", "label_color_swatches");
         builder.AddFlexibleSpace();
 
@@ -65,19 +67,15 @@ internal static class ColorPickerUI
                 element.button.transition = Selectable.Transition.None;
             }
 
-            swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 1f, true)));
+            swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 1f, false)));
         }
 
-        builder.End();
-
-        builder.BeginRow(4f, TextAnchor.MiddleLeft);
-        builder.AddLabel("Custom hex", "label_custom_hex");
-        builder.AddFlexibleSpace();
+        // Keep the hex field on the same line as the swatches, immediately to
+        // their right. The separate "Custom hex" row is intentionally gone.
         builder.AddInput("", currentHex, null, "border_color");
-
         CustomUIElement hexInput = builder.Last;
         hexInputElement = hexInput;
-        hexInput.SetFixedWidth(245f);
+        hexInput.SetFixedWidth(HexInputWidth);
         StyleHexInput(hexInput, currentColor);
         if (hexInput.input != null)
         {
@@ -136,15 +134,18 @@ internal static class ColorPickerUI
             bool active = string.Equals(swatch.Hex, selected, System.StringComparison.OrdinalIgnoreCase);
             if (swatch.Selection != null)
             {
-                Color swatchColor = ModSettings.ParseColor(swatch.Hex, Color.white);
-                swatch.Selection.enabled = true;
-                swatch.Selection.effectColor = Contrast(swatchColor);
-                swatch.Selection.effectDistance = active
-                    ? new Vector2(2f, -2f)
-                    : new Vector2(1f, -1f);
+                // Only the selected swatch gets the contrast selection ring.
+                // Leaving thin rings on every swatch made the whole row look
+                // selected at a glance.
+                swatch.Selection.enabled = active;
+                if (active)
+                {
+                    Color swatchColor = ModSettings.ParseColor(swatch.Hex, Color.white);
+                    swatch.Selection.effectColor = Contrast(swatchColor);
+                    swatch.Selection.effectDistance = new Vector2(2f, -2f);
+                }
             }
         }
-
     }
 
     internal static void StyleHexInput(CustomUIElement element, Color color)

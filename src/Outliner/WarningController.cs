@@ -307,7 +307,7 @@ internal static class WarningController
                     int searchWidth = Mathf.Clamp(
                         Mathf.RoundToInt(ModSettings.BorderWidth),
                         1,
-                        6);
+                        3);
                     HighlightController.SetSearchFrameGap(
                         element,
                         customerWidth + searchWidth + 2f);

@@ -181,17 +181,14 @@ internal static class CustomUIWarningHeaderPatch
 
         SettingsUI.BeginSection(text);
 
-        bool hasPreview = false;
         if (text.Equals("SEARCH HIGHLIGHT", StringComparison.OrdinalIgnoreCase) ||
             text.Equals("HIGHLIGHTS", StringComparison.OrdinalIgnoreCase))
         {
             WarningPreviewUI.AddHighlightHeaderPreview(__instance);
-            hasPreview = true;
         }
         else if (text.Equals("CUSTOMER WANTS", StringComparison.OrdinalIgnoreCase))
         {
             WarningPreviewUI.AddCustomerHeaderPreview(__instance);
-            hasPreview = true;
         }
         else
         {
@@ -199,26 +196,8 @@ internal static class CustomUIWarningHeaderPatch
             if (kind != WarningKind.None)
             {
                 WarningPreviewUI.AddHeaderPreview(__instance, kind);
-                hasPreview = true;
             }
         }
-
-        if (!hasPreview)
-        {
-            __instance.AddFlexibleSpace();
-        }
-
-        // One reset button for the whole section, always at the far right of
-        // its header. The preview, when present, sits immediately before it.
-        __instance.AddIconButton(
-            ResetIcon.Sprite,
-            20f,
-            delegate { SettingsUI.ResetSection(text); },
-            null,
-            "reset_section_" + text);
-        __instance.Last.SetFixedWidth(20f);
-        __instance.Last.SetPreferredSize(20f, 20f);
-        __instance.Last.SetImageColor(Color.white);
     }
 
     private static WarningKind WarningKindForHeader(string text)
@@ -250,6 +229,42 @@ internal static class CustomUIWarningHeaderPatch
         }
 
         return WarningKind.None;
+    }
+}
+
+[HarmonyPatch(typeof(CustomUIBuilder), "AddSpace", new Type[]
+{
+    typeof(float)
+})]
+internal static class CustomUISectionResetPatch
+{
+    [HarmonyPrefix]
+    internal static void Prefix(CustomUIBuilder __instance, float pixels)
+    {
+        if (__instance == null || __instance.Handle == null ||
+            !string.Equals(
+                __instance.Handle.id,
+                "mod_config:" + ModEntry.ModId,
+                StringComparison.OrdinalIgnoreCase) ||
+            Mathf.Abs(pixels - 12f) > 0.01f ||
+            string.IsNullOrEmpty(SettingsUI.CurrentSection))
+        {
+            return;
+        }
+
+        string section = SettingsUI.CurrentSection;
+        __instance.BeginRow(4f, TextAnchor.MiddleRight);
+        __instance.AddFlexibleSpace();
+        __instance.AddIconButton(
+            ResetIcon.Sprite,
+            20f,
+            delegate { SettingsUI.ResetSection(section); },
+            null,
+            "reset_section_" + section);
+        __instance.Last.SetFixedWidth(20f);
+        __instance.Last.SetPreferredSize(20f, 20f);
+        __instance.Last.SetImageColor(Color.white);
+        __instance.End();
     }
 }
 

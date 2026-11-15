@@ -46,7 +46,7 @@ internal static class PreviewUI
 
     private static readonly System.Random RandomSource = new System.Random();
     private static Color currentColor = Color.white;
-    private static float currentWidth = 2f;
+    private static float currentWidth = 1f;
 
     private static CustomUIElement previewRoot;
     private static RectTransform previewRow;
@@ -132,7 +132,7 @@ internal static class PreviewUI
 
     internal static void SetWidth(float width)
     {
-        currentWidth = Mathf.Clamp(Mathf.Round(width), 1f, 6f);
+        currentWidth = Mathf.Clamp(Mathf.Round(width), 1f, 3f);
         Rebuild();
         WarningPreviewUI.RefreshHighlight();
     }
@@ -215,7 +215,7 @@ internal static class PreviewUI
         float scale = ItemScaleFor(baseGameSize);
         Vector2 baseSize = baseGameSize * scale;
         float gap = 1f * scale;
-        float thickness = Mathf.Clamp(Mathf.Round(currentWidth), 1f, 6f) * scale;
+        float thickness = Mathf.Clamp(Mathf.Round(currentWidth), 1f, 3f) * scale;
         bool rotate = baseGameSize.y > baseGameSize.x;
 
         baseImage.rectTransform.sizeDelta = baseSize;

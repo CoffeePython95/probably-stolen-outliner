@@ -121,7 +121,7 @@ internal static class ModSettings
             HighlightSection,
             () => "Outline width",
             1f,
-            6f,
+            3f,
             () => "Changes how thick the outline is. The preview below updates with it.");
 
         customerColor = config.Define(
@@ -154,7 +154,7 @@ internal static class ModSettings
             CustomerSection,
             () => "Outline width",
             1,
-            6,
+            3,
             () => "Thickness of the customer-wanted contour.");
 
         customerOutline = config.Define(
@@ -204,7 +204,7 @@ internal static class ModSettings
                 warning.Section,
                 () => "Outline width",
                 1,
-                6,
+                3,
                 () => "Choose the outline thickness for this warning.");
 
             warning.Color = config.Define(
@@ -257,7 +257,7 @@ internal static class ModSettings
         // Older builds allowed fractional widths. The setting now snaps to
         // whole numbers, so normalise any saved value once.
         float width = borderWidth.Value;
-        float snapped = Mathf.Clamp(Mathf.Round(width), 1f, 6f);
+        float snapped = Mathf.Clamp(Mathf.Round(width), 1f, 3f);
         if (Mathf.Abs(width - snapped) > 0.001f)
         {
             borderWidth.Set(snapped);
@@ -283,8 +283,8 @@ internal static class ModSettings
     {
         get
         {
-            float value = borderWidth != null ? borderWidth.Value : 2f;
-            return Mathf.Clamp(Mathf.Round(value), 1f, 6f);
+            float value = borderWidth != null ? borderWidth.Value : 1f;
+            return Mathf.Clamp(Mathf.Round(value), 1f, 3f);
         }
     }
 
@@ -303,7 +303,7 @@ internal static class ModSettings
         get
         {
             int value = customerWidth != null ? customerWidth.Value : 1;
-            return Mathf.Clamp(value, 1, 6);
+            return Mathf.Clamp(value, 1, 3);
         }
     }
 
@@ -338,8 +338,8 @@ internal static class ModSettings
     {
         WarningConfig warning = FindWarning(kind);
         return warning != null && warning.Width != null
-            ? Mathf.Clamp(warning.Width.Value, 1, 6)
-            : 2;
+            ? Mathf.Clamp(warning.Width.Value, 1, 3)
+            : 1;
     }
 
     internal static bool WarningContainersEnabled(WarningKind kind)
