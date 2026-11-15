@@ -220,6 +220,19 @@ internal static class WarningController
         }
     }
 
+    internal static void CopyAllBadgeRectsTo(List<RectTransform> target)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        foreach (WarningOverlay overlay in Overlays.Values)
+        {
+            overlay.CopyBadgeRectsTo(target);
+        }
+    }
+
     internal static void BringBadgesToFront()
     {
         foreach (WarningOverlay overlay in Overlays.Values)

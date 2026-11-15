@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -35,11 +36,12 @@ internal static class ColorPickerUI
     internal sealed class ColorField
     {
         private readonly ConfigEntry<string> entry;
-        private readonly CustomUIElement button;
         private readonly CustomUIElement popup;
         private readonly CustomUIElement input;
         private readonly Image buttonBackground;
-        private readonly Outline buttonBorder;
+        private readonly Image outerBorder;
+        private readonly Image innerBorder;
+        private readonly TextMeshProUGUI buttonText;
         private readonly Outline popupBorder;
         private readonly CustomUIElement headerHex;
         private readonly List<SwatchState> swatches;
@@ -50,11 +52,12 @@ internal static class ColorPickerUI
 
         internal ColorField(
             ConfigEntry<string> entry,
-            CustomUIElement button,
             CustomUIElement popup,
             CustomUIElement input,
             Image buttonBackground,
-            Outline buttonBorder,
+            Image outerBorder,
+            Image innerBorder,
+            TextMeshProUGUI buttonText,
             Outline popupBorder,
             CustomUIElement headerHex,
             List<SwatchState> swatches,
@@ -62,11 +65,12 @@ internal static class ColorPickerUI
             Action<string> changed)
         {
             this.entry = entry;
-            this.button = button;
             this.popup = popup;
             this.input = input;
             this.buttonBackground = buttonBackground;
-            this.buttonBorder = buttonBorder;
+            this.outerBorder = outerBorder;
+            this.innerBorder = innerBorder;
+            this.buttonText = buttonText;
             this.popupBorder = popupBorder;
             this.headerHex = headerHex;
             this.swatches = swatches;
@@ -207,25 +211,25 @@ internal static class ColorPickerUI
             Color fieldBackground = FieldBackgroundFor(color);
             Color textColor = new Color(color.r, color.g, color.b, 1f);
 
-            SetButtonFill(button, fieldBackground);
             if (buttonBackground != null)
             {
                 buttonBackground.color = fieldBackground;
             }
 
-            if (buttonBorder != null)
+            if (outerBorder != null)
             {
-                buttonBorder.effectColor = color;
-                buttonBorder.effectDistance = new Vector2(1f, -1f);
+                outerBorder.color = color;
             }
 
-            if (button != null && button.text != null)
+            if (innerBorder != null)
             {
-                button.text.text = hex;
-                button.text.color = textColor;
-                button.text.alignment = TMPro.TextAlignmentOptions.Center;
-                button.text.margin = new Vector4(4f, 0f, 4f, 0f);
-                button.text.raycastTarget = false;
+                innerBorder.color = color;
+            }
+
+            if (buttonText != null)
+            {
+                buttonText.text = hex;
+                buttonText.color = textColor;
             }
 
             if (popupBorder != null)
@@ -359,47 +363,52 @@ internal static class ColorPickerUI
 
         builder.AddLabel(label, "label_color_" + entry.Key);
         builder.AddFlexibleSpace();
-        builder.AddButton("", delegate { field?.Toggle(); }, "color_picker_" + entry.Key);
-        CustomUIElement button = builder.Last;
-        button.SetFixedWidth(FieldWidth);
-        button.SetPreferredSize(FieldWidth, FieldHeight);
-        if (button.button != null)
+        builder.AddImage((Sprite)null, FieldWidth, FieldHeight, "color_picker_" + entry.Key);
+        CustomUIElement fieldRoot = builder.Last;
+        fieldRoot.SetFixedWidth(FieldWidth);
+        fieldRoot.SetPreferredSize(FieldWidth, FieldHeight);
+
+        Image buttonBackground = fieldRoot.image;
+        if (buttonBackground == null && fieldRoot.root != null)
         {
-            button.button.transition = Selectable.Transition.None;
+            buttonBackground = fieldRoot.root.AddComponent<Image>();
         }
 
-        Image buttonBackground = button.button != null
-            ? button.button.targetGraphic as Image
+        if (buttonBackground != null)
+        {
+            buttonBackground.sprite = null;
+            buttonBackground.type = Image.Type.Simple;
+            buttonBackground.color = FieldBackgroundFor(currentColor);
+            buttonBackground.raycastTarget = true;
+        }
+
+        Button clickButton = fieldRoot.root != null
+            ? fieldRoot.root.GetComponent<Button>()
             : null;
-        if (buttonBackground == null)
+        if (clickButton == null && fieldRoot.root != null)
         {
-            buttonBackground = button.image;
+            clickButton = fieldRoot.root.AddComponent<Button>();
         }
 
-        Outline buttonBorder = null;
-        GameObject outlineTarget = buttonBackground != null
-            ? buttonBackground.gameObject
-            : button.root;
-        if (outlineTarget != null)
+        if (clickButton != null)
         {
-            buttonBorder = outlineTarget.GetComponent<Outline>();
-            if (buttonBorder == null)
-            {
-                buttonBorder = outlineTarget.AddComponent<Outline>();
-            }
-
-            buttonBorder.useGraphicAlpha = true;
-            buttonBorder.enabled = true;
+            clickButton.targetGraphic = buttonBackground;
+            clickButton.transition = Selectable.Transition.None;
+            clickButton.onClick.AddListener(delegate { field?.Toggle(); });
         }
 
-        if (button.text != null)
-        {
-            button.text.alignment = TMPro.TextAlignmentOptions.Center;
-            button.text.margin = new Vector4(4f, 0f, 4f, 0f);
-            button.text.fontSize = 17f;
-            button.text.enableWordWrapping = false;
-            button.text.raycastTarget = false;
-        }
+        Image outerBorder = CreateFieldBorder(
+            fieldRoot.root != null ? fieldRoot.root.transform : null,
+            0f,
+            currentColor);
+        Image innerBorder = CreateFieldBorder(
+            fieldRoot.root != null ? fieldRoot.root.transform : null,
+            2f,
+            currentColor);
+        TextMeshProUGUI buttonText = CreateFieldText(
+            fieldRoot.root != null ? fieldRoot.root.transform : null,
+            currentHex,
+            currentColor);
 
         builder.End();
 
@@ -497,11 +506,12 @@ internal static class ColorPickerUI
 
         field = new ColorField(
             entry,
-            button,
             popup,
             input,
             buttonBackground,
-            buttonBorder,
+            outerBorder,
+            innerBorder,
+            buttonText,
             popupBorder,
             headerHex,
             swatches,
@@ -585,6 +595,71 @@ internal static class ColorPickerUI
         {
             element.button.targetGraphic.color = color;
         }
+    }
+
+    private static Image CreateFieldBorder(Transform parent, float inset, Color color)
+    {
+        if (parent == null)
+        {
+            return null;
+        }
+
+        GameObject gameObject = new GameObject(
+            "ColorFieldBorder",
+            typeof(RectTransform),
+            typeof(Image));
+        RectTransform rect = gameObject.GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = new Vector2(inset, inset);
+        rect.offsetMax = new Vector2(-inset, -inset);
+
+        Image image = gameObject.GetComponent<Image>();
+        image.sprite = GridOutline.GetRoundedSprite(1);
+        image.type = Image.Type.Sliced;
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private static TextMeshProUGUI CreateFieldText(
+        Transform parent,
+        string hex,
+        Color color)
+    {
+        if (parent == null)
+        {
+            return null;
+        }
+
+        GameObject gameObject = new GameObject(
+            "ColorFieldText",
+            typeof(RectTransform),
+            typeof(TextMeshProUGUI));
+        RectTransform rect = gameObject.GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = new Vector2(4f, 0f);
+        rect.offsetMax = new Vector2(-4f, 0f);
+
+        TextMeshProUGUI text = gameObject.GetComponent<TextMeshProUGUI>();
+        if (TMP_Settings.defaultFontAsset != null)
+        {
+            text.font = TMP_Settings.defaultFontAsset;
+        }
+
+        text.text = hex;
+        text.fontSize = 17f;
+        text.color = color;
+        text.alignment = TextAlignmentOptions.Center;
+        text.enableWordWrapping = false;
+        text.overflowMode = TextOverflowModes.Ellipsis;
+        text.raycastTarget = false;
+        return text;
     }
 
     private static Outline EnsureOutline(

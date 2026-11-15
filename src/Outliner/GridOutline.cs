@@ -350,6 +350,11 @@ internal sealed class GridOutline
                 exclusions.Add(Rect.MinMaxRect(minX, minY, maxX, maxY));
             }
         }
+
+        if (exclusions.Count > 0)
+        {
+            ModEntry.WarnOnce("Grid outline icon cut-outs: " + exclusions.Count);
+        }
     }
 
     private bool ConfigureTarget()

@@ -25,6 +25,7 @@ internal static class OutlineController
         new List<GameItemElement>();
     private static readonly List<RectTransform> BadgeBuffer =
         new List<RectTransform>();
+    private static bool loggedIconMask;
 
     internal static void RefreshAll()
     {
@@ -204,7 +205,13 @@ internal static class OutlineController
         }
 
         BadgeBuffer.Clear();
-        WarningController.CopyBadgeRectsTo(element, BadgeBuffer);
+        WarningController.CopyAllBadgeRectsTo(BadgeBuffer);
+        if (!loggedIconMask && BadgeBuffer.Count > 0)
+        {
+            loggedIconMask = true;
+            ModEntry.Log.Log("Outline icon cut-outs active: " + BadgeBuffer.Count + " icon(s).");
+        }
+
         outline.Draw(
             kind,
             OutlineKinds.ColorFor(kind, element),

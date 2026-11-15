@@ -222,7 +222,9 @@ internal sealed class SpriteOutline
                 }
             }
 
-            if (maxX <= minX || maxY <= minY)
+            if (maxX <= minX || maxY <= minY ||
+                maxX < localRect.xMin - 1f || minX > localRect.xMax + 1f ||
+                maxY < localRect.yMin - 1f || minY > localRect.yMax + 1f)
             {
                 continue;
             }
