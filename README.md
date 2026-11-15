@@ -26,7 +26,7 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Search and customer outlines have visual priority**: the warning ring hugs the item, the customer contour sits above warning rings, and the rectangular search highlight wraps outside both. Warning icons stay above all outlines in the item's top-right corner, separated by a black keyline. Overlapping or touching contours keep a stable draw order instead of flickering between refreshes.
 - **Per-warning appearance controls**: each warning has its own colour, whole-number width, outline toggle, and icon toggle in the Mods settings.
 - **Warning containers follow security reachability**: stolen and contraband **items** stay marked even when concealed, but containers inside secret stashes, behind locks, or in the closed wallpaper hole are not outlined. Customer-wanted detection ignores those container boundaries and always looks through them; only the wanted item and its immediate container are contoured.
-- **Static color swatches plus custom hex**: 16 square presets shared by the search highlight and all four warning categories. Swatches stay at a fixed size, the selected swatch gets a contrasting outline, and the custom hex field mirrors the chosen color.
+- **Compact color fields**: each color setting is one button showing the current color rectangle and its hex value. Clicking it opens a small preset palette and hex input; choosing a preset or committing a valid hex closes the picker and saves the color.
 - **Configurable hotkey** with a safe default. Click the key button and press the key you want. The current search key is also shown in the game's load-time Keyboard Shortcuts overlay.
 
 ## Search rules
@@ -122,8 +122,8 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | --- | --- | --- |
 | Search box position | Bottom left | Drag the search box background or magnifier to move it. The position is saved automatically. |
 | Search box width | 320 | Slider range; a game-styled preview appears below at 1.5x scale and updates while dragging. |
-| Color | White | Click a fixed-size color swatch. The selected swatch is outlined; there is no hover resize animation. |
-| Hex color | `#FFFFFF` | The compact hex field shares the swatch row, immediately to the right of the color boxes. Selecting a swatch writes its hex here; typing a valid hex updates the field and preview. |
+| Color | White | One compact button shows the color rectangle and hex value. Click it to open the preset palette and hex input. |
+| Hex color | `#FFFFFF` | Enter a valid hex in the opened picker; the picker closes and applies the color. |
 | Outline width | 1 px | Whole-number width from 1 to 3. The value beside the slider shows the current width; the item preview below it updates with it. |
 | Warning outline | On | Per warning: enable or disable its outline ring; dependent width/color rows gray out when off. |
 | Warning width | 1 px | Per warning: whole-number outline width from 1 to 3. |
@@ -137,7 +137,7 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Customer width | 1 px | Width from 1 to 3 px; also used by the stolen/contraband variants. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
-The **Search highlight** color row is a row of fixed-size square color swatches. There is no pointer-proximity growth or moving animation; only the selected swatch gets a contrasting selection ring. Clicking a swatch writes the hex value into the compact hex field immediately; the field text and border use that color live. The hex field stays on the same row as the swatches, immediately to their right, instead of taking a separate "Custom hex" row in every color section. The four warning sections use the same static swatch style and inline hex field. The **Search highlight** preview sits to the right of its heading at the same 1.5x item scale as the warning previews; large items stay large and small items stay small. It shows the current search rectangle and a random 2x2 item. There is no separate Preview block below the width slider. Each section ends with one square cycling-arrow reset button at the bottom-right; individual rows no longer have their own reset buttons. The **Search highlight** and warning section headers show a live preview at the right side of the heading. Previews use random 2x2 items, chosen without repeating within one settings window. Each warning preview shows that warning's current outline and icon; the **Search highlight** preview shows the search rectangle. The outline-priority thumbnail list refreshes after settings are applied. Dependent warning rows are indented and gray out when their parent toggle is off.
+Each color setting is a single compact rectangular button: it shows the current color and its hex value. Clicking it opens a palette menu with the 16 presets and a hex input. Clicking a preset or committing a valid hex closes the menu and applies the choice, so the color sections stay short. The **Search highlight** and all warning/customer color rows use this same control. The **Search highlight** preview sits to the right of its heading at the same 1.5x item scale as the warning previews; large items stay large and small items stay small. It shows the current search rectangle and a random 2x2 item. There is no separate Preview block below the width slider. Each section ends with one rectangular **Reset** button (label followed by the cycling-arrow icon) at the bottom-right; individual rows no longer have their own reset buttons. The **Search highlight** and warning section headers show a live preview at the right side of the heading. Previews use random 2x2 items, chosen without repeating within one settings window. Each warning preview shows that warning's current outline and icon; the **Search highlight** preview shows the search rectangle. The outline-priority thumbnail list has no drag handle; drag rows by their background. It refreshes after settings are applied. Dependent warning rows are indented and gray out when their parent toggle is off.
 
 ### Warning meanings
 
@@ -234,7 +234,7 @@ src\Outliner\
   CustomerOutlineController.cs separate customer-want contour
   ServingVisibility.cs   hides non-customer outlines while serving a customer
   TabHighlighter.cs      multi-tab storage tab highlighting
-  ColorPickerUI.cs       color swatches and custom hex field
+  ColorPickerUI.cs       compact color field and popup picker
   ColorRowProximity.cs   continuous pointer-to-swatch proximity
   SmoothSwatchSize.cs    smooth swatch resize animation
   SettingsUI.cs          custom settings rows with one reset button per section

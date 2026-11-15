@@ -22,12 +22,6 @@ internal static class SettingsUI
         internal readonly List<RectTransform> IconRows = new List<RectTransform>();
     }
 
-    private sealed class WarningSwatch
-    {
-        internal string Hex;
-        internal Outline Selection;
-    }
-
     private static readonly Dictionary<WarningKind, WarningUiState> WarningStates =
         new Dictionary<WarningKind, WarningUiState>();
     private static readonly Dictionary<string, List<Action>> SectionResets =
@@ -46,6 +40,7 @@ internal static class SettingsUI
     internal static void BeginWindow()
     {
         SectionResets.Clear();
+        ColorPickerUI.BeginWindow();
         currentConfig = null;
         currentSection = null;
     }
@@ -137,11 +132,18 @@ internal static class SettingsUI
         switch (entry.Key)
         {
             case "border_color":
-                ColorPickerUI.Build(builder, entry);
+                ColorPickerUI.ColorField colorField = ColorPickerUI.Build(
+                    builder,
+                    entry,
+                    delegate(string hex)
+                    {
+                        PreviewUI.SetColor(ModSettings.ParseColor(hex, Color.white));
+                    });
                 AddResetButton(builder, entry, delegate
                 {
-                    ColorPickerUI.ResetColor((ConfigEntry<string>)entry);
+                    colorField?.Reset();
                 });
+                PreviewUI.SetColor(ModSettings.BorderColor);
                 break;
             case "panel_width":
                 BuildWidth(builder, entry);
@@ -308,85 +310,13 @@ internal static class SettingsUI
         }
 
         WarningKind kind = WarningKindForKey(entry.Key);
-        string currentHex = ColorPickerUI.NormalizeHex(colorEntry.Value);
-        Color currentColor = ModSettings.ParseColor(currentHex, Color.white);
-        List<WarningSwatch> swatches = new List<WarningSwatch>();
-        Action<string> refreshSwatches = null;
-        Action<string> applyColor = null;
-        CustomUIElement input = null;
-
-        b.BeginRow(4f, TextAnchor.MiddleLeft);
-        RectTransform colorRow = b.CurrentContainer;
-        if (indent)
-        {
-            b.AddSpace(24f);
-        }
-
-        b.AddLabel(colorLabel, "label_color_" + entry.Key);
-        b.AddFlexibleSpace();
-        for (int i = 0; i < ModSettings.Palette.Length; i++)
-        {
-            string hex = ModSettings.Palette[i].Hex;
-            Color swatchColor = ModSettings.ParseColor(hex, Color.white);
-            b.AddButton("", delegate { applyColor?.Invoke(hex); }, "swatch_" + entry.Key + "_" + i);
-            CustomUIElement swatch = b.Last;
-            swatch.SetFixedWidth(22f);
-            swatch.SetPreferredSize(22f, 22f);
-            swatch.SetImageColor(swatchColor);
-            if (swatch.button != null)
+        ColorPickerUI.ColorField field = ColorPickerUI.BuildField(
+            b,
+            colorEntry,
+            colorLabel,
+            indent,
+            delegate(string hex)
             {
-                swatch.button.transition = Selectable.Transition.None;
-            }
-
-            swatches.Add(new WarningSwatch
-            {
-                Hex = hex,
-                Selection = EnsureWarningSelection(swatch, swatchColor)
-            });
-        }
-
-        // The hex field shares the swatch row and is sized for #RRGGBBAA.
-        b.AddInput("", currentHex, null, entry.Key);
-        input = b.Last;
-        input.SetFixedWidth(ColorPickerUI.HexInputWidth);
-        ColorPickerUI.StyleHexInput(input, currentColor);
-
-        AddResetButton(b, entry, delegate
-        {
-            ResetEntry(entry);
-            string resetHex = ColorPickerUI.NormalizeHex(colorEntry.Value);
-            Color resetColor = ModSettings.ParseColor(resetHex, Color.white);
-            if (input != null)
-            {
-                input.SetString(resetHex);
-                ColorPickerUI.StyleHexInput(input, resetColor);
-            }
-
-            refreshSwatches?.Invoke(resetHex);
-            if (kind != WarningKind.None)
-            {
-                WarningPreviewUI.Refresh(kind);
-            }
-            else if (IsCustomerColorKey(entry.Key))
-            {
-                WarningPreviewUI.RefreshCustomer();
-            }
-        });
-        b.End();
-
-        if (input.input != null)
-        {
-            input.input.onValueChanged.AddListener(delegate(string raw)
-            {
-                if (!ModSettings.TryParseColor(raw, out Color color))
-                {
-                    return;
-                }
-
-                string normalized = ColorPickerUI.NormalizeHex(raw);
-                colorEntry.Set(normalized);
-                ColorPickerUI.StyleHexInput(input, color);
-                refreshSwatches?.Invoke(normalized);
                 if (kind != WarningKind.None)
                 {
                     WarningPreviewUI.Refresh(kind);
@@ -397,51 +327,24 @@ internal static class SettingsUI
                 }
             });
 
-            input.input.onEndEdit.AddListener(delegate(string raw)
-            {
-                if (ModSettings.TryParseColor(raw, out _))
-                {
-                    return;
-                }
-
-                string fallback = ColorPickerUI.NormalizeHex(colorEntry.Value);
-                Color fallbackColor = ModSettings.ParseColor(fallback, Color.white);
-                input.SetString(fallback);
-                ColorPickerUI.StyleHexInput(input, fallbackColor);
-                refreshSwatches?.Invoke(fallback);
-            });
-        }
-
-        applyColor = delegate(string hex)
+        AddResetButton(b, entry, delegate
         {
-            colorEntry.Set(hex);
-            if (input != null)
-            {
-                input.SetString(hex);
-                ColorPickerUI.StyleHexInput(input, ModSettings.ParseColor(hex, Color.white));
-            }
+            field?.Reset();
+        });
 
-            refreshSwatches?.Invoke(hex);
-            if (kind != WarningKind.None)
-            {
-                WarningPreviewUI.Refresh(kind);
-            }
-            else if (IsCustomerColorKey(entry.Key))
-            {
-                WarningPreviewUI.RefreshCustomer();
-            }
-        };
-
-        refreshSwatches = delegate(string selectedHex)
-        {
-            RefreshWarningSwatches(swatches, selectedHex);
-        };
-        refreshSwatches(currentHex);
-
-        if (kind != WarningKind.None)
+        if (kind != WarningKind.None && field != null)
         {
             WarningUiState state = GetWarningState(kind);
-            state.OutlineRows.Add(colorRow);
+            if (field.Row != null)
+            {
+                state.OutlineRows.Add(field.Row);
+            }
+
+            if (field.PopupRoot != null)
+            {
+                state.OutlineRows.Add(field.PopupRoot);
+            }
+
             ApplyWarningState(kind);
         }
     }
@@ -636,69 +539,6 @@ internal static class SettingsUI
         }
     }
 
-    private static Outline EnsureWarningSelection(CustomUIElement element, Color color)
-    {
-        if (element == null || element.root == null)
-        {
-            return null;
-        }
-
-        Outline outline = element.root.GetComponent<Outline>();
-        if (outline == null)
-        {
-            outline = element.root.AddComponent<Outline>();
-        }
-
-        outline.effectColor = WarningContrast(color);
-        outline.effectDistance = new Vector2(2f, -2f);
-        outline.useGraphicAlpha = true;
-        outline.enabled = false;
-        return outline;
-    }
-
-    private static void RefreshWarningSwatches(List<WarningSwatch> swatches, string selectedHex)
-    {
-        if (swatches == null)
-        {
-            return;
-        }
-
-        string selected = ColorPickerUI.NormalizeHex(selectedHex);
-        for (int i = 0; i < swatches.Count; i++)
-        {
-            WarningSwatch swatch = swatches[i];
-            if (swatch.Selection == null)
-            {
-                continue;
-            }
-
-            bool active = string.Equals(
-                swatch.Hex,
-                selected,
-                StringComparison.OrdinalIgnoreCase);
-            // Only the selected swatch gets a selection ring. The old thin
-            // outline on every swatch made the whole palette look selected.
-            swatch.Selection.enabled = active;
-            if (active)
-            {
-                Color color = ModSettings.ParseColor(swatch.Hex, Color.white);
-                swatch.Selection.effectColor = WarningContrast(color);
-                swatch.Selection.effectDistance = new Vector2(2f, -2f);
-            }
-        }
-    }
-
-    private static Color WarningContrast(Color background)
-    {
-        float luminance =
-            (0.299f * background.r) +
-            (0.587f * background.g) +
-            (0.114f * background.b);
-        return luminance > 0.55f
-            ? new Color(0.04f, 0.04f, 0.04f, 1f)
-            : Color.white;
-    }
-
     private static void BuildPriority(CustomUIBuilder b, ConfigEntry entry)
     {
         if (!(entry is ConfigEntry<string> textEntry))
@@ -741,18 +581,6 @@ internal static class SettingsUI
             LayoutElement layout = rowRoot.gameObject.AddComponent<LayoutElement>();
             layout.minHeight = 30f;
             layout.preferredHeight = 30f;
-
-            // ASCII grip: the old glyph was mojibake in the saved source and
-            // rendered as a broken character in the list.
-            b.AddLabel("|||", "priority_handle_" + kind);
-            CustomUIElement handle = b.Last;
-            handle.SetFixedWidth(24f);
-            if (handle.text != null)
-            {
-                handle.text.raycastTarget = false;
-                handle.text.alignment = TextAlignmentOptions.Center;
-                handle.text.fontSize = 15f;
-            }
 
             b.AddImage(
                 WarningStyle.Icon(kind, ModSettings.WarningColor(kind)),

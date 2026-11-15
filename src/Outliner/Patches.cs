@@ -1,5 +1,6 @@
 using System;
 using HarmonyLib;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -255,16 +256,50 @@ internal static class CustomUISectionResetPatch
         string section = SettingsUI.CurrentSection;
         __instance.BeginRow(4f, TextAnchor.MiddleRight);
         __instance.AddFlexibleSpace();
-        __instance.AddIconButton(
-            ResetIcon.Sprite,
-            20f,
-            delegate { SettingsUI.ResetSection(section); },
-            null,
-            "reset_section_" + section);
-        __instance.Last.SetFixedWidth(20f);
-        __instance.Last.SetPreferredSize(20f, 20f);
-        __instance.Last.SetImageColor(Color.white);
+        AddSectionReset(__instance, section);
         __instance.End();
+    }
+
+    private static void AddSectionReset(CustomUIBuilder builder, string section)
+    {
+        builder.AddButton(
+            "Reset",
+            delegate { SettingsUI.ResetSection(section); },
+            "reset_section_" + section);
+        CustomUIElement buttonElement = builder.Last;
+        buttonElement.SetFixedWidth(88f);
+        buttonElement.SetPreferredSize(88f, 26f);
+
+        if (buttonElement.text != null)
+        {
+            buttonElement.text.alignment = TextAlignmentOptions.MidlineLeft;
+            buttonElement.text.margin = new Vector4(8f, 0f, 24f, 0f);
+            buttonElement.text.enableWordWrapping = false;
+            buttonElement.text.fontSize = 16f;
+            buttonElement.text.color = Color.white;
+        }
+
+        if (buttonElement.root == null)
+        {
+            return;
+        }
+
+        GameObject iconObject = new GameObject(
+            "OutlinerResetIcon",
+            typeof(RectTransform),
+            typeof(Image));
+        RectTransform iconRect = iconObject.GetComponent<RectTransform>();
+        iconRect.SetParent(buttonElement.root.transform, false);
+        iconRect.anchorMin = new Vector2(1f, 0.5f);
+        iconRect.anchorMax = new Vector2(1f, 0.5f);
+        iconRect.pivot = new Vector2(1f, 0.5f);
+        iconRect.anchoredPosition = new Vector2(-6f, 0f);
+        iconRect.sizeDelta = new Vector2(16f, 16f);
+
+        Image icon = iconObject.GetComponent<Image>();
+        icon.sprite = ResetIcon.Sprite;
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
     }
 }
 
@@ -297,6 +332,7 @@ internal static class ModConfigWindowResetPatch
     {
         if (config != null && config.ModId == ModEntry.ModId)
         {
+            ColorPickerUI.RefreshFieldsFromWidgets();
             WarningPreviewUI.RefreshAll();
         }
     }

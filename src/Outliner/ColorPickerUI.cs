@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,147 +6,341 @@ using UnityEngine.UI;
 namespace Outliner;
 
 /// <summary>
-/// Custom color UI for the generated mod settings window: real swatches, a
-/// live-styled hex field, and a small outlined object preview.
+/// Compact color control for the generated mod settings window. A color field
+/// shows one colored rectangle with its hex value; clicking it opens a small
+/// preset/hex picker. Choosing a preset or entering a valid hex closes it.
 /// </summary>
 internal static class ColorPickerUI
 {
-    internal const float HexInputWidth = 108f;
+    internal const float HexInputWidth = 112f;
+    internal const float PickerWidth = 248f;
+    internal const float PickerHeight = 148f;
 
-    private sealed class Swatch
+    private static readonly List<ColorField> Fields = new List<ColorField>();
+    private static ColorField activePopup;
+
+    internal sealed class ColorField
     {
-        internal readonly string Hex;
-        internal readonly CustomUIElement Element;
-        internal readonly Outline Selection;
+        private readonly ConfigEntry<string> entry;
+        private readonly CustomUIElement button;
+        private readonly CustomUIElement popup;
+        private readonly CustomUIElement input;
+        private readonly Action<string> changed;
+        private readonly RectTransform row;
 
-        internal Swatch(string hex, CustomUIElement element, Outline selection)
+        private bool updating;
+
+        internal ColorField(
+            ConfigEntry<string> entry,
+            CustomUIElement button,
+            CustomUIElement popup,
+            CustomUIElement input,
+            RectTransform row,
+            Action<string> changed)
         {
-            Hex = hex;
-            Element = element;
-            Selection = selection;
+            this.entry = entry;
+            this.button = button;
+            this.popup = popup;
+            this.input = input;
+            this.row = row;
+            this.changed = changed;
+        }
+
+        internal RectTransform Row => row;
+        internal RectTransform PopupRoot => popup != null && popup.root != null
+            ? popup.root.transform as RectTransform
+            : null;
+
+        internal void Toggle()
+        {
+            if (popup == null || popup.root == null)
+            {
+                return;
+            }
+
+            if (activePopup != null && !ReferenceEquals(activePopup, this))
+            {
+                activePopup.Close();
+            }
+
+            bool open = !popup.root.activeSelf;
+            if (open)
+            {
+                Refresh();
+            }
+
+            popup.SetVisible(open);
+            activePopup = open ? this : null;
+            if (!open)
+            {
+                Refresh();
+            }
+
+            RebuildLayout();
+        }
+
+        internal void Choose(string raw)
+        {
+            if (!ModSettings.TryParseColor(raw, out Color color) ||
+                !(entry is ConfigEntry<string> colorEntry))
+            {
+                return;
+            }
+
+            string hex = NormalizeHex(raw);
+            updating = true;
+            colorEntry.Set(hex);
+            UpdateDisplay(hex, color, updateInput: true);
+            updating = false;
+            changed?.Invoke(hex);
+            Close();
+        }
+
+        internal void Reset()
+        {
+            entry.Reset();
+            updating = true;
+            Refresh();
+            updating = false;
+            changed?.Invoke(NormalizeHex(entry.Value));
+            Close();
+        }
+
+        internal void Refresh()
+        {
+            string hex = NormalizeHex(entry.Value);
+            Color color = ModSettings.ParseColor(hex, Color.white);
+            updating = true;
+            UpdateDisplay(hex, color, updateInput: true);
+            updating = false;
+        }
+
+        internal void RefreshFromWidget()
+        {
+            if (input == null)
+            {
+                return;
+            }
+
+            string hex = NormalizeHex(input.GetString());
+            Color color = ModSettings.ParseColor(hex, Color.white);
+            UpdateDisplay(hex, color, updateInput: false);
+            Close();
+        }
+
+        private void UpdateDisplay(string hex, Color color, bool updateInput)
+        {
+            if (button != null)
+            {
+                button.SetImageColor(color);
+                if (button.text != null)
+                {
+                    button.text.text = hex;
+                    button.text.color = Contrast(color);
+                    button.text.alignment = TMPro.TextAlignmentOptions.Center;
+                    button.text.raycastTarget = false;
+                }
+            }
+
+            if (updateInput && input != null)
+            {
+                input.SetString(hex);
+                StyleHexInput(input, color);
+            }
+        }
+
+        internal void OnTyped(string raw)
+        {
+            if (updating || !ModSettings.TryParseColor(raw, out Color color))
+            {
+                return;
+            }
+
+            string hex = NormalizeHex(raw);
+            updating = true;
+            entry.Set(hex);
+            UpdateDisplay(hex, color, updateInput: false);
+            updating = false;
+            changed?.Invoke(hex);
+        }
+
+        internal void OnEndEdit(string raw)
+        {
+            if (updating)
+            {
+                return;
+            }
+
+            if (!ModSettings.TryParseColor(raw, out _))
+            {
+                Refresh();
+                return;
+            }
+
+            Choose(raw);
+        }
+
+        private void Close()
+        {
+            if (popup != null)
+            {
+                popup.SetVisible(false);
+            }
+
+            if (ReferenceEquals(activePopup, this))
+            {
+                activePopup = null;
+            }
+
+            RebuildLayout();
+        }
+
+        private void RebuildLayout()
+        {
+            Transform parent = popup != null && popup.root != null
+                ? popup.root.transform.parent
+                : null;
+            if (parent is RectTransform rect)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+            }
         }
     }
 
-    private static CustomUIElement hexInputElement;
-    private static List<Swatch> activeSwatches;
-    private static string selectedHex = "#FFFFFF";
+    internal static void BeginWindow()
+    {
+        Fields.Clear();
+        activePopup = null;
+    }
 
-    internal static void Build(CustomUIBuilder builder, ConfigEntry entry)
+    internal static void RefreshFieldsFromWidgets()
+    {
+        for (int i = 0; i < Fields.Count; i++)
+        {
+            Fields[i]?.RefreshFromWidget();
+        }
+    }
+
+    internal static ColorField Build(
+        CustomUIBuilder builder,
+        ConfigEntry entry,
+        Action<string> changed = null)
     {
         if (!(entry is ConfigEntry<string> colorEntry))
         {
-            return;
+            return null;
         }
 
-        string currentHex = NormalizeHex(colorEntry.Value);
+        return BuildField(
+            builder,
+            colorEntry,
+            "Color",
+            indent: false,
+            changed);
+    }
+
+    internal static ColorField BuildField(
+        CustomUIBuilder builder,
+        ConfigEntry<string> entry,
+        string label,
+        bool indent,
+        Action<string> changed)
+    {
+        if (builder == null || entry == null)
+        {
+            return null;
+        }
+
+        string currentHex = NormalizeHex(entry.Value);
         Color currentColor = ModSettings.ParseColor(currentHex, Color.white);
-        List<Swatch> swatches = new List<Swatch>(ModSettings.Palette.Length);
-        activeSwatches = swatches;
+        ColorField field = null;
 
         builder.BeginRow(4f, TextAnchor.MiddleLeft);
-        builder.AddLabel("Color", "label_color_swatches");
-        builder.AddFlexibleSpace();
-
-        for (int i = 0; i < ModSettings.Palette.Length; i++)
+        RectTransform row = builder.CurrentContainer;
+        if (indent)
         {
-            string hex = ModSettings.Palette[i].Hex;
-            Color color = ModSettings.ParseColor(hex, Color.white);
-
-            builder.AddButton("", delegate
-            {
-                SelectColor(colorEntry, hex);
-            }, "swatch_" + i);
-
-            CustomUIElement element = builder.Last;
-            element.SetFixedWidth(22f);
-            element.SetPreferredSize(22f, 22f);
-
-            // Keep the native button frame, exactly like the warning swatches.
-            element.SetImageColor(color);
-            if (element.button != null)
-            {
-                element.button.transition = Selectable.Transition.None;
-            }
-
-            swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 1f, false)));
+            builder.AddSpace(24f);
         }
 
-        // Keep the hex field on the same line as the swatches, immediately to
-        // their right. The separate "Custom hex" row is intentionally gone.
-        builder.AddInput("", currentHex, null, "border_color");
-        CustomUIElement hexInput = builder.Last;
-        hexInputElement = hexInput;
-        hexInput.SetFixedWidth(HexInputWidth);
-        StyleHexInput(hexInput, currentColor);
-        if (hexInput.input != null)
+        builder.AddLabel(label, "label_color_" + entry.Key);
+        builder.AddFlexibleSpace();
+        builder.AddButton("", delegate { field?.Toggle(); }, "color_picker_" + entry.Key);
+        CustomUIElement button = builder.Last;
+        button.SetFixedWidth(124f);
+        button.SetPreferredSize(124f, 28f);
+        if (button.button != null)
         {
-            hexInput.input.onValueChanged.AddListener(delegate(string value)
-            {
-                if (ModSettings.TryParseColor(value, out Color color))
-                {
-                    StyleHexInput(hexInput, color);
-                    RefreshSelection(swatches, NormalizeHex(value), color);
-                    PreviewUI.SetColor(color);
-                }
-            });
+            button.button.transition = Selectable.Transition.None;
         }
 
         builder.End();
 
-        RefreshSelection(swatches, currentHex, currentColor);
-        PreviewUI.SetColor(currentColor);
-    }
-
-    private static void SelectColor(ConfigEntry<string> entry, string hex)
-    {
-        entry.Set(hex);
-        Color color = ModSettings.ParseColor(hex, Color.white);
-        if (hexInputElement != null)
+        builder.BeginPanel(
+            PickerWidth,
+            PickerHeight,
+            TextAnchor.UpperLeft,
+            8f,
+            4f,
+            "color_popup_" + entry.Key);
+        CustomUIElement popup = builder.Last;
+        Color popupBackground = new Color(0.045f, 0.05f, 0.065f, 0.98f);
+        if (popup.image != null)
         {
-            hexInputElement.SetString(hex);
-            StyleHexInput(hexInputElement, color);
+            popup.image.color = popupBackground;
+            popup.image.raycastTarget = true;
+        }
+        else if (popup.root != null)
+        {
+            Image background = popup.root.AddComponent<Image>();
+            background.color = popupBackground;
+            background.raycastTarget = true;
         }
 
-        RefreshSelection(activeSwatches, NormalizeHex(hex), color);
-        PreviewUI.SetColor(color);
-    }
-
-    internal static void ResetColor(ConfigEntry<string> entry)
-    {
-        entry.Reset();
-        string hex = NormalizeHex(entry.Value);
-        Color color = ModSettings.ParseColor(hex, Color.white);
-        if (hexInputElement != null)
+        for (int rowIndex = 0; rowIndex < 2; rowIndex++)
         {
-            hexInputElement.SetString(hex);
-            StyleHexInput(hexInputElement, color);
-        }
-
-        RefreshSelection(activeSwatches, hex, color);
-        PreviewUI.SetColor(color);
-    }
-
-    private static void RefreshSelection(List<Swatch> swatches, string selected, Color selectedColor)
-    {
-        selectedHex = selected;
-        for (int i = 0; i < swatches.Count; i++)
-        {
-            Swatch swatch = swatches[i];
-            bool active = string.Equals(swatch.Hex, selected, System.StringComparison.OrdinalIgnoreCase);
-            if (swatch.Selection != null)
+            builder.BeginRow(4f, TextAnchor.MiddleLeft);
+            for (int column = 0; column < 8; column++)
             {
-                // Only the selected swatch gets the contrast selection ring.
-                // Leaving thin rings on every swatch made the whole row look
-                // selected at a glance.
-                swatch.Selection.enabled = active;
-                if (active)
+                int index = (rowIndex * 8) + column;
+                string hex = ModSettings.Palette[index].Hex;
+                Color swatchColor = ModSettings.ParseColor(hex, Color.white);
+
+                builder.AddButton("", delegate { field?.Choose(hex); }, "swatch_" + entry.Key + "_" + index);
+                CustomUIElement swatch = builder.Last;
+                swatch.SetFixedWidth(22f);
+                swatch.SetPreferredSize(22f, 22f);
+                swatch.SetImageColor(swatchColor);
+                if (swatch.button != null)
                 {
-                    Color swatchColor = ModSettings.ParseColor(swatch.Hex, Color.white);
-                    swatch.Selection.effectColor = Contrast(swatchColor);
-                    swatch.Selection.effectDistance = new Vector2(2f, -2f);
+                    swatch.button.transition = Selectable.Transition.None;
                 }
             }
+
+            builder.End();
         }
+
+        builder.BeginRow(4f, TextAnchor.MiddleLeft);
+        builder.AddLabel("Hex", "label_hex_" + entry.Key);
+        builder.AddFlexibleSpace();
+        builder.AddInput("", currentHex, null, entry.Key);
+        CustomUIElement input = builder.Last;
+        input.SetFixedWidth(HexInputWidth);
+        StyleHexInput(input, currentColor);
+        builder.End();
+
+        builder.End();
+        popup.SetVisible(false);
+
+        field = new ColorField(entry, button, popup, input, row, changed);
+        Fields.Add(field);
+        if (input.input != null)
+        {
+            input.input.onValueChanged.AddListener(field.OnTyped);
+            input.input.onEndEdit.AddListener(field.OnEndEdit);
+        }
+
+        field.Refresh();
+        return field;
     }
 
     internal static void StyleHexInput(CustomUIElement element, Color color)
@@ -165,6 +360,16 @@ internal static class ColorPickerUI
         {
             border.effectColor = color;
         }
+    }
+
+    internal static string NormalizeHex(string raw)
+    {
+        if (ModSettings.TryParseColor(raw, out Color color))
+        {
+            return "#" + ColorUtility.ToHtmlStringRGB(color);
+        }
+
+        return "#FFFFFF";
     }
 
     private static Outline EnsureOutline(
@@ -189,16 +394,6 @@ internal static class ColorPickerUI
         outline.useGraphicAlpha = true;
         outline.enabled = enabled;
         return outline;
-    }
-
-    internal static string NormalizeHex(string raw)
-    {
-        if (ModSettings.TryParseColor(raw, out Color color))
-        {
-            return "#" + ColorUtility.ToHtmlStringRGB(color);
-        }
-
-        return "#FFFFFF";
     }
 
     private static Color Contrast(Color background)
