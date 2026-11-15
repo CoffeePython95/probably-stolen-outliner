@@ -267,13 +267,13 @@ internal static class CustomUISectionResetPatch
             delegate { SettingsUI.ResetSection(section); },
             "reset_section_" + section);
         CustomUIElement buttonElement = builder.Last;
-        buttonElement.SetFixedWidth(88f);
-        buttonElement.SetPreferredSize(88f, 26f);
+        buttonElement.SetFixedWidth(120f);
+        buttonElement.SetPreferredSize(120f, 30f);
 
         if (buttonElement.text != null)
         {
             buttonElement.text.alignment = TextAlignmentOptions.MidlineLeft;
-            buttonElement.text.margin = new Vector4(8f, 0f, 24f, 0f);
+            buttonElement.text.margin = new Vector4(10f, 0f, 30f, 0f);
             buttonElement.text.enableWordWrapping = false;
             buttonElement.text.fontSize = 16f;
             buttonElement.text.color = Color.white;
@@ -293,8 +293,8 @@ internal static class CustomUISectionResetPatch
         iconRect.anchorMin = new Vector2(1f, 0.5f);
         iconRect.anchorMax = new Vector2(1f, 0.5f);
         iconRect.pivot = new Vector2(1f, 0.5f);
-        iconRect.anchoredPosition = new Vector2(-6f, 0f);
-        iconRect.sizeDelta = new Vector2(16f, 16f);
+        iconRect.anchoredPosition = new Vector2(-7f, 0f);
+        iconRect.sizeDelta = new Vector2(18f, 18f);
 
         Image icon = iconObject.GetComponent<Image>();
         icon.sprite = ResetIcon.Sprite;
