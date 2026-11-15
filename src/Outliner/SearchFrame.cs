@@ -244,6 +244,7 @@ internal sealed class SearchFrame
         rootObject = new GameObject(
             "OutlinerSearchFrame",
             typeof(RectTransform),
+            typeof(CanvasRenderer),
             typeof(OutlinerShapeGraphic));
         rootRect = rootObject.GetComponent<RectTransform>();
         rootRect.SetParent(background != null ? background.rectTransform.parent : null, false);
