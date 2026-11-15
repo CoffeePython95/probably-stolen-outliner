@@ -205,7 +205,7 @@ internal static class OutlineController
         }
 
         BadgeBuffer.Clear();
-        WarningController.CopyAllBadgeRectsTo(BadgeBuffer);
+        WarningController.CopyBadgeRectsTo(element, BadgeBuffer);
         if (!loggedIconMask && BadgeBuffer.Count > 0)
         {
             loggedIconMask = true;

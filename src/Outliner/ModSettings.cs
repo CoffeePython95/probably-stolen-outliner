@@ -127,7 +127,7 @@ internal static class ModSettings
             () => "Outline width",
             1f,
             3f,
-            () => "Changes how thick the outline is. The preview below updates with it.");
+            null);
 
         customerColor = config.Define(
             "customer_color",
@@ -160,7 +160,7 @@ internal static class ModSettings
             () => "Outline width",
             1,
             3,
-            () => "Thickness of the customer-wanted outline.");
+            null);
 
         customerOutline = config.Define(
             "customer_outline",
@@ -217,7 +217,7 @@ internal static class ModSettings
                 () => "Outline width",
                 1,
                 3,
-                () => "Choose the outline thickness for this warning.");
+                null);
 
             warning.Color = config.Define(
                 warning.Prefix + "_color",

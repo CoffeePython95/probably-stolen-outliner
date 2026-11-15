@@ -219,6 +219,11 @@ internal static class WarningStyle
                     }
                 }
 
+                if (kind == WarningKind.Power)
+                {
+                    FillEnclosedTransparency(pixels, IconSize, black);
+                }
+
                 return pixels;
             }
         }
@@ -227,6 +232,74 @@ internal static class WarningStyle
             ModEntry.Error(ex, "Could not load warning icon " + kind);
             return new Color32[IconSize * IconSize];
         }
+    }
+
+    /// <summary>
+    /// The power icon deliberately has a transparent interior. When an item
+    /// outline runs behind it, that line shows through the "empty" battery.
+    /// Close only the enclosed transparent regions so the battery body stays
+    /// solid and no outline can appear inside it.
+    /// </summary>
+    private static void FillEnclosedTransparency(
+        Color32[] pixels,
+        int size,
+        Color32 fill)
+    {
+        bool[] outside = new bool[pixels.Length];
+        Queue<int> queue = new Queue<int>();
+        for (int x = 0; x < size; x++)
+        {
+            EnqueueTransparent(pixels, outside, queue, x, 0, size);
+            EnqueueTransparent(pixels, outside, queue, x, size - 1, size);
+        }
+
+        for (int y = 0; y < size; y++)
+        {
+            EnqueueTransparent(pixels, outside, queue, 0, y, size);
+            EnqueueTransparent(pixels, outside, queue, size - 1, y, size);
+        }
+
+        while (queue.Count > 0)
+        {
+            int index = queue.Dequeue();
+            int x = index % size;
+            int y = index / size;
+            EnqueueTransparent(pixels, outside, queue, x - 1, y, size);
+            EnqueueTransparent(pixels, outside, queue, x + 1, y, size);
+            EnqueueTransparent(pixels, outside, queue, x, y - 1, size);
+            EnqueueTransparent(pixels, outside, queue, x, y + 1, size);
+        }
+
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            if (pixels[i].a == 0 && !outside[i])
+            {
+                pixels[i] = fill;
+            }
+        }
+    }
+
+    private static void EnqueueTransparent(
+        Color32[] pixels,
+        bool[] outside,
+        Queue<int> queue,
+        int x,
+        int y,
+        int size)
+    {
+        if (x < 0 || y < 0 || x >= size || y >= size)
+        {
+            return;
+        }
+
+        int index = (y * size) + x;
+        if (outside[index] || pixels[index].a != 0)
+        {
+            return;
+        }
+
+        outside[index] = true;
+        queue.Enqueue(index);
     }
 
     private static string ResourceFor(WarningKind kind)
