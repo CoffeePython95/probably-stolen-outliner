@@ -187,12 +187,12 @@ internal static class ModSettings
                 WarningKind.Stolen,
                 "Warnings: Stolen",
                 "warning_stolen",
-                "#399C9A"),
+                "#B58A43"),
             new WarningConfig(
                 WarningKind.Contraband,
                 "Warnings: Contraband",
                 "warning_contraband",
-                "#9563C5"),
+                "#BA70A9"),
             new WarningConfig(
                 WarningKind.Broken,
                 "Warnings: Broken / empty",
@@ -246,8 +246,10 @@ internal static class ModSettings
 
         // Move untouched old palette values to the new outline/icon palette.
         MigrateWarningColor(WarningKind.Power, "#FF9E3D", "#5289C7");
-        MigrateWarningColor(WarningKind.Stolen, "#FF4F9A", "#399C9A");
-        MigrateWarningColor(WarningKind.Contraband, "#F03E3E", "#9563C5");
+        MigrateWarningColor(WarningKind.Stolen, "#FF4F9A", "#B58A43");
+        MigrateWarningColor(WarningKind.Stolen, "#399C9A", "#B58A43");
+        MigrateWarningColor(WarningKind.Contraband, "#F03E3E", "#BA70A9");
+        MigrateWarningColor(WarningKind.Contraband, "#9563C5", "#BA70A9");
         MigrateWarningColor(WarningKind.Broken, "#FF7A45", "#C5AD48");
 
         outlinePriority = config.Define(

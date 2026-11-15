@@ -270,34 +270,12 @@ internal static class CustomUISectionResetPatch
 
         if (buttonElement.text != null)
         {
-            buttonElement.text.alignment = TextAlignmentOptions.MidlineLeft;
-            buttonElement.text.margin = new Vector4(10f, 0f, 30f, 0f);
+            buttonElement.text.alignment = TextAlignmentOptions.Center;
+            buttonElement.text.margin = Vector4.zero;
             buttonElement.text.enableWordWrapping = false;
             buttonElement.text.fontSize = 16f;
             buttonElement.text.color = Color.white;
         }
-
-        if (buttonElement.root == null)
-        {
-            return;
-        }
-
-        GameObject iconObject = new GameObject(
-            "OutlinerResetIcon",
-            typeof(RectTransform),
-            typeof(Image));
-        RectTransform iconRect = iconObject.GetComponent<RectTransform>();
-        iconRect.SetParent(buttonElement.root.transform, false);
-        iconRect.anchorMin = new Vector2(1f, 0.5f);
-        iconRect.anchorMax = new Vector2(1f, 0.5f);
-        iconRect.pivot = new Vector2(1f, 0.5f);
-        iconRect.anchoredPosition = new Vector2(-7f, 0f);
-        iconRect.sizeDelta = new Vector2(18f, 18f);
-
-        Image icon = iconObject.GetComponent<Image>();
-        icon.sprite = ResetIcon.Sprite;
-        icon.preserveAspect = true;
-        icon.raycastTarget = false;
     }
 }
 

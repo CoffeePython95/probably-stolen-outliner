@@ -49,9 +49,9 @@ internal static class WarningStyle
             case WarningKind.Power:
                 return new Color32(82, 137, 199, 255);
             case WarningKind.Stolen:
-                return new Color32(57, 156, 154, 255);
+                return new Color32(181, 138, 67, 255);
             case WarningKind.Contraband:
-                return new Color32(149, 99, 197, 255);
+                return new Color32(186, 112, 169, 255);
             case WarningKind.Broken:
                 return new Color32(197, 173, 72, 255);
             default:

@@ -261,36 +261,28 @@ internal static class ColorPickerUI
 
         private void ApplyVisuals()
         {
-            Color fieldBackground = FieldBackgroundFor(currentColor);
-            Color border = currentColor;
-            if (hovered)
-            {
-                fieldBackground = Color.Lerp(fieldBackground, currentColor, 0.16f);
-                border = Color.Lerp(currentColor, Color.white, 0.12f);
-            }
-
             if (buttonBackground != null)
             {
-                buttonBackground.color = fieldBackground;
+                buttonBackground.color = FieldBackgroundFor(currentColor);
             }
 
+            Color accent = hovered
+                ? Color.Lerp(currentColor, Color.white, 0.35f)
+                : currentColor;
+            Color textColor = new Color(accent.r, accent.g, accent.b, 1f);
             if (outerBorder != null)
             {
-                outerBorder.color = border;
+                outerBorder.color = accent;
             }
 
             if (innerBorder != null)
             {
-                innerBorder.color = border;
+                innerBorder.color = accent;
             }
 
             if (buttonText != null)
             {
-                buttonText.color = new Color(
-                    currentColor.r,
-                    currentColor.g,
-                    currentColor.b,
-                    1f);
+                buttonText.color = textColor;
             }
         }
 
@@ -301,10 +293,7 @@ internal static class ColorPickerUI
                 return;
             }
 
-            Color fill = swatch.Hovered
-                ? Color.Lerp(swatch.Color, Color.white, 0.22f)
-                : swatch.Color;
-            SetButtonFill(swatch.Element, fill);
+            SetButtonFill(swatch.Element, swatch.Color);
 
             if (swatch.Border == null)
             {
@@ -317,7 +306,7 @@ internal static class ColorPickerUI
                 StringComparison.OrdinalIgnoreCase);
             bool active = selected || swatch.Hovered;
             swatch.Border.effectColor = active
-                ? ContrastFor(fill)
+                ? ContrastFor(swatch.Color)
                 : DarkBorder;
             float distance = active ? 2f : 1f;
             swatch.Border.effectDistance = new Vector2(distance, -distance);
