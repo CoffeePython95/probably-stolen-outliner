@@ -46,6 +46,7 @@ internal static class SearchController
         try
         {
             HandleHotkey(entry);
+            ServingVisibility.Update();
             WarningController.Tick(entry);
 
             if (!open)
@@ -126,6 +127,7 @@ internal static class SearchController
         // Tab pages are toggled active/inactive without moving every item.
         // Refresh immediately so old-tab rings disappear and new-tab rings
         // appear in the same frame as the tab click.
+        ServingVisibility.Update();
         WarningController.ForceRefresh();
         if (!open)
         {

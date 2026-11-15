@@ -40,6 +40,7 @@ public sealed class ModEntry : IMod
     {
         Enabled = false;
         SearchController.Disable();
+        ServingVisibility.Reset();
         CustomerOutlineController.Clear();
         WarningStyle.ClearCache();
         SpriteOutline.ClearCache();

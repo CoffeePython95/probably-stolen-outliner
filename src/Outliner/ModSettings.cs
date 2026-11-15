@@ -61,6 +61,7 @@ internal static class ModSettings
     private static ConfigEntry<string> customerContrabandColor;
     private static ConfigEntry<int> customerWidth;
     private static ConfigEntry<bool> customerOutline;
+    private static ConfigEntry<bool> hideOtherOutlinesWhileServing;
     private static ConfigEntry<int> panelX;
     private static ConfigEntry<int> panelY;
     private static ConfigEntry<int> panelWidth;
@@ -163,6 +164,13 @@ internal static class ModSettings
             CustomerSection,
             () => "Show outline",
             () => "Draw a separate green contour on items the current customer wants to buy.");
+
+        hideOtherOutlinesWhileServing = config.Define(
+            "hide_other_outlines_while_serving",
+            true,
+            CustomerSection,
+            () => "Hide other outlines while serving",
+            () => "While a customer is being served, hide search, warning and storage-tab outlines so only the customer contour remains visible. Warning icons stay visible.");
 
         warningConfigs = new[]
         {
@@ -296,6 +304,11 @@ internal static class ModSettings
     internal static bool CustomerOutlineEnabled
     {
         get { return customerOutline == null || customerOutline.Value; }
+    }
+
+    internal static bool HideOtherOutlinesWhileServing
+    {
+        get { return hideOtherOutlinesWhileServing == null || hideOtherOutlinesWhileServing.Value; }
     }
 
     internal static int CustomerWidth

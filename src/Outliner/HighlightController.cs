@@ -12,6 +12,7 @@ internal static class HighlightController
     private static readonly HashSet<GameItemElement> Matched = new HashSet<GameItemElement>();
     private static readonly List<GameItemElement> Stale = new List<GameItemElement>();
     private static readonly List<GameItemElement> OrderBuffer = new List<GameItemElement>();
+    private static bool otherOutlinesHidden;
 
     internal static void Refresh(string query)
     {
@@ -86,7 +87,15 @@ internal static class HighlightController
         }
 
         outline.SetStyle(color, width);
-        outline.Draw();
+        if (otherOutlinesHidden)
+        {
+            outline.Hide();
+        }
+        else
+        {
+            outline.Draw();
+        }
+
         Matched.Add(element);
     }
 
@@ -121,7 +130,7 @@ internal static class HighlightController
             return;
         }
 
-        if (!visible || !Matched.Contains(element))
+        if (!visible || !Matched.Contains(element) || otherOutlinesHidden)
         {
             outline.Hide();
             return;
@@ -149,8 +158,9 @@ internal static class HighlightController
 
         try
         {
-            if (!Matched.Contains(element) || element.background == null ||
-                element.background.image == null || !element.background.image.enabled)
+            if (!Matched.Contains(element) || otherOutlinesHidden ||
+                element.background == null || element.background.image == null ||
+                !element.background.image.enabled)
             {
                 outline.Hide();
                 return;
@@ -187,6 +197,41 @@ internal static class HighlightController
             frame.SetGap(gap);
             frame.BringToFront();
         }
+    }
+
+    internal static void SetOutlinesHidden(bool hidden)
+    {
+        if (otherOutlinesHidden == hidden)
+        {
+            return;
+        }
+
+        otherOutlinesHidden = hidden;
+        if (hidden)
+        {
+            foreach (SearchFrame frame in Frames.Values)
+            {
+                frame.Hide();
+            }
+
+            return;
+        }
+
+        OrderBuffer.Clear();
+        foreach (KeyValuePair<GameItemElement, SearchFrame> pair in Frames)
+        {
+            if (pair.Key != null && Matched.Contains(pair.Key))
+            {
+                OrderBuffer.Add(pair.Key);
+            }
+        }
+
+        for (int i = 0; i < OrderBuffer.Count; i++)
+        {
+            Show(OrderBuffer[i], ModSettings.BorderColor, ModSettings.BorderWidth);
+        }
+
+        OrderBuffer.Clear();
     }
 
     /// <summary>

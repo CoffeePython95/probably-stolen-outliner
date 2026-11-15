@@ -15,6 +15,7 @@ internal static class TabHighlighter
         new Dictionary<MachineryTabs, HashSet<int>>();
 
     private static Color lastColor = new Color(-1f, -1f, -1f, -1f);
+    private static bool hidden;
 
     internal static void Update(HashSet<GameItem> results)
     {
@@ -133,8 +134,23 @@ internal static class TabHighlighter
         {
             TreeNodeRender plate = GetNode(strip, i * 2);
             TreeNodeRender text = GetNode(strip, (i * 2) + 1);
-            bool on = highlighted != null && highlighted.Contains(i);
+            bool on = !hidden && highlighted != null && highlighted.Contains(i);
             ApplyTab(plate, text, on);
+        }
+    }
+
+    internal static void SetHidden(bool value)
+    {
+        if (hidden == value)
+        {
+            return;
+        }
+
+        hidden = value;
+        foreach (MachineryTabs tabs in Active.Keys)
+        {
+            Apply(tabs);
+            Refresh(tabs);
         }
     }
 

@@ -199,6 +199,21 @@ internal static class WarningController
         OrderBuffer.Clear();
     }
 
+    internal static void SetOtherOutlinesHidden(bool hidden)
+    {
+        foreach (WarningOverlay overlay in Overlays.Values)
+        {
+            if (hidden)
+            {
+                overlay.HideOutlineOnly();
+            }
+            else
+            {
+                overlay.RefreshOutline();
+            }
+        }
+    }
+
     internal static void BringBadgesToFront()
     {
         foreach (WarningOverlay overlay in Overlays.Values)

@@ -67,6 +67,20 @@ internal sealed class WarningOverlay
         }
 
         WarningKind top = TopPriorityKind(flags);
+        if (ServingVisibility.HideOtherOutlines)
+        {
+            // Serving mode leaves warning icons in place but removes the
+            // warning ring. The customer contour is drawn by its own layer.
+            if (outline != null)
+            {
+                outline.Hide();
+            }
+
+            HighlightController.BringMatchedFrameToFront(element);
+            UpdateBadges(flags, window);
+            return;
+        }
+
         if (top == WarningKind.None)
         {
             if (outline != null)
@@ -141,6 +155,35 @@ internal sealed class WarningOverlay
             {
                 badges[i].enabled = false;
             }
+        }
+    }
+
+    internal void HideOutlineOnly()
+    {
+        if (outline != null)
+        {
+            outline.Hide();
+        }
+    }
+
+    internal void RefreshOutline()
+    {
+        if (currentFlags == WarningKind.None || element == null || element.middle == null)
+        {
+            return;
+        }
+
+        try
+        {
+            PixelWindow window = element.middle.FindParentWindow();
+            if (window != null && window.handler != null && window.IsVisible())
+            {
+                Draw(currentFlags, window);
+            }
+        }
+        catch
+        {
+            HideOutlineOnly();
         }
     }
 
