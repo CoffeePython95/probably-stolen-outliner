@@ -17,9 +17,9 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
 - **Actionable warning badges and outlines**, always active while the store inventory is open:
-  - **No energy** (amber empty-battery badge): a powered-on machine whose local cell or share of the power pool cannot cover its next work cycle. The warning also appears on every enclosing container.
-  - **Stolen** (rose masked-thief badge): a stolen item with heat that security can currently find. The item and every enclosing container are outlined.
-  - **Contraband** (red police-badge badge): contraband that security can currently find, again including every enclosing container.
+  - **No energy** (amber empty-battery icon): a powered-on machine whose local cell or share of the power pool cannot cover its next work cycle. The warning also appears on every enclosing container.
+  - **Stolen** (rose masked-thief icon): a stolen item with heat that security can currently find. The item and every enclosing container are outlined.
+  - **Contraband** (red police-badge icon): contraband that security can currently find, again including every enclosing container.
   - **Broken / empty** (coral cracked-gear icon): an item whose real durability has reached zero, or a small item package such as a tablet bottle, seed packet, test-strip vial or beer case that has no contents left.
 - **Search has visual priority**: search rings sit closest to the item art, warning rings nest outside them, and search rings are explicitly kept above warning rings. Warning icons stay in the item's top-right corner, inset from the outline.
 - **Per-warning appearance controls**: each warning has its own colour, whole-number width, outline toggle, and icon toggle in the Mods settings.
@@ -133,7 +133,7 @@ The color row is a row of actual square color swatches. Pointer proximity is sam
 
 ### Warning meanings
 
-| Badge | Meaning | What is marked |
+| Icon | Meaning | What is marked |
 | --- | --- | --- |
 | Amber empty battery | Machine cannot cover its next work cycle | The machine and all enclosing containers |
 | Rose masked thief | Stolen item with heat, currently exposed | The item and all enclosing containers |
