@@ -9,7 +9,7 @@ internal sealed class PriorityRow
 {
     internal RectTransform Rect;
     internal Image Background;
-    internal WarningKind Kind;
+    internal OutlineKind Kind;
 }
 
 /// <summary>
@@ -126,7 +126,7 @@ public sealed class PriorityDragList : MonoBehaviour
         Save();
     }
 
-    internal void ResetOrder(WarningKind[] order)
+    internal void ResetOrder(OutlineKind[] order)
     {
         if (rows == null || order == null)
         {
@@ -180,13 +180,14 @@ public sealed class PriorityDragList : MonoBehaviour
         List<string> names = new List<string>(rows.Count);
         for (int i = 0; i < rows.Count; i++)
         {
-            names.Add(rows[i].Kind.ToString().ToLowerInvariant());
+            names.Add(OutlineKinds.Key(rows[i].Kind));
         }
 
         string order = string.Join(",", names);
         hiddenInput?.SetString(order);
         entry?.Set(order);
         ModSettings.Save();
+        OutlineController.RefreshAll();
     }
 }
 

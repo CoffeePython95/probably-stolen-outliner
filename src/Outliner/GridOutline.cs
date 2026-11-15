@@ -6,14 +6,14 @@ using UnityEngine.UI;
 namespace Outliner;
 
 /// <summary>
-/// Rounded search highlight. The outline follows the occupied cells of the
-/// item's grid shape, so L-shaped modules and weapons get an L-shaped outline
-/// instead of a rectangle around their bounding box.
+/// Rounded grid outline. It follows the occupied cells of the item's grid
+/// shape, so L-shaped modules and weapons get an L-shaped outline instead of a
+/// rectangle around their bounding box.
 /// </summary>
-internal sealed class SearchFrame
+internal sealed class GridOutline
 {
     internal const float DefaultGap = -2f;
-    private const int CornerRadius = 4;
+    private const int CornerRadius = 3;
     private const int SpriteSize = 32;
 
     private static readonly Dictionary<int, Sprite> RoundedSprites =
@@ -23,7 +23,7 @@ internal sealed class SearchFrame
     private readonly GameItemElement element;
     private readonly TreeNodeRender background;
     private readonly List<Vector2> pathBuffer = new List<Vector2>();
-    private readonly List<Vector2> localBuffer = new List<Vector2>();
+    private readonly List<List<Vector2>> localPaths = new List<List<Vector2>>();
 
     private GameObject rootObject;
     private RectTransform rootRect;
@@ -33,7 +33,9 @@ internal sealed class SearchFrame
     private float gap = DefaultGap;
     private bool visible;
 
-    internal SearchFrame(GameItemElement element)
+    internal bool Visible => visible;
+
+    internal GridOutline(GameItemElement element)
     {
         this.element = element;
         background = element != null ? element.background : null;
@@ -185,7 +187,7 @@ internal sealed class SearchFrame
         {
             filterMode = FilterMode.Point,
             wrapMode = TextureWrapMode.Clamp,
-            name = "OutlinerSearchFrame"
+            name = "OutlinerGridOutline"
         };
         texture.SetPixels32(pixels);
         texture.Apply(false, false);
@@ -199,7 +201,7 @@ internal sealed class SearchFrame
             0,
             SpriteMeshType.FullRect,
             new Vector4(border, border, border, border));
-        sprite.name = "OutlinerSearchFrameSprite";
+        sprite.name = "OutlinerGridOutlineSprite";
         RoundedSprites[thickness] = sprite;
         return sprite;
     }
@@ -242,7 +244,7 @@ internal sealed class SearchFrame
     private void CreateRoot()
     {
         rootObject = new GameObject(
-            "OutlinerSearchFrame",
+            "OutlinerGridOutline",
             typeof(RectTransform),
             typeof(CanvasRenderer),
             typeof(OutlinerShapeGraphic));
@@ -259,20 +261,20 @@ internal sealed class SearchFrame
     private void Apply()
     {
         pathBuffer.Clear();
-        localBuffer.Clear();
+        localPaths.Clear();
         if (graphic == null || !ConfigureTarget())
         {
             Hide();
             return;
         }
 
-        if (!BuildPath() || localBuffer.Count < 4)
+        if (!BuildPath() || localPaths.Count == 0)
         {
             Hide();
             return;
         }
 
-        graphic.SetOutline(localBuffer, width, color);
+        graphic.SetOutline(localPaths, width, color);
         graphic.enabled = true;
         visible = true;
     }
@@ -357,33 +359,38 @@ internal sealed class SearchFrame
             return false;
         }
 
+        Rect middleRect = middle.rectTransform.rect;
         for (int i = 0; i < loops.Count; i++)
         {
             List<Vector2Int> loop = SimplifyLoop(loops[i]);
-            if (loop.Count >= 4)
+            if (loop.Count < 4)
             {
-                AppendRoundedLoop(loop, cellSize, pathBuffer);
+                continue;
             }
+
+            pathBuffer.Clear();
+            AppendRoundedLoop(loop, cellSize, pathBuffer);
+            if (pathBuffer.Count < 4)
+            {
+                continue;
+            }
+
+            List<Vector2> localPath = new List<Vector2>(pathBuffer.Count);
+            for (int p = 0; p < pathBuffer.Count; p++)
+            {
+                Vector2 point = pathBuffer[p];
+                Vector3 middleLocal = new Vector3(
+                    middleRect.xMin + point.x,
+                    middleRect.yMax - point.y,
+                    0f);
+                Vector3 world = middle.rectTransform.TransformPoint(middleLocal);
+                localPath.Add(rootRect.InverseTransformPoint(world));
+            }
+
+            localPaths.Add(localPath);
         }
 
-        if (pathBuffer.Count < 4)
-        {
-            return false;
-        }
-
-        Rect middleRect = middle.rectTransform.rect;
-        for (int i = 0; i < pathBuffer.Count; i++)
-        {
-            Vector2 point = pathBuffer[i];
-            Vector3 middleLocal = new Vector3(
-                middleRect.xMin + point.x,
-                middleRect.yMax - point.y,
-                0f);
-            Vector3 world = middle.rectTransform.TransformPoint(middleLocal);
-            localBuffer.Add(rootRect.InverseTransformPoint(world));
-        }
-
-        return true;
+        return localPaths.Count > 0;
     }
 
     private float ResolveCellSize(GridShape shape, int widthCells)
@@ -592,7 +599,7 @@ internal sealed class SearchFrame
         bool[] rounded = new bool[count];
 
         float offset = gap - (width * 0.5f);
-        float radius = Mathf.Clamp(CornerRadius - (width * 0.5f), 1.5f, CornerRadius);
+        float radius = Mathf.Clamp(CornerRadius - (width * 0.5f), 1f, CornerRadius);
 
         for (int i = 0; i < count; i++)
         {

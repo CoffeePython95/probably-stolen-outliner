@@ -47,6 +47,8 @@ internal sealed class SpriteOutline
     private Color color = Color.white;
     private float width = 3f;
 
+    internal bool Visible => visible;
+
     internal SpriteOutline(TreeNodeRender background, int extraGap = 0)
     {
         this.background = background;

@@ -7,6 +7,7 @@ namespace Outliner;
 
 internal static class ModSettings
 {
+    private const string OutlineSection = "Outline style";
     private const string AppearanceSection = "Search box";
     private const string HighlightSection = "Search highlight";
     private const string CustomerSection = "Customer wants";
@@ -54,6 +55,7 @@ internal static class ModSettings
         ("Silver", "#C7D0D8")
     };
 
+    private static ConfigEntry<bool> gridOutlines;
     private static ConfigEntry<string> borderColor;
     private static ConfigEntry<float> borderWidth;
     private static ConfigEntry<string> customerColor;
@@ -66,20 +68,22 @@ internal static class ModSettings
     private static ConfigEntry<int> panelY;
     private static ConfigEntry<int> panelWidth;
     private static ConfigEntry<string> hotkey;
-    private static ConfigEntry<string> warningPriority;
+    private static ConfigEntry<string> outlinePriority;
     private static WarningConfig[] warningConfigs;
 
-    internal static readonly WarningKind[] DefaultWarningPriority =
-    {
-        WarningKind.Contraband,
-        WarningKind.Stolen,
-        WarningKind.Power,
-        WarningKind.Broken
-    };
+    internal static OutlineKind[] DefaultOutlinePriority =>
+        OutlineKinds.DefaultPriority;
 
     internal static void Initialize()
     {
         ModConfig config = ModHelper.GetConfig(ModEntry.ModId);
+
+        gridOutlines = config.Define(
+            "grid_outlines",
+            true,
+            OutlineSection,
+            () => "Grid-based outlines",
+            () => "On: every outline follows the item's occupied grid cells with soft rounded corners. Off: every outline follows the item sprite as a contour. Only one outline is shown per item, selected by the outline-priority list.");
 
         panelX = config.Define(
             "panel_x",
@@ -131,7 +135,7 @@ internal static class ModSettings
             CustomerSection,
             () => "Color",
             null,
-            () => "Colour of the contour on items the current customer wants to buy.");
+            () => "Colour of the outline on items the current customer wants to buy.");
 
         customerStolenColor = config.Define(
             "customer_stolen_color",
@@ -139,7 +143,7 @@ internal static class ModSettings
             CustomerSection,
             () => "Stolen color",
             null,
-            () => "Colour of the customer-wanted contour when the wanted item is stolen.");
+            () => "Colour of the customer-wanted outline when the wanted item is stolen.");
 
         customerContrabandColor = config.Define(
             "customer_contraband_color",
@@ -147,7 +151,7 @@ internal static class ModSettings
             CustomerSection,
             () => "Contraband color",
             null,
-            () => "Colour of the customer-wanted contour when the wanted item is contraband.");
+            () => "Colour of the customer-wanted outline when the wanted item is contraband.");
 
         customerWidth = config.Define(
             "customer_width",
@@ -156,21 +160,21 @@ internal static class ModSettings
             () => "Outline width",
             1,
             3,
-            () => "Thickness of the customer-wanted contour.");
+            () => "Thickness of the customer-wanted outline.");
 
         customerOutline = config.Define(
             "customer_outline",
             true,
             CustomerSection,
             () => "Show outline",
-            () => "Draw a separate green contour on items the current customer wants to buy.");
+            () => "Draw a green outline on items the current customer wants to buy.");
 
         hideOtherOutlinesWhileServing = config.Define(
             "hide_other_outlines_while_serving",
             true,
             CustomerSection,
             () => "Hide other outlines while serving",
-            () => "While a customer is being served, hide warning rings and storage-tab borders. Customer contours, search outlines and warning icons stay visible.");
+            () => "While a customer is being served, hide warning outlines and storage-tab borders. Customer/search outlines and warning icons stay visible.");
 
         warningConfigs = new[]
         {
@@ -246,13 +250,13 @@ internal static class ModSettings
         MigrateWarningColor(WarningKind.Contraband, "#F03E3E", "#9563C5");
         MigrateWarningColor(WarningKind.Broken, "#FF7A45", "#C5AD48");
 
-        warningPriority = config.Define(
+        outlinePriority = config.Define(
             "warning_priority",
-            "contraband,stolen,power,broken",
-            "Warnings: Priority",
+            "search,customer,contraband,stolen,power,broken",
+            "Outline priority",
             () => "Outline priority",
             null,
-            () => "Drag the rows to choose which warning colour is shown when an item has more than one warning.");
+            () => "Only one outline is shown per item. Drag the rows so the highest-priority applicable outline is at the top. Search and customer want start first and second, followed by the warning colours.");
 
         hotkey = config.Define(
             "toggle_key",
@@ -285,6 +289,11 @@ internal static class ModSettings
     internal static int PanelWidth
     {
         get { return panelWidth != null ? panelWidth.Value : 320; }
+    }
+
+    internal static bool GridOutlines
+    {
+        get { return gridOutlines == null || gridOutlines.Value; }
     }
 
     internal static float BorderWidth
@@ -368,66 +377,29 @@ internal static class ModSettings
         return ParseColor(raw, WarningStyle.KindColor(kind));
     }
 
-    internal static WarningKind[] WarningPriority
+    internal static OutlineKind[] OutlinePriority
     {
         get
         {
-            List<WarningKind> order = new List<WarningKind>(4);
-            string raw = warningPriority != null ? warningPriority.Value : null;
-            if (!string.IsNullOrEmpty(raw))
-            {
-                string[] parts = raw.Split(',');
-                for (int i = 0; i < parts.Length; i++)
-                {
-                    WarningKind kind = ParseWarning(parts[i]);
-                    if (kind != WarningKind.None && !order.Contains(kind))
-                    {
-                        order.Add(kind);
-                    }
-                }
-            }
-
-            for (int i = 0; i < DefaultWarningPriority.Length; i++)
-            {
-                if (!order.Contains(DefaultWarningPriority[i]))
-                {
-                    order.Add(DefaultWarningPriority[i]);
-                }
-            }
-
+            List<OutlineKind> order = new List<OutlineKind>(6);
+            string raw = outlinePriority != null ? outlinePriority.Value : null;
+            OutlineKinds.ParsePriority(raw, order);
             return order.ToArray();
         }
     }
 
-    internal static string WarningPriorityString
+    internal static string OutlinePriorityString
     {
         get
         {
-            WarningKind[] order = WarningPriority;
+            OutlineKind[] order = OutlinePriority;
             string[] names = new string[order.Length];
             for (int i = 0; i < order.Length; i++)
             {
-                names[i] = order[i].ToString().ToLowerInvariant();
+                names[i] = OutlineKinds.Key(order[i]);
             }
 
             return string.Join(",", names);
-        }
-    }
-
-    private static WarningKind ParseWarning(string raw)
-    {
-        switch (raw.Trim().ToLowerInvariant())
-        {
-            case "contraband":
-                return WarningKind.Contraband;
-            case "stolen":
-                return WarningKind.Stolen;
-            case "power":
-                return WarningKind.Power;
-            case "broken":
-                return WarningKind.Broken;
-            default:
-                return WarningKind.None;
         }
     }
 

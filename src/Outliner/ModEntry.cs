@@ -42,9 +42,11 @@ public sealed class ModEntry : IMod
         SearchController.Disable();
         ServingVisibility.Reset();
         CustomerOutlineController.Clear();
+        OutlineController.Clear();
         WarningStyle.ClearCache();
+        OutlineIcons.ClearCache();
         SpriteOutline.ClearCache();
-        SearchFrame.ClearCache();
+        GridOutline.ClearCache();
         Log.Log("Outliner disabled.");
     }
 

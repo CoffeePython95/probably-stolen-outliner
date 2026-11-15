@@ -2,7 +2,7 @@
 
 Author: **PtrkPtrk**
 
-A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a rounded search outline around every match, every container that holds a match, and a simple border on the storage tab containing it. It also draws a separate green contour on items the current customer wants to buy, flags machines with insufficient energy, stolen or contraband items and their security-searchable containers, items with zero durability, and empty small item packages.
+A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws one configurable priority outline around every match, every container that holds a match, and a simple border on the storage tab containing it. It also marks items the current customer wants to buy, flags machines with insufficient energy, stolen or contraband items and their security-searchable containers, items with zero durability, and empty small item packages.
 
 The mod uses the game's built-in mod loader and UI. It does not need BepInEx, MelonLoader, or any injected DLL.
 
@@ -12,7 +12,7 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match gets a simple four-edge border; the currently open tab keeps its normal styling.
-- **Rounded search outline**: follows the exact occupied grid cells, including L-shaped modules and irregular weapons, inset inside the cells with rounded corners instead of drawing a rectangle around the bounding box. When a warning or customer ring is also present, the outline expands to become the outermost ring. It stays inside the item's window, above item art, below overlapping windows, and moves with the window.
+- **Single outline with two styles**: an item never gets more than one outline. Choose **Grid-based outlines** near the top of settings for a rounded mesh that follows the exact occupied grid cells, including L-shaped modules and irregular weapons, or turn it off for the older sprite-alpha contour. The outline stays inside the item's window, above item art, below overlapping windows, and moves with the window.
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
@@ -21,12 +21,12 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
   - **Stolen** (rose masked-thief icon): a stolen item with heat. The item is always outlined; enclosing containers are outlined only when security can search them.
   - **Contraband** (red shield icon): contraband is always outlined on the item itself; enclosing containers are outlined only when security can search them.
   - **Broken / empty** (coral cracked-gear icon): an item whose real durability has reached zero, or a small item package such as a tablet bottle, seed packet, test-strip vial or beer case that has no contents left. By default it is shown only on the item; an option can extend it to containers.
-- **Customer wants**: a separate green contour on items the current customer is willing to buy. It has its own color, width and outline toggle, does not use warning priority, and always looks through containers. Only the wanted item and its immediate container get the contour: a wanted item in a toolbox is marked together with that toolbox, not with the crate that contains the toolbox. A machine whose output slot holds a wanted item is marked itself; the container holding the machine is not. Wanted items use one contour only: stolen or contraband variants have their own colours, while no-energy/broken warnings do not add a second ring over the wanted contour. Machine internals are excluded unless the item is in an output/dispenser/storage slot; batteries, installed modules, input materials and processing slots are not marked.
-- **Serving focus**: by default, while the store is open and a customer is present, warning rings and storage-tab borders are hidden. The customer contour and search outlines remain visible, and warning icons stay visible. The hidden outlines return between customers, before opening the store and after closing it. This can be disabled in the Customer wants section.
-- **Search and customer outlines have visual priority**: the warning ring hugs the item, the customer contour sits above warning rings, and the rounded search outline wraps outside both. Warning icons stay above all outlines in the item's top-right corner, separated by a black keyline. Overlapping or touching contours keep a stable draw order instead of flickering between refreshes.
+- **Customer wants**: a green outline on items the current customer is willing to buy. It has its own color, width and outline toggle, and always looks through containers. It occupies the second entry in the single outline-priority list. Only the wanted item and its immediate container get the outline: a wanted item in a toolbox is marked together with that toolbox, not with the crate that contains the toolbox. A machine whose output slot holds a wanted item is marked itself; the container holding the machine is not. Wanted items use one outline only: stolen or contraband variants have their own colours, while no-energy/broken warnings do not add a second outline over the wanted outline. Machine internals are excluded unless the item is in an output/dispenser/storage slot; batteries, installed modules, input materials and processing slots are not marked.
+- **Serving focus**: by default, while the store is open and a customer is present, warning outlines and storage-tab borders are hidden. Customer/search outlines remain visible, and warning icons stay visible. Hidden outlines return between customers, before opening the store and after closing it. This can be disabled in the Customer wants section.
+- **One outline per item**: the outline-priority list contains Search, Customer want, and the four warning categories. The highest-priority applicable state wins, so search/customer/warning outlines never stack. Warning icons stay above the outline in the item's top-right corner, separated by a black keyline. Overlapping or touching outlines keep a stable draw order instead of flickering between refreshes.
 - **Per-warning appearance controls**: each warning has its own colour, whole-number width, outline toggle, and icon toggle in the Mods settings.
-- **Warning containers follow security reachability**: stolen and contraband **items** stay marked even when concealed, but containers inside secret stashes, behind locks, or in the closed wallpaper hole are not outlined. Customer-wanted detection ignores those container boundaries and always looks through them; only the wanted item and its immediate container are contoured.
-- **Compact color fields**: each color setting is one transparent button whose hex text and border use the chosen color. Clicking it opens a small preset palette and hex input; choosing a preset or committing a valid hex closes the picker and saves the color.
+- **Warning containers follow security reachability**: stolen and contraband **items** stay marked even when concealed, but containers inside secret stashes, behind locks, or in the closed wallpaper hole are not outlined. Customer-wanted detection ignores those container boundaries and always looks through them; only the wanted item and its immediate container are outlined.
+- **Compact color fields**: each color setting is one button filled with the chosen color and labeled with readable hex text. Clicking it opens a styled preset palette with a selected-color border and hex input; choosing a preset or committing a valid hex closes the picker and saves the color.
 - **Configurable hotkey** with a safe default. Click the key button and press the key you want. The current search key is also shown in the game's load-time Keyboard Shortcuts overlay.
 
 ## Search rules
@@ -106,7 +106,7 @@ Do not place the ZIP itself inside `Mods`; extract it first.
 5. Press **Enter** again or `Escape` to close the search. The query is cleared on close.
 6. Clicking elsewhere does not close the box, so you can inspect or open a highlighted container while the search remains active.
 
-Warning icons and outlines are independent of the search box and remain visible during normal play. If an item is both a search match and a warning target, the warning ring hugs the item and the rounded search outline wraps outside it, so the search highlight is the outermost outline; the warning icon row stays in the top-right corner.
+Warning icons and outlines are independent of the search box and remain visible during normal play. If an item is both a search match and a warning target, the priority list decides which single outline is shown; by default the search highlight wins. The warning icon row stays in the top-right corner.
 
 The search box is attached to the main inventory grid and defaults to the bottom-left of the grid. Click and drag its dark background to move it anywhere on the inventory. Its position is saved automatically in the mod config.
 
@@ -122,22 +122,24 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | --- | --- | --- |
 | Search box position | Bottom left | Drag the search box background or magnifier to move it. The position is saved automatically. |
 | Search box width | 320 | Slider range; a game-styled preview appears below at 1.5x scale and updates while dragging. |
-| Color | White | One compact transparent button shows the hex value and uses the chosen color for its text and outline. Click it to open the preset palette and hex input. |
+| Grid-based outlines | On | On: rounded outline follows occupied grid cells, including L-shaped modules. Off: contour follows the item sprite alpha. |
+| Outline priority | Search, Customer want, contraband, stolen, no-power, broken | One outline per item; drag the rows to change which state wins. |
+| Color | White | One compact button is filled with the chosen color and shows readable hex text. Click it to open the styled preset palette and hex input. |
 | Hex color | `#FFFFFF` | Enter a valid hex in the opened picker; the picker closes and applies the color. |
 | Outline width | 1 px | Whole-number width from 1 to 3. The value beside the slider shows the current width; the item preview below it updates with it. |
-| Warning outline | On | Per warning: enable or disable its outline ring; dependent width/color rows gray out when off. |
+| Warning outline | On | Per warning: enable or disable its outline entry; dependent width/color rows gray out when off. |
 | Warning width | 1 px | Per warning: whole-number outline width from 1 to 3. |
 | Warning color | Category colour | Per warning: swatch/hex colour used for both the outline and the icon; the row is indented under its toggle. |
 | Warning icon | On | Per warning: enable or disable its top-right icon; the container row grays out when off. |
-| Customer outline | On | Separate contour for items the current customer wants to buy. |
-| Hide other outlines while serving | On | While the store is open and a customer is present, hide warning rings and storage-tab borders. Customer contours, search outlines and warning icons stay visible. |
-| Customer color | `#62A85B` | Colour of the customer-want contour. |
+| Customer outline | On | Enables the customer-want entry in the single outline-priority list. |
+| Hide other outlines while serving | On | While the store is open and a customer is present, hide warning outlines and storage-tab borders. Customer/search outlines and warning icons stay visible. |
+| Customer color | `#62A85B` | Colour of the customer-want outline. |
 | Wanted + stolen color | `#B58A43` | Colour when the wanted item is also stolen. |
 | Wanted + contraband color | `#BA70A9` | Colour when the wanted item is also contraband. |
 | Customer width | 1 px | Width from 1 to 3 px; also used by the stolen/contraband variants. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
-Each color setting is a single compact transparent button: its hex text and outline use the chosen color. Clicking it opens a palette menu with the 16 presets and a hex input. Clicking a preset or committing a valid hex closes the menu and applies the choice, so the color sections stay short. The **Search highlight** and all warning/customer color rows use this same control. The **Search highlight** preview sits to the right of its heading at the same 1.5x item scale as the warning previews; large items stay large and small items stay small. It shows the current rounded search outline and a random 2x2 item. There is no separate Preview block below the width slider. Each section ends with one rectangular **Reset** button (label followed by the cycling-arrow icon) at the bottom-right; individual rows no longer have their own reset buttons. The **Search highlight** and warning section headers show a live preview at the right side of the heading. Previews use random 2x2 items, chosen without repeating within one settings window. Each warning preview shows that warning's current outline and icon; the **Search highlight** preview shows the rounded search outline. The outline-priority thumbnail list has no drag handle; drag rows by their background. It refreshes after settings are applied. Dependent warning rows are indented and gray out when their parent toggle is off.
+Each color setting is a single compact button filled with the chosen color and labeled with readable contrast text. Clicking it opens a styled palette menu with the 16 presets and a hex input. The popup, swatches and input use the same selected-color border language as the compact field. Clicking a preset or committing a valid hex closes the menu and applies the choice, so the color sections stay short. The **Search highlight** and all warning/customer color rows use this same control. The **Search highlight** preview sits to the right of its heading at the same 1.5x item scale as the warning previews; large items stay large and small items stay small. It follows the current outline style and a random 2x2 item. There is no separate Preview block below the width slider. Each section ends with one rectangular **Reset** button (label followed by the cycling-arrow icon) at the bottom-right; individual rows no longer have their own reset buttons. The **Search highlight** and warning section headers show a live preview at the right side of the heading. Previews use random 2x2 items, chosen without repeating within one settings window. Each warning preview shows that warning's current outline and icon; the **Search highlight** preview shows the current outline style. The outline-priority thumbnail list has no drag handle; drag rows by their background. It contains Search, Customer want, and the four warnings, and pulls the single outline winner live. Dependent warning rows are indented and gray out when their parent toggle is off.
 
 ### Warning meanings
 
@@ -148,9 +150,9 @@ Each color setting is a single compact transparent button: its hex text and outl
 | Red shield | Contraband | The item always; enclosing containers only if security can search them |
 | Coral cracked gear | Real durability is zero, or a small item package is empty | The item itself |
 
-An item can carry more than one icon. Up to two icons share a top-right row; three or four use a compact two-by-two cluster. Each icon is a 24 px PNG embedded in the DLL, with a fixed black outline and transparent holes. At runtime only the accent pixels are tinted with that category's configured outline colour. Icons are inset from the item edge so the warning ring and icon do not share the same space, and there is no filled backing circle.
+An item can carry more than one icon. Up to two icons share a top-right row; three or four use a compact two-by-two cluster. Each icon is a 24 px PNG embedded in the DLL, with a fixed black outline and transparent holes. At runtime only the accent pixels are tinted with that category's configured outline colour. Icons are inset from the item edge so the warning outline and icon do not share the same space, and there is no filled backing circle.
 
-Each item gets at most **one warning outline**. Its colour is chosen from the configured priority list; the default order is **contraband, stolen, no-power, broken**. Search adds a separate rounded outline. Switching storage tabs refreshes all outlines and icons immediately, so nothing remains on the previous tab. The four warning styles can be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, icon on/off, and container visibility. Outline-width sliders snap to 1-3 px and show the current value as `1 px`, `2 px`, or `3 px`. New outline/icon defaults are contraband `#9563C5`, stolen `#399C9A`, broken `#C5AD48`, no-energy `#5289C7`, wanted `#62A85B`, wanted+stolen `#B58A43`, and wanted+contraband `#BA70A9`. Outlines default to `1 px`.
+Each item gets exactly **one outline**. The unified priority list defaults to **Search, Customer want, contraband, stolen, no-power, broken**; drag the rows to change the winner. Search and Customer want are the first two defaults, followed by the warning categories in their previous order. Switching storage tabs refreshes all outlines and icons immediately, so nothing remains on the previous tab. The outline style is selected near the top of settings: grid-based follows occupied cells, while contour-based follows sprite alpha. The four warning styles can still be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, icon on/off, and container visibility. Outline-width sliders snap to 1-3 px and show the current value as `1 px`, `2 px`, or `3 px`. New outline/icon defaults are contraband `#9563C5`, stolen `#399C9A`, broken `#C5AD48`, no-energy `#5289C7`, wanted `#62A85B`, wanted+stolen `#B58A43`, and wanted+contraband `#BA70A9`. Outlines default to `1 px`.
 
 Stolen and contraband **items** stay marked even when concealed. Their **containers** follow the game's security-search reachability: a container that is hidden, locked, a smuggler bay / secret stash, or still inside the closed wallpaper hole is not outlined. Pulling the poster open makes that container searchable again.
 
@@ -223,16 +225,20 @@ src\Outliner\
   SearchPanel.cs         draggable native search field on the inventory grid
   SearchDragHandle.cs    search box dragging
   SearchMatcher.cs       word-prefix matcher and visible-tag extraction
-  HighlightController.cs rounded search-outline lifecycle
-  SearchFrame.cs         grid-shape search outline, outermost when needed
-  ShapeOutlineGraphic.cs rounded outline mesh for irregular item shapes
-  OutlineOrder.cs        stable draw order for touching/crossing contours
-  SpriteOutline.cs       one priority warning silhouette outline
+  HighlightController.cs search match state
+  OutlineController.cs   single outline selection and lifecycle
+  GridOutline.cs         grid-shape outline mesh, rounded corners
+  ShapeOutlineGraphic.cs rounded outline mesh renderer
+  OutlineKinds.cs        unified outline priority and style helpers
+  ItemOutline.cs         one item's contour/grid renderer
+  OutlineIcons.cs        priority-list icons
+  OutlineOrder.cs        stable draw order for touching/crossing outlines
+  SpriteOutline.cs       sprite-alpha contour outline
   WarningController.cs   power, stolen, contraband, durability, and empty-package detection
-  WarningOverlay.cs      one priority warning outline and top-right icons
+  WarningOverlay.cs      top-right warning icons
   WarningStyle.cs        warning colours and recoloured embedded icons
   WarningPreviewUI.cs    live warning/highlight/customer previews
-  CustomerOutlineController.cs separate customer-want contour
+  CustomerOutlineController.cs customer-want state and colour
   ServingVisibility.cs   hides non-customer outlines while serving a customer
   TabHighlighter.cs      multi-tab storage tab highlighting
   ColorPickerUI.cs       compact color field and popup picker
@@ -240,7 +246,7 @@ src\Outliner\
   SmoothSwatchSize.cs    smooth swatch resize animation
   SettingsUI.cs          custom settings rows with one reset button per section
   PreviewUI.cs           1.5x random item preview
-  PriorityListUI.cs      draggable warning-priority list
+  PriorityListUI.cs      draggable single-outline priority list
   KeyCaptureBehaviour.cs key rebinding capture
   ResetIcon.cs           generated square reset icon
   ShortcutHintUI.cs      search key in the shortcut overlay
@@ -346,7 +352,7 @@ The mod's own settings labels are currently English-only; there is no separate m
 - References game assemblies at build time only. No game assemblies are redistributed.
 - Does not modify save data.
 - Settings are stored as ordinary mod config JSON.
-- Warning and customer silhouettes are generated from the sprite alpha at runtime, with a GPU readback fallback for non-readable textures. The search outline is a rounded UI mesh generated from the occupied cells of the item's grid shape, so it follows L-shaped modules and irregular weapon silhouettes rather than their bounding rectangle. An earlier contour-based implementation was inspired by the workshop mod **CustomerHighlight**.
+- Grid outlines are rounded UI meshes generated from the occupied cells of the item's grid shape, so they follow L-shaped modules and irregular weapon silhouettes rather than their bounding rectangle. Contour outlines are generated from sprite alpha at runtime, with a GPU readback fallback for non-readable textures. An earlier contour-based implementation was inspired by the workshop mod **CustomerHighlight**.
 
 ## Credits
 

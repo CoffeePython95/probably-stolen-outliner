@@ -131,6 +131,9 @@ internal static class SettingsUI
 
         switch (entry.Key)
         {
+            case "grid_outlines":
+                BuildOutlineStyle(builder, entry);
+                break;
             case "border_color":
                 ColorPickerUI.ColorField colorField = ColorPickerUI.Build(
                     builder,
@@ -138,6 +141,7 @@ internal static class SettingsUI
                     delegate(string hex)
                     {
                         PreviewUI.SetColor(ModSettings.ParseColor(hex, Color.white));
+                        OutlineController.RefreshAll();
                     });
                 AddResetButton(builder, entry, delegate
                 {
@@ -213,6 +217,39 @@ internal static class SettingsUI
         }
     }
 
+    private static void BuildOutlineStyle(CustomUIBuilder b, ConfigEntry entry)
+    {
+        if (!(entry is ConfigEntry<bool> boolEntry))
+        {
+            return;
+        }
+
+        b.BeginRow(4f, TextAnchor.MiddleLeft);
+        AddLabel(b, null, entry);
+        b.AddFlexibleSpace();
+        b.AddToggle("", boolEntry.Value, null, entry.Key);
+        CustomUIElement toggle = b.Last;
+        toggle.OnToggle(delegate(bool enabled)
+        {
+            boolEntry.Set(enabled);
+            RefreshOutlineStyle();
+        });
+
+        AddResetButton(b, entry, delegate
+        {
+            ResetEntry(entry);
+            WriteWidget(entry, toggle);
+            RefreshOutlineStyle();
+        });
+        b.End();
+    }
+
+    private static void RefreshOutlineStyle()
+    {
+        WarningPreviewUI.RefreshAll();
+        OutlineController.RefreshAll();
+    }
+
     private static void BuildPixelWidth(
         CustomUIBuilder b,
         ConfigEntry entry,
@@ -278,6 +315,7 @@ internal static class SettingsUI
                 }
 
                 WarningPreviewUI.Refresh(widthKind);
+                OutlineController.RefreshAll();
             }
             else if (entry.Key == "customer_width")
             {
@@ -287,6 +325,7 @@ internal static class SettingsUI
                 }
 
                 WarningPreviewUI.RefreshCustomer();
+                OutlineController.RefreshAll();
             }
         });
 
@@ -325,6 +364,8 @@ internal static class SettingsUI
                 {
                     WarningPreviewUI.RefreshCustomer();
                 }
+
+                OutlineController.RefreshAll();
             });
 
         AddResetButton(b, entry, delegate
@@ -414,6 +455,7 @@ internal static class SettingsUI
 
             ApplyWarningState(kind);
             WarningPreviewUI.Refresh(kind);
+            OutlineController.RefreshAll();
         });
 
         AddResetButton(b, entry, delegate
@@ -432,6 +474,7 @@ internal static class SettingsUI
 
             ApplyWarningState(kind);
             WarningPreviewUI.Refresh(kind);
+            OutlineController.RefreshAll();
         });
         b.End();
 
@@ -555,22 +598,22 @@ internal static class SettingsUI
         AddResetButton(b, entry, delegate
         {
             ResetEntry(entry);
-            list?.ResetOrder(ModSettings.DefaultWarningPriority);
-            hiddenInput?.SetString(ModSettings.WarningPriorityString);
+            list?.ResetOrder(ModSettings.DefaultOutlinePriority);
+            hiddenInput?.SetString(ModSettings.OutlinePriorityString);
         });
         b.End();
 
         b.AddLabel(
-            "Drag to reorder. The highest-priority outline is at the top.",
+            "Drag to reorder. Only the highest-priority applicable outline is shown.",
             "priority_hint");
 
         b.BeginColumn(2f, TextAnchor.UpperLeft);
         RectTransform listRoot = b.CurrentContainer;
-        List<PriorityRow> rows = new List<PriorityRow>(4);
-        WarningKind[] order = ModSettings.WarningPriority;
+        List<PriorityRow> rows = new List<PriorityRow>(6);
+        OutlineKind[] order = ModSettings.OutlinePriority;
         for (int i = 0; i < order.Length; i++)
         {
-            WarningKind kind = order[i];
+            OutlineKind kind = order[i];
             b.BeginRow(4f, TextAnchor.MiddleLeft);
             RectTransform rowRoot = b.CurrentContainer;
 
@@ -583,7 +626,7 @@ internal static class SettingsUI
             layout.preferredHeight = 30f;
 
             b.AddImage(
-                WarningStyle.Icon(kind, ModSettings.WarningColor(kind)),
+                OutlineIcons.SpriteFor(kind),
                 24f,
                 24f,
                 "priority_icon_" + kind);
@@ -598,7 +641,7 @@ internal static class SettingsUI
 
             WarningPreviewUI.RegisterPriorityIcon(kind, icon);
 
-            b.AddLabel(WarningStyle.Label(kind), "priority_label_" + kind);
+            b.AddLabel(OutlineKinds.Label(kind), "priority_label_" + kind);
             CustomUIElement label = b.Last;
             if (label.text != null)
             {
@@ -620,7 +663,7 @@ internal static class SettingsUI
 
         // The config system needs an element with this key. It is hidden and
         // only carries the serialized order when the window applies changes.
-        b.AddInput("", ModSettings.WarningPriorityString, null, entry.Key);
+        b.AddInput("", ModSettings.OutlinePriorityString, null, entry.Key);
         hiddenInput = b.Last;
         hiddenInput.SetFixedWidth(1f);
         hiddenInput.SetPreferredSize(1f, 1f);
@@ -652,6 +695,7 @@ internal static class SettingsUI
         {
             boolEntry.Set(value);
             WarningPreviewUI.RefreshCustomer();
+            OutlineController.RefreshAll();
         });
 
         AddResetButton(b, entry, delegate
@@ -659,6 +703,7 @@ internal static class SettingsUI
             ResetEntry(entry);
             WriteWidget(entry, toggle);
             WarningPreviewUI.RefreshCustomer();
+            OutlineController.RefreshAll();
         });
         b.End();
     }

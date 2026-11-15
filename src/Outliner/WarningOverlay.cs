@@ -5,24 +5,19 @@ using UnityEngine.UI;
 namespace Outliner;
 
 /// <summary>
-/// Per-item warning visuals: one silhouette ring determined by the configured
-/// priority, plus one icon per enabled warning in the item's top-right corner.
-/// Everything is parented to the owning PixelWindow so it clips and moves with
-/// the window.
+/// Per-item warning icons. The outline itself is drawn centrally by
+/// OutlineController so an item can never show more than one outline.
 /// </summary>
 internal sealed class WarningOverlay
 {
-    private readonly GameItemElement element;
     private readonly TreeNodeRender background;
     private readonly List<Image> badges = new List<Image>();
-    private SpriteOutline outline;
 
     private Transform badgeParent;
     private WarningKind currentFlags;
 
     internal WarningOverlay(GameItemElement element)
     {
-        this.element = element;
         background = element != null ? element.background : null;
     }
 
@@ -40,174 +35,17 @@ internal sealed class WarningOverlay
             return;
         }
 
-        bool searchMatched = HighlightController.IsMatched(element);
-        if (CustomerOutlineController.IsWanted(element))
-        {
-            // The customer contour is the item's only outline. Warning priority
-            // and warning colours do not add a second ring; icons remain.
-            if (outline != null)
-            {
-                outline.Hide();
-            }
-
-            if (searchMatched)
-            {
-                int searchWidth = Mathf.Clamp(
-                    Mathf.RoundToInt(ModSettings.BorderWidth),
-                    1,
-                    3);
-                HighlightController.SetSearchFrameGap(
-                    element,
-                    ModSettings.CustomerWidth + searchWidth + 2f);
-            }
-
-            HighlightController.BringMatchedFrameToFront(element);
-            UpdateBadges(flags, window);
-            return;
-        }
-
-        WarningKind top = TopPriorityKind(flags);
-        if (ServingVisibility.HideOtherOutlines)
-        {
-            // Serving mode leaves warning icons in place but removes the
-            // warning ring. The customer contour is drawn by its own layer.
-            if (outline != null)
-            {
-                outline.Hide();
-            }
-
-            // Search is deliberately kept visible in serving mode, so give it
-            // the normal tight slot inset instead of space reserved for the
-            // now-hidden warning ring.
-            if (searchMatched)
-            {
-                HighlightController.SetSearchFrameGap(element, SearchFrame.DefaultGap);
-            }
-
-            HighlightController.BringMatchedFrameToFront(element);
-            UpdateBadges(flags, window);
-            return;
-        }
-
-        if (top == WarningKind.None)
-        {
-            if (outline != null)
-            {
-                outline.Hide();
-            }
-
-            if (searchMatched)
-            {
-                int customerWidth = CustomerOutlineController.WantedWidth(element);
-                int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3);
-                HighlightController.SetSearchFrameGap(
-                    element,
-                    customerWidth > 0 ? customerWidth + searchWidth + 2f : SearchFrame.DefaultGap);
-            }
-        }
-        else
-        {
-            if (outline == null)
-            {
-                outline = new SpriteOutline(background);
-            }
-
-            int warningWidth = ModSettings.WarningWidth(top);
-            int customerWidth = CustomerOutlineController.WantedWidth(element);
-            if (searchMatched)
-            {
-                // Search is the outermost outline. Reserve enough room for the
-                // customer ring, the warning ring, and the search frame's own
-                // thickness so the lines never overlap.
-                int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3);
-                float searchGap = customerWidth > 0
-                    ? customerWidth + warningWidth + searchWidth + 4f
-                    : warningWidth + searchWidth + 2f;
-                HighlightController.SetSearchFrameGap(element, searchGap);
-            }
-
-            outline.SetExtraGap(customerWidth > 0 ? customerWidth + 2 : 0);
-            outline.SetStyle(ModSettings.WarningColor(top), warningWidth);
-            outline.Draw();
-        }
-
-        HighlightController.BringMatchedFrameToFront(element);
         UpdateBadges(flags, window);
-    }
-
-    private static WarningKind TopPriorityKind(WarningKind flags)
-    {
-        WarningKind[] order = ModSettings.WarningPriority;
-        for (int i = 0; i < order.Length; i++)
-        {
-            WarningKind kind = order[i];
-            if (WarningStyle.Has(flags, kind) && ModSettings.WarningOutlineEnabled(kind))
-            {
-                return kind;
-            }
-        }
-
-        return WarningKind.None;
     }
 
     internal void Hide()
     {
-        if (outline != null)
-        {
-            outline.Hide();
-        }
-
         for (int i = 0; i < badges.Count; i++)
         {
             if (badges[i] != null)
             {
                 badges[i].enabled = false;
             }
-        }
-    }
-
-    internal void HideOutlineOnly()
-    {
-        if (outline != null)
-        {
-            outline.Hide();
-        }
-
-        // The search frame stays visible during serving. Drop the space that
-        // was reserved for the warning ring immediately.
-        if (element != null && HighlightController.IsMatched(element) &&
-            !CustomerOutlineController.IsWanted(element))
-        {
-            HighlightController.SetSearchFrameGap(element, SearchFrame.DefaultGap);
-        }
-    }
-
-    internal void RefreshOutline()
-    {
-        if (currentFlags == WarningKind.None || element == null || element.middle == null)
-        {
-            return;
-        }
-
-        try
-        {
-            PixelWindow window = element.middle.FindParentWindow();
-            if (window != null && window.handler != null && window.IsVisible())
-            {
-                Draw(currentFlags, window);
-            }
-        }
-        catch
-        {
-            HideOutlineOnly();
-        }
-    }
-
-    internal void BringOutlineToFront()
-    {
-        if (outline != null)
-        {
-            outline.BringToFront();
         }
     }
 
@@ -225,12 +63,6 @@ internal sealed class WarningOverlay
 
     internal void Dispose()
     {
-        if (outline != null)
-        {
-            outline.Dispose();
-            outline = null;
-        }
-
         for (int i = 0; i < badges.Count; i++)
         {
             if (badges[i] != null)

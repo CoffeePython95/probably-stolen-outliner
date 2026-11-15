@@ -1,8 +1,8 @@
 namespace Outliner;
 
 /// <summary>
-/// Keeps warning/tab overlay layers hidden while a customer is being served.
-/// Customer contours and search rectangles remain visible. The store being
+/// Keeps warning outlines and storage-tab borders hidden while a customer is
+/// being served. Search and customer outlines remain visible. The store being
 /// open and a current client being present are both required, so outlines
 /// return before opening, after closing, and in the gap after one customer
 /// leaves but before the next one is called.
@@ -22,11 +22,7 @@ internal static class ServingVisibility
         HideOtherOutlines = hidden;
         WarningController.SetOtherOutlinesHidden(hidden);
         TabHighlighter.SetHidden(hidden);
-
-        // Search is intentionally never hidden: it is still useful while a
-        // customer is present. Keep it above the remaining customer layer.
-        CustomerOutlineController.BringToFront();
-        HighlightController.BringAllMatchedFramesToFront();
+        OutlineController.BringAllToFront();
         WarningController.BringBadgesToFront();
     }
 

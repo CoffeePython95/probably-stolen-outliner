@@ -78,8 +78,8 @@ internal static class WarningPreviewUI
 
     private static readonly Dictionary<WarningKind, HeaderPreview> Headers =
         new Dictionary<WarningKind, HeaderPreview>();
-    private static readonly Dictionary<WarningKind, List<CustomUIElement>> PriorityIcons =
-        new Dictionary<WarningKind, List<CustomUIElement>>();
+    private static readonly Dictionary<OutlineKind, List<CustomUIElement>> PriorityIcons =
+        new Dictionary<OutlineKind, List<CustomUIElement>>();
     private static readonly HashSet<int> UsedItems = new HashSet<int>();
     private static readonly System.Random RandomSource = new System.Random();
 
@@ -287,7 +287,7 @@ internal static class WarningPreviewUI
         RefreshCustomer();
     }
 
-    internal static void RegisterPriorityIcon(WarningKind kind, CustomUIElement icon)
+    internal static void RegisterPriorityIcon(OutlineKind kind, CustomUIElement icon)
     {
         if (icon == null)
         {
@@ -311,6 +311,11 @@ internal static class WarningPreviewUI
             RefreshHeader(preview);
         }
 
+        RefreshPriorityIcon(OutlineKinds.FromWarning(kind));
+    }
+
+    internal static void RefreshPriorityIcon(OutlineKind kind)
+    {
         if (PriorityIcons.TryGetValue(kind, out List<CustomUIElement> icons))
         {
             for (int i = 0; i < icons.Count; i++)
@@ -334,8 +339,17 @@ internal static class WarningPreviewUI
             Refresh(kinds[i]);
         }
 
+        RefreshPriorityIcons();
         RefreshHighlight();
         RefreshCustomer();
+    }
+
+    private static void RefreshPriorityIcons()
+    {
+        for (int i = 0; i < OutlineKinds.DefaultPriority.Length; i++)
+        {
+            RefreshPriorityIcon(OutlineKinds.DefaultPriority[i]);
+        }
     }
 
     internal static void RefreshHighlight()
@@ -350,24 +364,15 @@ internal static class WarningPreviewUI
             return;
         }
 
-        int width = ModSettings.CustomerWidth;
-        Sprite outline = SpriteOutline.GetGeneratedPreview(
+        ApplyPreviewOutline(
+            customerPreview.Base,
+            customerPreview.Outline,
+            customerPreview.ItemSize,
             customerPreview.ItemSprite,
-            width,
-            out int margin);
-        customerPreview.Outline.sprite = outline;
-        customerPreview.Outline.color = ModSettings.CustomerColor;
-        customerPreview.Outline.enabled =
-            outline != null && ModSettings.CustomerOutlineEnabled;
-
-        float scale = PreviewUI.ItemScaleFor(customerPreview.ItemSize);
-        float fullWidth = customerPreview.ItemSize.x + (margin * 2f);
-        float fullHeight = customerPreview.ItemSize.y + (margin * 2f);
-        customerPreview.Base.rectTransform.sizeDelta = customerPreview.ItemSize * scale;
-        customerPreview.Outline.rectTransform.sizeDelta =
-            new Vector2(fullWidth, fullHeight) * scale;
-        customerPreview.Base.rectTransform.anchoredPosition = Vector2.zero;
-        customerPreview.Outline.rectTransform.anchoredPosition = Vector2.zero;
+            ModSettings.CustomerColor,
+            ModSettings.CustomerWidth,
+            ModSettings.CustomerOutlineEnabled);
+        RefreshPriorityIcon(OutlineKind.Customer);
     }
 
     private static void RefreshFramePreview(HighlightPreview preview)
@@ -377,20 +382,57 @@ internal static class WarningPreviewUI
             return;
         }
 
-        float scale = PreviewUI.ItemScaleFor(preview.ItemSize);
-        Vector2 baseSize = preview.ItemSize * scale;
-        float gap = SearchFrame.DefaultGap * scale;
-        preview.Base.rectTransform.sizeDelta = baseSize;
-        preview.Base.rectTransform.anchoredPosition = Vector2.zero;
-        preview.Frame.sizeDelta = baseSize + new Vector2(gap * 2f, gap * 2f);
-        if (preview.FrameImage != null)
+        ApplyPreviewOutline(
+            preview.Base,
+            preview.FrameImage,
+            preview.ItemSize,
+            preview.ItemSprite,
+            ModSettings.BorderColor,
+            Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3),
+            true);
+        RefreshPriorityIcon(OutlineKind.Search);
+    }
+
+    private static void ApplyPreviewOutline(
+        Image baseImage,
+        Image outline,
+        Vector2 itemSize,
+        Sprite itemSprite,
+        Color color,
+        int width,
+        bool enabled)
+    {
+        if (baseImage == null || outline == null)
         {
-            int width = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3);
-            preview.FrameImage.sprite = SearchFrame.GetRoundedSprite(width);
-            preview.FrameImage.color = ModSettings.BorderColor;
-            preview.FrameImage.type = Image.Type.Sliced;
-            preview.FrameImage.enabled = true;
+            return;
         }
+
+        Vector2 fullSize;
+        if (ModSettings.GridOutlines)
+        {
+            outline.sprite = GridOutline.GetRoundedSprite(width);
+            outline.type = Image.Type.Sliced;
+            float gap = GridOutline.DefaultGap;
+            fullSize = itemSize + new Vector2(gap * 2f, gap * 2f);
+        }
+        else
+        {
+            Sprite generated = SpriteOutline.GetGeneratedPreview(
+                itemSprite,
+                width,
+                out int margin);
+            outline.sprite = generated;
+            outline.type = Image.Type.Simple;
+            fullSize = itemSize + new Vector2(margin * 2f, margin * 2f);
+        }
+
+        float scale = PreviewUI.ItemScaleFor(itemSize);
+        baseImage.rectTransform.sizeDelta = itemSize * scale;
+        baseImage.rectTransform.anchoredPosition = Vector2.zero;
+        outline.rectTransform.sizeDelta = fullSize * scale;
+        outline.rectTransform.anchoredPosition = Vector2.zero;
+        outline.color = color;
+        outline.enabled = enabled && outline.sprite != null;
     }
 
     private static void RefreshHeader(HeaderPreview preview)
@@ -405,26 +447,15 @@ internal static class WarningPreviewUI
             preview.Base.color = Color.white;
         }
 
-        if (preview.Outline != null)
-        {
-            int width = ModSettings.WarningWidth(preview.Kind);
-            Sprite outline = SpriteOutline.GetGeneratedPreview(
-                preview.ItemSprite,
-                width,
-                out int margin);
-            preview.Outline.sprite = outline;
-            preview.Outline.color = ModSettings.WarningColor(preview.Kind);
-            preview.Outline.enabled =
-                outline != null && ModSettings.WarningOutlineEnabled(preview.Kind);
-
-            float fullWidth = preview.ItemSize.x + (margin * 2f);
-            float fullHeight = preview.ItemSize.y + (margin * 2f);
-            float scale = PreviewUI.ItemScaleFor(preview.ItemSize);
-            preview.Base.rectTransform.sizeDelta = preview.ItemSize * scale;
-            preview.Outline.rectTransform.sizeDelta = new Vector2(fullWidth, fullHeight) * scale;
-            preview.Base.rectTransform.anchoredPosition = Vector2.zero;
-            preview.Outline.rectTransform.anchoredPosition = Vector2.zero;
-        }
+        ApplyPreviewOutline(
+            preview.Base,
+            preview.Outline,
+            preview.ItemSize,
+            preview.ItemSprite,
+            ModSettings.WarningColor(preview.Kind),
+            ModSettings.WarningWidth(preview.Kind),
+            ModSettings.WarningOutlineEnabled(preview.Kind));
+        RefreshPriorityIcon(OutlineKinds.FromWarning(preview.Kind));
 
         if (preview.Icon != null)
         {
@@ -440,15 +471,15 @@ internal static class WarningPreviewUI
         }
     }
 
-    private static void RefreshPriorityIcon(WarningKind kind, CustomUIElement icon)
+    private static void RefreshPriorityIcon(OutlineKind kind, CustomUIElement icon)
     {
-        if (icon == null || icon.root == null)
+        if (icon == null || icon.root == null || kind == OutlineKind.None)
         {
             return;
         }
 
-        icon.image.sprite = WarningStyle.Icon(kind, ModSettings.WarningColor(kind));
-        icon.image.color = Color.white;
+        icon.image.sprite = OutlineIcons.SpriteFor(kind);
+        icon.image.color = OutlineIcons.TintFor(kind);
     }
 
     private static Image CreateImage(string name, RectTransform parent, Color color)

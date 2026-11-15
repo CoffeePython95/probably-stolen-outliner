@@ -6,20 +6,31 @@ using UnityEngine.UI;
 namespace Outliner;
 
 /// <summary>
-/// Compact color control for the generated mod settings window. A color field
-/// shows one colored rectangle with its hex value; clicking it opens a small
-/// preset/hex picker. Choosing a preset or entering a valid hex closes it.
+/// Compact color control for the generated mod settings window. The field is
+/// filled with the chosen color, and clicking it opens a styled preset/hex
+/// picker with the same selected-color border.
 /// </summary>
 internal static class ColorPickerUI
 {
     internal const float HexInputWidth = 112f;
-    internal const float PickerWidth = 248f;
-    internal const float PickerHeight = 148f;
+    internal const float PickerWidth = 268f;
+    internal const float PickerHeight = 184f;
     internal const float FieldWidth = 168f;
     internal const float FieldHeight = 32f;
 
+    private static readonly Color DarkBackground = new Color(0.035f, 0.04f, 0.055f, 0.99f);
+    private static readonly Color DarkBorder = new Color(0.035f, 0.04f, 0.055f, 1f);
+    private static readonly Color LightText = new Color(0.94f, 0.96f, 1f, 1f);
+
     private static readonly List<ColorField> Fields = new List<ColorField>();
     private static ColorField activePopup;
+
+    internal sealed class SwatchState
+    {
+        internal string Hex;
+        internal Color Color;
+        internal Outline Border;
+    }
 
     internal sealed class ColorField
     {
@@ -27,7 +38,11 @@ internal static class ColorPickerUI
         private readonly CustomUIElement button;
         private readonly CustomUIElement popup;
         private readonly CustomUIElement input;
-        private readonly Outline outline;
+        private readonly Image buttonBackground;
+        private readonly Outline buttonBorder;
+        private readonly Outline popupBorder;
+        private readonly CustomUIElement headerHex;
+        private readonly List<SwatchState> swatches;
         private readonly Action<string> changed;
         private readonly RectTransform row;
 
@@ -38,7 +53,11 @@ internal static class ColorPickerUI
             CustomUIElement button,
             CustomUIElement popup,
             CustomUIElement input,
-            Outline outline,
+            Image buttonBackground,
+            Outline buttonBorder,
+            Outline popupBorder,
+            CustomUIElement headerHex,
+            List<SwatchState> swatches,
             RectTransform row,
             Action<string> changed)
         {
@@ -46,7 +65,11 @@ internal static class ColorPickerUI
             this.button = button;
             this.popup = popup;
             this.input = input;
-            this.outline = outline;
+            this.buttonBackground = buttonBackground;
+            this.buttonBorder = buttonBorder;
+            this.popupBorder = popupBorder;
+            this.headerHex = headerHex;
+            this.swatches = swatches;
             this.row = row;
             this.changed = changed;
         }
@@ -133,29 +156,6 @@ internal static class ColorPickerUI
             Close();
         }
 
-        private void UpdateDisplay(string hex, Color color, bool updateInput)
-        {
-            if (button != null && button.text != null)
-            {
-                button.text.text = hex;
-                button.text.color = color;
-                button.text.alignment = TMPro.TextAlignmentOptions.Center;
-                button.text.margin = new Vector4(4f, 0f, 4f, 0f);
-                button.text.raycastTarget = false;
-            }
-
-            if (outline != null)
-            {
-                outline.effectColor = color;
-            }
-
-            if (updateInput && input != null)
-            {
-                input.SetString(hex);
-                StyleHexInput(input, color);
-            }
-        }
-
         internal void OnTyped(string raw)
         {
             if (updating || !ModSettings.TryParseColor(raw, out Color color))
@@ -199,6 +199,79 @@ internal static class ColorPickerUI
             if (!updating)
             {
                 Choose(raw);
+            }
+        }
+
+        private void UpdateDisplay(string hex, Color color, bool updateInput)
+        {
+            Color fill = new Color(color.r, color.g, color.b, Mathf.Max(0.25f, color.a));
+            Color contrast = ContrastFor(fill);
+
+            SetButtonFill(button, fill);
+            if (buttonBackground != null)
+            {
+                buttonBackground.color = fill;
+            }
+
+            if (buttonBorder != null)
+            {
+                buttonBorder.effectColor = contrast;
+                buttonBorder.effectDistance = new Vector2(1f, -1f);
+            }
+
+            if (button != null && button.text != null)
+            {
+                button.text.text = hex;
+                button.text.color = contrast;
+                button.text.alignment = TMPro.TextAlignmentOptions.Center;
+                button.text.margin = new Vector4(4f, 0f, 4f, 0f);
+                button.text.raycastTarget = false;
+            }
+
+            if (popupBorder != null)
+            {
+                popupBorder.effectColor = color;
+            }
+
+            if (headerHex != null)
+            {
+                headerHex.SetText(hex);
+                headerHex.SetTextColor(ContrastFor(fill));
+            }
+
+            RefreshSwatches(hex);
+
+            if (updateInput && input != null)
+            {
+                input.SetString(hex);
+                StyleHexInput(input, color);
+            }
+        }
+
+        private void RefreshSwatches(string currentHex)
+        {
+            if (swatches == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < swatches.Count; i++)
+            {
+                SwatchState swatch = swatches[i];
+                if (swatch == null || swatch.Border == null)
+                {
+                    continue;
+                }
+
+                bool selected = string.Equals(
+                    swatch.Hex,
+                    currentHex,
+                    StringComparison.OrdinalIgnoreCase);
+                swatch.Border.effectColor = selected
+                    ? ContrastFor(swatch.Color)
+                    : DarkBorder;
+                float distance = selected ? 2f : 1f;
+                swatch.Border.effectDistance = new Vector2(distance, -distance);
             }
         }
 
@@ -295,25 +368,28 @@ internal static class ColorPickerUI
             button.button.transition = Selectable.Transition.None;
         }
 
-        Outline fieldOutline = null;
-        Graphic buttonGraphic = button.button != null
-            ? button.button.targetGraphic
-            : button.image;
-        GameObject outlineTarget = buttonGraphic != null
-            ? buttonGraphic.gameObject
+        Image buttonBackground = button.button != null
+            ? button.button.targetGraphic as Image
+            : null;
+        if (buttonBackground == null)
+        {
+            buttonBackground = button.image;
+        }
+
+        Outline buttonBorder = null;
+        GameObject outlineTarget = buttonBackground != null
+            ? buttonBackground.gameObject
             : button.root;
         if (outlineTarget != null)
         {
-            fieldOutline = outlineTarget.GetComponent<Outline>();
-            if (fieldOutline == null)
+            buttonBorder = outlineTarget.GetComponent<Outline>();
+            if (buttonBorder == null)
             {
-                fieldOutline = outlineTarget.AddComponent<Outline>();
+                buttonBorder = outlineTarget.AddComponent<Outline>();
             }
 
-            fieldOutline.effectColor = currentColor;
-            fieldOutline.effectDistance = new Vector2(1f, -1f);
-            fieldOutline.useGraphicAlpha = true;
-            fieldOutline.enabled = true;
+            buttonBorder.useGraphicAlpha = true;
+            buttonBorder.enabled = true;
         }
 
         if (button.text != null)
@@ -321,7 +397,6 @@ internal static class ColorPickerUI
             button.text.alignment = TMPro.TextAlignmentOptions.Center;
             button.text.margin = new Vector4(4f, 0f, 4f, 0f);
             button.text.fontSize = 17f;
-            button.text.color = currentColor;
             button.text.enableWordWrapping = false;
             button.text.raycastTarget = false;
         }
@@ -332,23 +407,47 @@ internal static class ColorPickerUI
             PickerWidth,
             PickerHeight,
             TextAnchor.UpperLeft,
-            8f,
-            4f,
+            10f,
+            6f,
             "color_popup_" + entry.Key);
         CustomUIElement popup = builder.Last;
-        Color popupBackground = new Color(0.045f, 0.05f, 0.065f, 0.98f);
         if (popup.image != null)
         {
-            popup.image.color = popupBackground;
+            popup.image.color = DarkBackground;
             popup.image.raycastTarget = true;
         }
         else if (popup.root != null)
         {
             Image background = popup.root.AddComponent<Image>();
-            background.color = popupBackground;
+            background.color = DarkBackground;
             background.raycastTarget = true;
         }
 
+        Outline popupBorder = EnsureOutline(popup, currentColor, 1.5f, true);
+
+        builder.BeginRow(4f, TextAnchor.MiddleLeft);
+        builder.AddLabel("Choose colour", "color_title_" + entry.Key);
+        CustomUIElement title = builder.Last;
+        if (title.text != null)
+        {
+            title.text.fontSize = 15f;
+            title.text.color = LightText;
+            title.text.raycastTarget = false;
+        }
+
+        builder.AddFlexibleSpace();
+        builder.AddLabel(currentHex, "color_current_" + entry.Key);
+        CustomUIElement headerHex = builder.Last;
+        if (headerHex.text != null)
+        {
+            headerHex.text.fontSize = 14f;
+            headerHex.text.color = currentColor;
+            headerHex.text.raycastTarget = false;
+        }
+
+        builder.End();
+
+        List<SwatchState> swatches = new List<SwatchState>(16);
         for (int rowIndex = 0; rowIndex < 2; rowIndex++)
         {
             builder.BeginRow(4f, TextAnchor.MiddleLeft);
@@ -358,15 +457,27 @@ internal static class ColorPickerUI
                 string hex = ModSettings.Palette[index].Hex;
                 Color swatchColor = ModSettings.ParseColor(hex, Color.white);
 
-                builder.AddButton("", delegate { field?.Choose(hex); }, "swatch_" + entry.Key + "_" + index);
+                builder.AddButton(
+                    "",
+                    delegate { field?.Choose(hex); },
+                    "swatch_" + entry.Key + "_" + index);
                 CustomUIElement swatch = builder.Last;
-                swatch.SetFixedWidth(22f);
-                swatch.SetPreferredSize(22f, 22f);
+                swatch.SetFixedWidth(24f);
+                swatch.SetPreferredSize(24f, 24f);
                 swatch.SetImageColor(swatchColor);
+                SetButtonFill(swatch, swatchColor);
                 if (swatch.button != null)
                 {
                     swatch.button.transition = Selectable.Transition.None;
                 }
+
+                Outline border = EnsureOutline(swatch, DarkBorder, 1f, true);
+                swatches.Add(new SwatchState
+                {
+                    Hex = hex,
+                    Color = swatchColor,
+                    Border = border
+                });
             }
 
             builder.End();
@@ -384,7 +495,18 @@ internal static class ColorPickerUI
         builder.End();
         popup.SetVisible(false);
 
-        field = new ColorField(entry, button, popup, input, fieldOutline, row, changed);
+        field = new ColorField(
+            entry,
+            button,
+            popup,
+            input,
+            buttonBackground,
+            buttonBorder,
+            popupBorder,
+            headerHex,
+            swatches,
+            row,
+            changed);
         Fields.Add(field);
         if (input.input != null)
         {
@@ -404,14 +526,17 @@ internal static class ColorPickerUI
             return;
         }
 
-        if (element.input != null && element.input.textComponent != null)
+        if (element.image != null)
         {
-            // Keep the manual hex field readable; the input border still
-            // carries the chosen color.
-            element.input.textComponent.color = new Color(0.92f, 0.94f, 0.98f, 1f);
+            element.image.color = DarkBackground;
         }
 
-        Outline border = EnsureOutline(element, color, 2f, true);
+        if (element.input != null && element.input.textComponent != null)
+        {
+            element.input.textComponent.color = LightText;
+        }
+
+        Outline border = EnsureOutline(element, color, 1.5f, true);
         if (border != null)
         {
             border.effectColor = color;
@@ -428,21 +553,56 @@ internal static class ColorPickerUI
         return "#FFFFFF";
     }
 
+    private static Color ContrastFor(Color color)
+    {
+        float luminance = (0.2126f * color.r) + (0.7152f * color.g) + (0.0722f * color.b);
+        return luminance > 0.55f
+            ? new Color(0.03f, 0.04f, 0.06f, 1f)
+            : LightText;
+    }
+
+    private static void SetButtonFill(CustomUIElement element, Color color)
+    {
+        if (element == null)
+        {
+            return;
+        }
+
+        if (element.image != null)
+        {
+            element.image.color = color;
+        }
+
+        if (element.button != null && element.button.targetGraphic != null)
+        {
+            element.button.targetGraphic.color = color;
+        }
+    }
+
     private static Outline EnsureOutline(
         CustomUIElement element,
         Color color,
         float distance,
         bool enabled)
     {
-        if (element == null || element.root == null)
+        if (element == null)
         {
             return null;
         }
 
-        Outline outline = element.root.GetComponent<Outline>();
+        Graphic target = element.button != null && element.button.targetGraphic != null
+            ? element.button.targetGraphic
+            : element.image;
+        GameObject targetObject = target != null ? target.gameObject : element.root;
+        if (targetObject == null)
+        {
+            return null;
+        }
+
+        Outline outline = targetObject.GetComponent<Outline>();
         if (outline == null)
         {
-            outline = element.root.AddComponent<Outline>();
+            outline = targetObject.AddComponent<Outline>();
         }
 
         outline.effectColor = color;
@@ -451,5 +611,4 @@ internal static class ColorPickerUI
         outline.enabled = enabled;
         return outline;
     }
-
 }

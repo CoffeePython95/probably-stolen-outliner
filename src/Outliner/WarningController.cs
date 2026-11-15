@@ -18,7 +18,6 @@ internal static class WarningController
         new Dictionary<GameItemElement, WarningOverlay>();
 
     private static readonly List<GameItemElement> Stale = new List<GameItemElement>();
-    private static readonly List<GameItemElement> OrderBuffer = new List<GameItemElement>();
     private static readonly HashSet<GameItem> Underpowered = new HashSet<GameItem>();
     private static float nextRefresh;
     private static bool failureLogged;
@@ -87,13 +86,7 @@ internal static class WarningController
             }
 
             RemoveStale(active);
-
-            // Keep the visual priority stable: warning rings, customer rings,
-            // search rectangles, then icons. The spatial sorts also prevent
-            // touching rings from swapping order between refreshes.
-            BringWarningOutlinesToFront();
-            CustomerOutlineController.BringToFront();
-            HighlightController.BringAllMatchedFramesToFront();
+            OutlineController.RefreshAll();
             BringBadgesToFront();
         }
         catch (Exception ex)
@@ -160,6 +153,8 @@ internal static class WarningController
             overlay.Dispose();
             Overlays.Remove(element);
         }
+
+        OutlineController.ItemDestroyed(element);
     }
 
     internal static void Clear()
@@ -174,44 +169,40 @@ internal static class WarningController
         Underpowered.Clear();
         lastUnderpoweredCount = -1;
         CustomerOutlineController.Clear();
-    }
-
-    private static void BringWarningOutlinesToFront()
-    {
-        OrderBuffer.Clear();
-        foreach (GameItemElement element in Overlays.Keys)
-        {
-            if (element != null)
-            {
-                OrderBuffer.Add(element);
-            }
-        }
-
-        OrderBuffer.Sort(OutlineOrder.Compare);
-        for (int i = 0; i < OrderBuffer.Count; i++)
-        {
-            if (Overlays.TryGetValue(OrderBuffer[i], out WarningOverlay overlay))
-            {
-                overlay.BringOutlineToFront();
-            }
-        }
-
-        OrderBuffer.Clear();
+        OutlineController.Clear();
     }
 
     internal static void SetOtherOutlinesHidden(bool hidden)
     {
-        foreach (WarningOverlay overlay in Overlays.Values)
+        OutlineController.RefreshAll();
+    }
+
+    internal static void CopyFlaggedTo(List<GameItemElement> list)
+    {
+        if (list == null)
         {
-            if (hidden)
+            return;
+        }
+
+        foreach (GameItemElement element in Overlays.Keys)
+        {
+            if (element != null)
             {
-                overlay.HideOutlineOnly();
-            }
-            else
-            {
-                overlay.RefreshOutline();
+                list.Add(element);
             }
         }
+    }
+
+    internal static bool TryGetFlags(GameItemElement element, out WarningKind flags)
+    {
+        if (element != null && Overlays.TryGetValue(element, out WarningOverlay overlay))
+        {
+            flags = overlay.Flags;
+            return true;
+        }
+
+        flags = WarningKind.None;
+        return false;
     }
 
     internal static void BringBadgesToFront()
@@ -223,40 +214,19 @@ internal static class WarningController
     }
 
     /// <summary>
-    /// Search frames can start or stop between warning scans. Redraw the
-    /// existing warning overlays immediately so their rings move out of the
-    /// way of a new search ring (or move back in when it closes) without
-    /// rescanning the whole inventory.
+    /// Search can start or stop between warning scans. Re-evaluate the single
+    /// outline immediately; warning icons do not need to be rebuilt.
     /// </summary>
     internal static void SearchStateChanged()
     {
         try
         {
-            foreach (KeyValuePair<GameItemElement, WarningOverlay> pair in Overlays)
-            {
-                GameItemElement element = pair.Key;
-                WarningOverlay overlay = pair.Value;
-                if (element == null || overlay == null || !CanShow(element))
-                {
-                    continue;
-                }
-
-                PixelWindow window = element.middle.FindParentWindow();
-                if (window != null && window.handler != null)
-                {
-                    overlay.Draw(overlay.Flags, window);
-                }
-            }
-
-            CustomerOutlineController.UpdateSearchFrames();
-            BringWarningOutlinesToFront();
-            CustomerOutlineController.BringToFront();
-            HighlightController.BringAllMatchedFramesToFront();
+            OutlineController.RefreshAll();
             BringBadgesToFront();
         }
         catch (Exception ex)
         {
-            ModEntry.Error(ex, "Could not update warning spacing");
+            ModEntry.Error(ex, "Could not update warning outlines");
         }
     }
 
@@ -313,25 +283,6 @@ internal static class WarningController
             GameItemElement element = Stale[i];
             if (element != null && Overlays.TryGetValue(element, out WarningOverlay overlay))
             {
-                // The search frame may still be visible. Shrink it back to the
-                // normal inset, or keep room for a customer contour if one
-                // remains on the item.
-                int customerWidth = CustomerOutlineController.WantedWidth(element);
-                if (customerWidth > 0)
-                {
-                    int searchWidth = Mathf.Clamp(
-                        Mathf.RoundToInt(ModSettings.BorderWidth),
-                        1,
-                        3);
-                    HighlightController.SetSearchFrameGap(
-                        element,
-                        customerWidth + searchWidth + 2f);
-                }
-                else
-                {
-                    HighlightController.SetSearchFrameGap(element, SearchFrame.DefaultGap);
-                }
-
                 overlay.Dispose();
                 Overlays.Remove(element);
             }

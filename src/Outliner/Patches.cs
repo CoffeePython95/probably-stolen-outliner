@@ -32,8 +32,7 @@ internal static class GameItemElementGeometryPatch
     [HarmonyPostfix]
     internal static void Postfix(GameItemElement __instance)
     {
-        HighlightController.GeometryChanged(__instance);
-        CustomerOutlineController.GeometryChanged(__instance);
+        OutlineController.GeometryChanged(__instance);
         WarningController.GeometryChanged(__instance);
     }
 }
@@ -44,8 +43,7 @@ internal static class GameItemElementBackgroundPatch
     [HarmonyPostfix]
     internal static void Postfix(GameItemElement __instance, bool __0)
     {
-        HighlightController.BackgroundChanged(__instance, __0);
-        CustomerOutlineController.BackgroundChanged(__instance, __0);
+        OutlineController.BackgroundChanged(__instance, __0);
         WarningController.BackgroundChanged(__instance, __0);
     }
 }
@@ -173,9 +171,9 @@ internal static class CustomUIWarningHeaderPatch
             return;
         }
 
-        // The game builds sections in config order, with the search-box
+        // The game builds sections in config order, with the outline-style
         // section first. Start a fresh reset registry for this window.
-        if (text.Equals("Search box", StringComparison.OrdinalIgnoreCase))
+        if (text.Equals("Outline style", StringComparison.OrdinalIgnoreCase))
         {
             SettingsUI.BeginWindow();
         }
@@ -316,6 +314,7 @@ internal static class ModConfigWindowApplyPatch
         if (config != null && config.ModId == ModEntry.ModId)
         {
             WarningPreviewUI.RefreshAll();
+            OutlineController.RefreshAll();
         }
     }
 }
@@ -334,6 +333,7 @@ internal static class ModConfigWindowResetPatch
         {
             ColorPickerUI.RefreshFieldsFromWidgets();
             WarningPreviewUI.RefreshAll();
+            OutlineController.RefreshAll();
         }
     }
 }

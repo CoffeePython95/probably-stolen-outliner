@@ -5,18 +5,14 @@ using UnityEngine;
 namespace Outliner;
 
 /// <summary>
-/// Separate green contour for items the current customer wants to buy. This
-/// does not participate in warning priority; it is its own outline layer.
+/// Detects items the current customer wants to buy and supplies their colour
+/// for the single unified outline renderer.
 /// </summary>
 internal static class CustomerOutlineController
 {
-    private static readonly Dictionary<GameItemElement, SpriteOutline> Outlines =
-        new Dictionary<GameItemElement, SpriteOutline>();
     private static readonly HashSet<GameItemElement> Wanted = new HashSet<GameItemElement>();
     private static readonly Dictionary<GameItemElement, int> WantedColors =
         new Dictionary<GameItemElement, int>();
-    private static readonly List<GameItemElement> Stale = new List<GameItemElement>();
-    private static readonly List<GameItemElement> OrderBuffer = new List<GameItemElement>();
 
     internal static void Refresh()
     {
@@ -45,8 +41,6 @@ internal static class CustomerOutlineController
             return;
         }
 
-        HashSet<GameItemElement> previousWanted = new HashSet<GameItemElement>(Wanted);
-        HashSet<GameItemElement> active = new HashSet<GameItemElement>();
         Wanted.Clear();
         WantedColors.Clear();
         try
@@ -114,40 +108,13 @@ internal static class CustomerOutlineController
                 }
             }
 
-            foreach (KeyValuePair<GameItemElement, int> pair in WantedColors)
-            {
-                if (CanShow(pair.Key))
-                {
-                    Show(pair.Key, pair.Value);
-                    active.Add(pair.Key);
-                }
-            }
         }
         catch (Exception ex)
         {
             ModEntry.WarnOnce("Could not update customer-wanted outlines: " + ex.Message);
         }
 
-        RemoveStale(active);
-        foreach (GameItemElement element in previousWanted)
-        {
-            if (element != null && !Wanted.Contains(element))
-            {
-                HighlightController.SetSearchFrameGap(element, SearchFrame.DefaultGap);
-            }
-        }
-
-        UpdateSearchFrames();
-    }
-
-    internal static int WantedWidth(GameItemElement element)
-    {
-        if (element == null || !Wanted.Contains(element) || !ModSettings.CustomerOutlineEnabled)
-        {
-            return 0;
-        }
-
-        return ModSettings.CustomerWidth;
+        OutlineController.RefreshAll();
     }
 
     internal static bool IsWanted(GameItemElement element)
@@ -172,8 +139,12 @@ internal static class CustomerOutlineController
         Wanted.Add(element);
     }
 
-    private static Color ColorFor(int variant)
+    internal static Color WantedColor(GameItemElement element)
     {
+        int variant = element != null &&
+                      WantedColors.TryGetValue(element, out int value)
+            ? value
+            : 0;
         switch (variant)
         {
             case 2:
@@ -185,39 +156,30 @@ internal static class CustomerOutlineController
         }
     }
 
+    internal static void CopyWantedTo(List<GameItemElement> list)
+    {
+        if (list == null)
+        {
+            return;
+        }
+
+        foreach (GameItemElement element in Wanted)
+        {
+            if (element != null)
+            {
+                list.Add(element);
+            }
+        }
+    }
+
     internal static void GeometryChanged(GameItemElement element)
     {
-        if (element == null || !Outlines.TryGetValue(element, out SpriteOutline outline))
-        {
-            return;
-        }
-
-        if (!CanShow(element) || !Wanted.Contains(element))
-        {
-            outline.Hide();
-            return;
-        }
-
-        int variant = WantedColors.TryGetValue(element, out int value) ? value : 0;
-        outline.SetExtraGap(0);
-        outline.SetStyle(ColorFor(variant), ModSettings.CustomerWidth);
-        outline.Draw();
-        HighlightController.BringMatchedFrameToFront(element);
+        OutlineController.GeometryChanged(element);
     }
 
     internal static void BackgroundChanged(GameItemElement element, bool visible)
     {
-        if (element == null || !visible)
-        {
-            if (Outlines.TryGetValue(element, out SpriteOutline outline))
-            {
-                outline.Hide();
-            }
-
-            return;
-        }
-
-        GeometryChanged(element);
+        OutlineController.BackgroundChanged(element, visible);
     }
 
     internal static void ItemDestroyed(GameItemElement element)
@@ -227,84 +189,16 @@ internal static class CustomerOutlineController
             return;
         }
 
-        if (Outlines.TryGetValue(element, out SpriteOutline outline))
-        {
-            outline.Dispose();
-            Outlines.Remove(element);
-        }
-
         Wanted.Remove(element);
+        WantedColors.Remove(element);
+        OutlineController.ItemDestroyed(element);
     }
 
     internal static void Clear()
     {
-        foreach (SpriteOutline outline in Outlines.Values)
-        {
-            outline.Dispose();
-        }
-
-        foreach (GameItemElement element in Wanted)
-        {
-            if (element != null)
-            {
-                HighlightController.SetSearchFrameGap(element, SearchFrame.DefaultGap);
-            }
-        }
-
-        Outlines.Clear();
         Wanted.Clear();
         WantedColors.Clear();
-        Stale.Clear();
-    }
-
-    private static void Show(GameItemElement element, int variant)
-    {
-        if (!Outlines.TryGetValue(element, out SpriteOutline outline))
-        {
-            outline = new SpriteOutline(element.background);
-            Outlines.Add(element, outline);
-        }
-
-        outline.SetExtraGap(0);
-        outline.SetStyle(ColorFor(variant), ModSettings.CustomerWidth);
-        outline.Draw();
-    }
-
-    private static bool CanShow(GameItemElement element)
-    {
-        if (element == null || element.IsDestroyed() || element.middle == null ||
-            element.background == null || element.background.image == null ||
-            !element.middle.gameObject.activeInHierarchy || !element.background.image.enabled)
-        {
-            return false;
-        }
-
-        PixelWindow window = element.middle.FindParentWindow();
-        return window != null && window.handler != null && window.IsVisible();
-    }
-
-    private static void RemoveStale(HashSet<GameItemElement> active)
-    {
-        Stale.Clear();
-        foreach (KeyValuePair<GameItemElement, SpriteOutline> pair in Outlines)
-        {
-            if (pair.Key == null || !active.Contains(pair.Key) || pair.Value == null)
-            {
-                Stale.Add(pair.Key);
-            }
-        }
-
-        for (int i = 0; i < Stale.Count; i++)
-        {
-            GameItemElement element = Stale[i];
-            if (element != null && Outlines.TryGetValue(element, out SpriteOutline outline))
-            {
-                outline.Dispose();
-                Outlines.Remove(element);
-            }
-        }
-
-        Stale.Clear();
+        OutlineController.RefreshAll();
     }
 
     private static bool IsBlockedMachineContent(GameItem item)
@@ -419,49 +313,4 @@ internal static class CustomerOutlineController
         }
     }
 
-    internal static void UpdateSearchFrames()
-    {
-        foreach (GameItemElement element in Wanted)
-        {
-            if (element != null)
-            {
-                HighlightController.SetSearchFrameGap(
-                    element,
-                    ModSettings.CustomerWidth + Mathf.Clamp(
-                        Mathf.RoundToInt(ModSettings.BorderWidth),
-                        1,
-                        3) + 2f);
-                HighlightController.BringMatchedFrameToFront(element);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Puts the customer rings above warning rings with a stable spatial sort.
-    /// WarningController calls this after redrawing warnings, then raises the
-    /// search frames and icons above both. Without the stable order, rings that
-    /// touch or cross can swap draw order between refreshes.
-    /// </summary>
-    internal static void BringToFront()
-    {
-        OrderBuffer.Clear();
-        foreach (GameItemElement element in Wanted)
-        {
-            if (element != null && Outlines.ContainsKey(element))
-            {
-                OrderBuffer.Add(element);
-            }
-        }
-
-        OrderBuffer.Sort(OutlineOrder.Compare);
-        for (int i = 0; i < OrderBuffer.Count; i++)
-        {
-            if (Outlines.TryGetValue(OrderBuffer[i], out SpriteOutline outline))
-            {
-                outline.BringToFront();
-            }
-        }
-
-        OrderBuffer.Clear();
-    }
 }

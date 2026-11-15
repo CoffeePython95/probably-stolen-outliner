@@ -13,17 +13,21 @@ public sealed class OutlinerShapeGraphic : MaskableGraphic
 {
     private const int JointSegments = 8;
 
-    private readonly List<Vector2> points = new List<Vector2>();
+    private readonly List<List<Vector2>> paths = new List<List<Vector2>>();
     private float thickness = 1f;
 
-    internal void SetOutline(List<Vector2> path, float strokeWidth, Color tint)
+    internal void SetOutline(List<List<Vector2>> pathList, float strokeWidth, Color tint)
     {
-        points.Clear();
-        if (path != null)
+        paths.Clear();
+        if (pathList != null)
         {
-            for (int i = 0; i < path.Count; i++)
+            for (int i = 0; i < pathList.Count; i++)
             {
-                points.Add(path[i]);
+                List<Vector2> path = pathList[i];
+                if (path != null && path.Count >= 2)
+                {
+                    paths.Add(new List<Vector2>(path));
+                }
             }
         }
 
@@ -35,7 +39,7 @@ public sealed class OutlinerShapeGraphic : MaskableGraphic
     protected override void OnPopulateMesh(VertexHelper helper)
     {
         helper.Clear();
-        if (points.Count < 2 || thickness <= 0f)
+        if (paths.Count == 0 || thickness <= 0f)
         {
             return;
         }
@@ -43,25 +47,29 @@ public sealed class OutlinerShapeGraphic : MaskableGraphic
         Color32 tint = color;
         float radius = thickness * 0.5f;
 
-        for (int i = 0; i < points.Count; i++)
+        for (int pathIndex = 0; pathIndex < paths.Count; pathIndex++)
         {
-            Vector2 a = points[i];
-            Vector2 b = points[(i + 1) % points.Count];
-            Vector2 delta = b - a;
-            if (delta.sqrMagnitude < 0.0001f)
+            List<Vector2> points = paths[pathIndex];
+            for (int i = 0; i < points.Count; i++)
             {
-                continue;
+                Vector2 a = points[i];
+                Vector2 b = points[(i + 1) % points.Count];
+                Vector2 delta = b - a;
+                if (delta.sqrMagnitude < 0.0001f)
+                {
+                    continue;
+                }
+
+                Vector2 normal = new Vector2(-delta.y, delta.x).normalized * radius;
+                AddQuad(helper, a + normal, b + normal, b - normal, a - normal, tint);
             }
 
-            Vector2 normal = new Vector2(-delta.y, delta.x).normalized * radius;
-            AddQuad(helper, a + normal, b + normal, b - normal, a - normal, tint);
-        }
-
-        // Round joins hide the small gaps where two independently expanded
-        // line segments meet at a concave corner.
-        for (int i = 0; i < points.Count; i++)
-        {
-            AddDisc(helper, points[i], radius, tint);
+            // Round joins hide the small gaps where two independently expanded
+            // line segments meet at a concave corner.
+            for (int i = 0; i < points.Count; i++)
+            {
+                AddDisc(helper, points[i], radius, tint);
+            }
         }
     }
 
