@@ -296,8 +296,11 @@ internal static class ColorPickerUI
         }
 
         Outline fieldOutline = null;
-        GameObject outlineTarget = button.image != null
-            ? button.image.gameObject
+        Graphic buttonGraphic = button.button != null
+            ? button.button.targetGraphic
+            : button.image;
+        GameObject outlineTarget = buttonGraphic != null
+            ? buttonGraphic.gameObject
             : button.root;
         if (outlineTarget != null)
         {
