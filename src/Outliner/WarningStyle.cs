@@ -49,11 +49,11 @@ internal static class WarningStyle
             case WarningKind.Power:
                 return new Color32(82, 137, 199, 255);
             case WarningKind.Stolen:
-                return new Color32(181, 138, 67, 255);
+                return new Color32(214, 184, 63, 255);
             case WarningKind.Contraband:
-                return new Color32(186, 112, 169, 255);
+                return new Color32(201, 76, 76, 255);
             case WarningKind.Broken:
-                return new Color32(197, 173, 72, 255);
+                return new Color32(217, 130, 54, 255);
             default:
                 return UnityEngine.Color.white;
         }

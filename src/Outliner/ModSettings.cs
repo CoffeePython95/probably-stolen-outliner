@@ -131,7 +131,7 @@ internal static class ModSettings
 
         customerColor = config.Define(
             "customer_color",
-            "#62A85B",
+            "#55A65A",
             CustomerSection,
             () => "Color",
             null,
@@ -139,7 +139,7 @@ internal static class ModSettings
 
         customerStolenColor = config.Define(
             "customer_stolen_color",
-            "#B58A43",
+            "#D6B83F",
             CustomerSection,
             () => "Stolen color",
             null,
@@ -147,7 +147,7 @@ internal static class ModSettings
 
         customerContrabandColor = config.Define(
             "customer_contraband_color",
-            "#BA70A9",
+            "#C94C4C",
             CustomerSection,
             () => "Contraband color",
             null,
@@ -187,17 +187,17 @@ internal static class ModSettings
                 WarningKind.Stolen,
                 "Warnings: Stolen",
                 "warning_stolen",
-                "#B58A43"),
+                "#D6B83F"),
             new WarningConfig(
                 WarningKind.Contraband,
                 "Warnings: Contraband",
                 "warning_contraband",
-                "#BA70A9"),
+                "#C94C4C"),
             new WarningConfig(
                 WarningKind.Broken,
                 "Warnings: Broken / empty",
                 "warning_broken",
-                "#C5AD48")
+                "#D98236")
         };
 
         for (int i = 0; i < warningConfigs.Length; i++)
@@ -246,11 +246,17 @@ internal static class ModSettings
 
         // Move untouched old palette values to the new outline/icon palette.
         MigrateWarningColor(WarningKind.Power, "#FF9E3D", "#5289C7");
-        MigrateWarningColor(WarningKind.Stolen, "#FF4F9A", "#B58A43");
-        MigrateWarningColor(WarningKind.Stolen, "#399C9A", "#B58A43");
-        MigrateWarningColor(WarningKind.Contraband, "#F03E3E", "#BA70A9");
-        MigrateWarningColor(WarningKind.Contraband, "#9563C5", "#BA70A9");
-        MigrateWarningColor(WarningKind.Broken, "#FF7A45", "#C5AD48");
+        MigrateWarningColor(WarningKind.Stolen, "#FF4F9A", "#D6B83F");
+        MigrateWarningColor(WarningKind.Stolen, "#399C9A", "#D6B83F");
+        MigrateWarningColor(WarningKind.Stolen, "#B58A43", "#D6B83F");
+        MigrateWarningColor(WarningKind.Contraband, "#F03E3E", "#C94C4C");
+        MigrateWarningColor(WarningKind.Contraband, "#9563C5", "#C94C4C");
+        MigrateWarningColor(WarningKind.Contraband, "#BA70A9", "#C94C4C");
+        MigrateWarningColor(WarningKind.Broken, "#FF7A45", "#D98236");
+        MigrateWarningColor(WarningKind.Broken, "#C5AD48", "#D98236");
+        MigrateColor(customerColor, "#62A85B", "#55A65A");
+        MigrateColor(customerStolenColor, "#B58A43", "#D6B83F");
+        MigrateColor(customerContrabandColor, "#BA70A9", "#C94C4C");
 
         outlinePriority = config.Define(
             "warning_priority",
@@ -333,17 +339,17 @@ internal static class ModSettings
 
     internal static Color CustomerColor
     {
-        get { return ParseColor(customerColor != null ? customerColor.Value : "#62A85B", new Color32(98, 168, 91, 255)); }
+        get { return ParseColor(customerColor != null ? customerColor.Value : "#55A65A", new Color32(85, 166, 90, 255)); }
     }
 
     internal static Color CustomerStolenColor
     {
-        get { return ParseColor(customerStolenColor != null ? customerStolenColor.Value : "#B58A43", new Color32(181, 138, 67, 255)); }
+        get { return ParseColor(customerStolenColor != null ? customerStolenColor.Value : "#D6B83F", new Color32(214, 184, 63, 255)); }
     }
 
     internal static Color CustomerContrabandColor
     {
-        get { return ParseColor(customerContrabandColor != null ? customerContrabandColor.Value : "#BA70A9", new Color32(186, 112, 169, 255)); }
+        get { return ParseColor(customerContrabandColor != null ? customerContrabandColor.Value : "#C94C4C", new Color32(201, 76, 76, 255)); }
     }
 
     internal static bool WarningOutlineEnabled(WarningKind kind)
@@ -412,6 +418,22 @@ internal static class ModSettings
         return TryParseColor(raw, out Color color)
             ? "#" + ColorUtility.ToHtmlStringRGB(color)
             : "#FFFFFF";
+    }
+
+    private static void MigrateColor(
+        ConfigEntry<string> entry,
+        string oldDefault,
+        string newDefault)
+    {
+        if (entry == null)
+        {
+            return;
+        }
+
+        if (string.Equals(entry.Value, oldDefault, StringComparison.OrdinalIgnoreCase))
+        {
+            entry.Set(newDefault);
+        }
     }
 
     private static void MigrateWarningColor(WarningKind kind, string oldDefault, string newDefault)

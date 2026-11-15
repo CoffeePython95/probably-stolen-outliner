@@ -129,13 +129,13 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Outline width | 1 px | Whole-number width from 1 to 3. The value beside the slider shows the current width; the item preview below it updates with it. |
 | Warning outline | On | Per warning: enable or disable its outline entry; dependent width/color rows gray out when off. |
 | Warning width | 1 px | Per warning: whole-number outline width from 1 to 3. |
-| Warning color | Category colour | Per warning: swatch/hex colour used for both the outline and the icon; stolen defaults to `#B58A43`, contraband to `#BA70A9`. |
+| Warning color | Category colour | Per warning: swatch/hex colour used for both the outline and the icon; stolen defaults to `#D6B83F`, contraband to `#C94C4C`. |
 | Warning icon | On | Per warning: enable or disable its top-right icon; the container row grays out when off. |
 | Customer outline | On | Enables the customer-want entry in the single outline-priority list. |
 | Hide other outlines while serving | On | While the store is open and a customer is present, hide warning outlines and storage-tab borders. Customer/search outlines and warning icons stay visible. |
-| Customer color | `#62A85B` | Colour of the customer-want outline. |
-| Wanted + stolen color | `#B58A43` | Colour when the wanted item is also stolen. |
-| Wanted + contraband color | `#BA70A9` | Colour when the wanted item is also contraband. |
+| Customer color | `#55A65A` | Colour of the customer-want outline. |
+| Wanted + stolen color | `#D6B83F` | Colour when the wanted item is also stolen; defaults to the stolen warning colour. |
+| Wanted + contraband color | `#C94C4C` | Colour when the wanted item is also contraband; defaults to the contraband warning colour. |
 | Customer width | 1 px | Width from 1 to 3 px; also used by the stolen/contraband variants. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
@@ -152,7 +152,7 @@ Each color setting is a single compact dark-tinted button whose hex text and two
 
 An item can carry more than one icon. Up to two icons share a top-right row; three or four use a compact two-by-two cluster. Each icon is a 24 px PNG embedded in the DLL, with a fixed black outline and transparent holes. At runtime only the accent pixels are tinted with that category's configured outline colour. Icons are inset from the item edge so the warning outline and icon do not share the same space, and there is no filled backing circle. The power icon's hollow battery interior is filled so an outline can never show through it; other outlines are cut around each icon with a 1 px gap.
 
-Each item gets exactly **one outline**. The unified priority list defaults to **Search, Customer want, contraband, stolen, no-power, broken**; drag the rows to change the winner. Search and Customer want are the first two defaults, followed by the warning categories in their previous order. Switching storage tabs refreshes all outlines and icons immediately, so nothing remains on the previous tab. The outline style is selected near the top of settings: grid-based follows occupied cells, while contour-based follows sprite alpha. The four warning styles can still be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, icon on/off, and container visibility. Outline-width sliders snap to 1-3 px and show the current value as `1 px`, `2 px`, or `3 px`. New outline/icon defaults are contraband `#BA70A9`, stolen `#B58A43`, broken `#C5AD48`, no-energy `#5289C7`, wanted `#62A85B`, wanted+stolen `#B58A43`, and wanted+contraband `#BA70A9`. Outlines default to `1 px`.
+Each item gets exactly **one outline**. The unified priority list defaults to **Search, Customer want, contraband, stolen, no-power, broken**; drag the rows to change the winner. Search and Customer want are the first two defaults, followed by the warning categories in their previous order. Switching storage tabs refreshes all outlines and icons immediately, so nothing remains on the previous tab. The outline style is selected near the top of settings: grid-based follows occupied cells, while contour-based follows sprite alpha. The four warning styles can still be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, icon on/off, and container visibility. Outline-width sliders snap to 1-3 px and show the current value as `1 px`, `2 px`, or `3 px`. New outline/icon defaults are contraband `#C94C4C`, stolen `#D6B83F`, broken `#D98236`, no-energy `#5289C7`, wanted `#55A65A`, wanted+stolen `#D6B83F`, and wanted+contraband `#C94C4C`. Outlines default to `1 px`.
 
 Stolen and contraband **items** stay marked even when concealed. Their **containers** follow the game's security-search reachability: a container that is hidden, locked, a smuggler bay / secret stash, or still inside the closed wallpaper hole is not outlined. Pulling the poster open makes that container searchable again.
 
