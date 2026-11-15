@@ -5,19 +5,27 @@ using UnityEngine.UI;
 namespace Outliner;
 
 /// <summary>
-/// Rectangular search highlight. Unlike warning outlines, this is deliberately
-/// always a plain rectangle around the item's grid footprint, including items
-/// with irregular sprite silhouettes.
+/// Rounded search highlight. It is deliberately a little smaller than the
+/// item's grid footprint so it hugs the item instead of drawing a full slot
+/// rectangle.
 /// </summary>
 internal sealed class SearchFrame
 {
-    private float gap = -1f;
+    internal const float DefaultGap = -2f;
+    private const int CornerRadius = 4;
+    private const int SpriteSize = 32;
+
+    private static readonly Dictionary<int, Sprite> RoundedSprites =
+        new Dictionary<int, Sprite>();
+    private static readonly List<Texture2D> RoundedTextures = new List<Texture2D>();
+
+    private float gap = DefaultGap;
 
     private readonly TreeNodeRender background;
-    private readonly List<Image> edges = new List<Image>();
 
     private GameObject rootObject;
     private RectTransform rootRect;
+    private Image outlineImage;
     private Color color = Color.white;
     private int width = 1;
     private bool visible;
@@ -64,7 +72,7 @@ internal sealed class SearchFrame
 
     internal void SetGap(float value)
     {
-        value = Mathf.Clamp(value, -1f, 16f);
+        value = Mathf.Clamp(value, -3f, 16f);
         if (Mathf.Abs(gap - value) < 0.01f)
         {
             return;
@@ -103,45 +111,131 @@ internal sealed class SearchFrame
             Object.Destroy(rootObject);
             rootObject = null;
             rootRect = null;
-            edges.Clear();
+            outlineImage = null;
         }
+    }
+
+    internal static Sprite GetRoundedSprite(int thickness)
+    {
+        thickness = Mathf.Clamp(thickness, 1, 3);
+        if (RoundedSprites.TryGetValue(thickness, out Sprite cached) && cached != null)
+        {
+            return cached;
+        }
+
+        int border = CornerRadius + thickness;
+        Color32[] pixels = new Color32[SpriteSize * SpriteSize];
+        Color32 white = new Color32(255, 255, 255, 255);
+        float innerLeft = thickness;
+        float innerTop = thickness;
+        float innerRight = SpriteSize - thickness;
+        float innerBottom = SpriteSize - thickness;
+
+        for (int y = 0; y < SpriteSize; y++)
+        {
+            for (int x = 0; x < SpriteSize; x++)
+            {
+                float px = x + 0.5f;
+                float py = y + 0.5f;
+                bool insideOuter = InsideRoundedRect(
+                    px,
+                    py,
+                    0f,
+                    0f,
+                    SpriteSize,
+                    SpriteSize,
+                    CornerRadius);
+                if (!insideOuter)
+                {
+                    continue;
+                }
+
+                bool insideInner = InsideRoundedRect(
+                    px,
+                    py,
+                    innerLeft,
+                    innerTop,
+                    innerRight,
+                    innerBottom,
+                    Mathf.Max(1, CornerRadius - thickness));
+                if (!insideInner)
+                {
+                    pixels[(y * SpriteSize) + x] = white;
+                }
+            }
+        }
+
+        Texture2D texture = new Texture2D(SpriteSize, SpriteSize, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp,
+            name = "OutlinerSearchFrame"
+        };
+        texture.SetPixels32(pixels);
+        texture.Apply(false, false);
+        RoundedTextures.Add(texture);
+
+        Sprite sprite = Sprite.Create(
+            texture,
+            new Rect(0f, 0f, SpriteSize, SpriteSize),
+            new Vector2(0.5f, 0.5f),
+            100f,
+            0,
+            SpriteMeshType.FullRect,
+            new Vector4(border, border, border, border));
+        sprite.name = "OutlinerSearchFrameSprite";
+        RoundedSprites[thickness] = sprite;
+        return sprite;
+    }
+
+    internal static void ClearCache()
+    {
+        RoundedSprites.Clear();
+        for (int i = 0; i < RoundedTextures.Count; i++)
+        {
+            if (RoundedTextures[i] != null)
+            {
+                Object.Destroy(RoundedTextures[i]);
+            }
+        }
+
+        RoundedTextures.Clear();
+    }
+
+    private static bool InsideRoundedRect(
+        float x,
+        float y,
+        float left,
+        float bottom,
+        float right,
+        float top,
+        float radius)
+    {
+        if (x < left || x > right || y < bottom || y > top)
+        {
+            return false;
+        }
+
+        float nearestX = Mathf.Clamp(x, left + radius, right - radius);
+        float nearestY = Mathf.Clamp(y, bottom + radius, top - radius);
+        float dx = x - nearestX;
+        float dy = y - nearestY;
+        return (dx * dx) + (dy * dy) <= radius * radius;
     }
 
     private void CreateRoot()
     {
-        rootObject = new GameObject("OutlinerSearchFrame", typeof(RectTransform));
+        rootObject = new GameObject("OutlinerSearchFrame", typeof(RectTransform), typeof(Image));
         rootRect = rootObject.GetComponent<RectTransform>();
         rootRect.SetParent(background != null ? background.rectTransform.parent : null, false);
         rootRect.SetAsLastSibling();
 
-        AddEdge("Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f));
-        AddEdge("Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f));
-        AddEdge("Left", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f));
-        AddEdge("Right", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f));
+        outlineImage = rootObject.GetComponent<Image>();
+        outlineImage.raycastTarget = false;
+        outlineImage.type = Image.Type.Sliced;
+        outlineImage.preserveAspect = false;
+        outlineImage.color = color;
         rootObject.SetActive(false);
-    }
-
-    private void AddEdge(
-        string name,
-        Vector2 anchorMin,
-        Vector2 anchorMax,
-        Vector2 pivot)
-    {
-        GameObject edgeObject = new GameObject(name, typeof(RectTransform), typeof(Image));
-        RectTransform rect = edgeObject.GetComponent<RectTransform>();
-        rect.SetParent(rootRect, false);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
-        rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = Vector2.zero;
-
-        Image image = edgeObject.GetComponent<Image>();
-        image.raycastTarget = false;
-        image.type = Image.Type.Simple;
-        image.sprite = null;
-        image.color = color;
-        edges.Add(image);
     }
 
     private void CopyLayout()
@@ -184,24 +278,14 @@ internal sealed class SearchFrame
 
     private void Apply()
     {
-        for (int i = 0; i < edges.Count; i++)
+        if (outlineImage == null)
         {
-            Image edge = edges[i];
-            if (edge == null)
-            {
-                continue;
-            }
-
-            edge.color = color;
-            RectTransform rect = edge.rectTransform;
-            if (i <= 1)
-            {
-                rect.sizeDelta = new Vector2(0f, width);
-            }
-            else
-            {
-                rect.sizeDelta = new Vector2(width, 0f);
-            }
+            return;
         }
+
+        outlineImage.sprite = GetRoundedSprite(width);
+        outlineImage.color = color;
+        outlineImage.type = Image.Type.Sliced;
+        outlineImage.enabled = true;
     }
 }

@@ -329,7 +329,7 @@ internal static class WarningController
                 }
                 else
                 {
-                    HighlightController.SetSearchFrameGap(element, -1f);
+                    HighlightController.SetSearchFrameGap(element, SearchFrame.DefaultGap);
                 }
 
                 overlay.Dispose();

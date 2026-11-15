@@ -268,7 +268,7 @@ internal static class CustomUISectionResetPatch
             "reset_section_" + section);
         CustomUIElement buttonElement = builder.Last;
         buttonElement.SetFixedWidth(120f);
-        buttonElement.SetPreferredSize(120f, 30f);
+        buttonElement.SetPreferredSize(120f, 34f);
 
         if (buttonElement.text != null)
         {

@@ -18,7 +18,6 @@ internal static class ColorPickerUI
     internal const float FieldWidth = 168f;
     internal const float FieldHeight = 32f;
 
-    private static readonly Color DarkButton = new Color(0.055f, 0.06f, 0.08f, 0.98f);
     private static readonly List<ColorField> Fields = new List<ColorField>();
     private static ColorField activePopup;
 
@@ -28,7 +27,7 @@ internal static class ColorPickerUI
         private readonly CustomUIElement button;
         private readonly CustomUIElement popup;
         private readonly CustomUIElement input;
-        private readonly Image swatch;
+        private readonly Outline outline;
         private readonly Action<string> changed;
         private readonly RectTransform row;
 
@@ -39,7 +38,7 @@ internal static class ColorPickerUI
             CustomUIElement button,
             CustomUIElement popup,
             CustomUIElement input,
-            Image swatch,
+            Outline outline,
             RectTransform row,
             Action<string> changed)
         {
@@ -47,7 +46,7 @@ internal static class ColorPickerUI
             this.button = button;
             this.popup = popup;
             this.input = input;
-            this.swatch = swatch;
+            this.outline = outline;
             this.row = row;
             this.changed = changed;
         }
@@ -136,22 +135,18 @@ internal static class ColorPickerUI
 
         private void UpdateDisplay(string hex, Color color, bool updateInput)
         {
-            if (button != null)
+            if (button != null && button.text != null)
             {
-                button.SetImageColor(DarkButton);
-                if (button.text != null)
-                {
-                    button.text.text = hex;
-                    button.text.color = Color.white;
-                    button.text.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
-                    button.text.margin = new Vector4(40f, 0f, 8f, 0f);
-                    button.text.raycastTarget = false;
-                }
+                button.text.text = hex;
+                button.text.color = color;
+                button.text.alignment = TMPro.TextAlignmentOptions.Center;
+                button.text.margin = new Vector4(4f, 0f, 4f, 0f);
+                button.text.raycastTarget = false;
             }
 
-            if (swatch != null)
+            if (outline != null)
             {
-                swatch.color = color;
+                outline.effectColor = color;
             }
 
             if (updateInput && input != null)
@@ -295,38 +290,32 @@ internal static class ColorPickerUI
         CustomUIElement button = builder.Last;
         button.SetFixedWidth(FieldWidth);
         button.SetPreferredSize(FieldWidth, FieldHeight);
-        button.SetImageColor(DarkButton);
         if (button.button != null)
         {
             button.button.transition = Selectable.Transition.None;
         }
 
-        Image fieldSwatch = null;
+        Outline fieldOutline = null;
         if (button.root != null)
         {
-            GameObject swatchObject = new GameObject(
-                "OutlinerColorSwatch",
-                typeof(RectTransform),
-                typeof(Image));
-            RectTransform swatchRect = swatchObject.GetComponent<RectTransform>();
-            swatchRect.SetParent(button.root.transform, false);
-            swatchRect.anchorMin = new Vector2(0f, 0.5f);
-            swatchRect.anchorMax = new Vector2(0f, 0.5f);
-            swatchRect.pivot = new Vector2(0f, 0.5f);
-            swatchRect.anchoredPosition = new Vector2(8f, 0f);
-            swatchRect.sizeDelta = new Vector2(24f, 24f);
+            fieldOutline = button.root.GetComponent<Outline>();
+            if (fieldOutline == null)
+            {
+                fieldOutline = button.root.AddComponent<Outline>();
+            }
 
-            fieldSwatch = swatchObject.GetComponent<Image>();
-            fieldSwatch.color = currentColor;
-            fieldSwatch.raycastTarget = false;
+            fieldOutline.effectColor = currentColor;
+            fieldOutline.effectDistance = new Vector2(1f, -1f);
+            fieldOutline.useGraphicAlpha = true;
+            fieldOutline.enabled = true;
         }
 
         if (button.text != null)
         {
-            button.text.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
-            button.text.margin = new Vector4(40f, 0f, 8f, 0f);
+            button.text.alignment = TMPro.TextAlignmentOptions.Center;
+            button.text.margin = new Vector4(4f, 0f, 4f, 0f);
             button.text.fontSize = 17f;
-            button.text.color = Color.white;
+            button.text.color = currentColor;
             button.text.enableWordWrapping = false;
             button.text.raycastTarget = false;
         }
@@ -389,7 +378,7 @@ internal static class ColorPickerUI
         builder.End();
         popup.SetVisible(false);
 
-        field = new ColorField(entry, button, popup, input, fieldSwatch, row, changed);
+        field = new ColorField(entry, button, popup, input, fieldOutline, row, changed);
         Fields.Add(field);
         if (input.input != null)
         {
@@ -411,8 +400,8 @@ internal static class ColorPickerUI
 
         if (element.input != null && element.input.textComponent != null)
         {
-            // Keep the hex text readable even when the selected color itself is
-            // dark; the swatch and input border carry the color instead.
+            // Keep the manual hex field readable; the input border still
+            // carries the chosen color.
             element.input.textComponent.color = new Color(0.92f, 0.94f, 0.98f, 1f);
         }
 

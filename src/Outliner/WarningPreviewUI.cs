@@ -59,7 +59,7 @@ internal static class WarningPreviewUI
         internal RectTransform Root;
         internal Image Base;
         internal RectTransform Frame;
-        internal readonly Image[] Edges = new Image[4];
+        internal Image FrameImage;
         internal Vector2 ItemSize;
         internal Sprite ItemSprite;
         internal float TokenWidth;
@@ -209,7 +209,10 @@ internal static class WarningPreviewUI
         preview.Base.sprite = choice.Sprite;
         preview.Base.preserveAspect = false;
 
-        GameObject frameObject = new GameObject("Frame", typeof(RectTransform));
+        GameObject frameObject = new GameObject(
+            "Frame",
+            typeof(RectTransform),
+            typeof(Image));
         preview.Frame = frameObject.GetComponent<RectTransform>();
         preview.Frame.SetParent(rootRect, false);
         preview.Frame.anchorMin = new Vector2(0.5f, 0.5f);
@@ -217,10 +220,11 @@ internal static class WarningPreviewUI
         preview.Frame.pivot = new Vector2(0.5f, 0.5f);
         preview.Frame.anchoredPosition = Vector2.zero;
         preview.Frame.sizeDelta = Vector2.zero;
-        preview.Edges[0] = CreateEdge("Top", preview.Frame, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f));
-        preview.Edges[1] = CreateEdge("Bottom", preview.Frame, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f));
-        preview.Edges[2] = CreateEdge("Left", preview.Frame, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f));
-        preview.Edges[3] = CreateEdge("Right", preview.Frame, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f));
+        preview.FrameImage = frameObject.GetComponent<Image>();
+        preview.FrameImage.type = Image.Type.Sliced;
+        preview.FrameImage.preserveAspect = false;
+        preview.FrameImage.raycastTarget = false;
+        preview.FrameImage.enabled = true;
 
         highlightPreview = preview;
         RefreshHighlight();
@@ -375,24 +379,17 @@ internal static class WarningPreviewUI
 
         float scale = PreviewUI.ItemScaleFor(preview.ItemSize);
         Vector2 baseSize = preview.ItemSize * scale;
-        float gap = -1f * scale;
-        float thickness = Mathf.Clamp(ModSettings.BorderWidth, 1f, 3f) * scale;
+        float gap = SearchFrame.DefaultGap * scale;
         preview.Base.rectTransform.sizeDelta = baseSize;
         preview.Base.rectTransform.anchoredPosition = Vector2.zero;
         preview.Frame.sizeDelta = baseSize + new Vector2(gap * 2f, gap * 2f);
-        for (int i = 0; i < preview.Edges.Length; i++)
+        if (preview.FrameImage != null)
         {
-            Image edge = preview.Edges[i];
-            if (edge == null)
-            {
-                continue;
-            }
-
-            edge.enabled = true;
-            edge.color = ModSettings.BorderColor;
-            edge.rectTransform.sizeDelta = i <= 1
-                ? new Vector2(0f, thickness)
-                : new Vector2(thickness, 0f);
+            int width = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3);
+            preview.FrameImage.sprite = SearchFrame.GetRoundedSprite(width);
+            preview.FrameImage.color = ModSettings.BorderColor;
+            preview.FrameImage.type = Image.Type.Sliced;
+            preview.FrameImage.enabled = true;
         }
     }
 
@@ -470,23 +467,6 @@ internal static class WarningPreviewUI
         image.type = Image.Type.Simple;
         image.color = color;
         image.raycastTarget = false;
-        return image;
-    }
-
-    private static Image CreateEdge(
-        string name,
-        RectTransform parent,
-        Vector2 anchorMin,
-        Vector2 anchorMax,
-        Vector2 pivot)
-    {
-        Image image = CreateImage(name, parent, Color.white);
-        RectTransform rect = image.rectTransform;
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
-        rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = Vector2.zero;
         return image;
     }
 

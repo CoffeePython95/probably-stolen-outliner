@@ -133,7 +133,7 @@ internal static class CustomerOutlineController
         {
             if (element != null && !Wanted.Contains(element))
             {
-                HighlightController.SetSearchFrameGap(element, -1f);
+                HighlightController.SetSearchFrameGap(element, SearchFrame.DefaultGap);
             }
         }
 
@@ -247,7 +247,7 @@ internal static class CustomerOutlineController
         {
             if (element != null)
             {
-                HighlightController.SetSearchFrameGap(element, -1f);
+                HighlightController.SetSearchFrameGap(element, SearchFrame.DefaultGap);
             }
         }
 

@@ -81,7 +81,7 @@ internal sealed class WarningOverlay
             // now-hidden warning ring.
             if (searchMatched)
             {
-                HighlightController.SetSearchFrameGap(element, -1f);
+                HighlightController.SetSearchFrameGap(element, SearchFrame.DefaultGap);
             }
 
             HighlightController.BringMatchedFrameToFront(element);
@@ -102,7 +102,7 @@ internal sealed class WarningOverlay
                 int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3);
                 HighlightController.SetSearchFrameGap(
                     element,
-                    customerWidth > 0 ? customerWidth + searchWidth + 2f : -1f);
+                    customerWidth > 0 ? customerWidth + searchWidth + 2f : SearchFrame.DefaultGap);
             }
         }
         else
