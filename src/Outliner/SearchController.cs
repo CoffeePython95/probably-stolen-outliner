@@ -116,6 +116,34 @@ internal static class SearchController
         WarningController.Clear();
     }
 
+    internal static void OnStorageTabChanged()
+    {
+        if (!enabled)
+        {
+            return;
+        }
+
+        // Tab pages are toggled active/inactive without moving every item.
+        // Refresh immediately so old-tab rings disappear and new-tab rings
+        // appear in the same frame as the tab click.
+        WarningController.ForceRefresh();
+        if (!open)
+        {
+            return;
+        }
+
+        try
+        {
+            dirty = false;
+            nextRefresh = Time.unscaledTime + 0.2f;
+            HighlightController.Refresh(query);
+        }
+        catch (Exception ex)
+        {
+            ModEntry.Error(ex, "Could not refresh outlines after a tab change");
+        }
+    }
+
     private static void HandleHotkey(EmporiumEntry entry)
     {
         if (open && Input.GetKeyDown(KeyCode.Escape))

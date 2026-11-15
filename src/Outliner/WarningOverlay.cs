@@ -269,13 +269,14 @@ internal sealed class WarningOverlay
         int columns = count <= 2 ? count : 2;
         int rows = Mathf.CeilToInt(count / (float)columns);
         float gap = count == 1 ? 0f : 1f;
-        float sizeByWidth = (width - 2f - ((columns - 1) * gap)) / columns;
-        float sizeByHeight = (height - 2f - ((rows - 1) * gap)) / rows;
-        float badgeSize = Mathf.Clamp(Mathf.Min(sizeByWidth, sizeByHeight), 10f, 20f);
+        float padding = count == 1 ? 3f : 1.5f;
+        float sizeByWidth = (width - (padding * 2f) - ((columns - 1) * gap)) / columns;
+        float sizeByHeight = (height - (padding * 2f) - ((rows - 1) * gap)) / rows;
+        float badgeSize = Mathf.Clamp(Mathf.Min(sizeByWidth, sizeByHeight), 10f, 22f);
         float totalWidth = (columns * badgeSize) + ((columns - 1) * gap);
         float totalHeight = (rows * badgeSize) + ((rows - 1) * gap);
-        float right = maxX - 1f;
-        float top = maxY - 1f;
+        float right = maxX - padding;
+        float top = maxY - padding;
         float left = right - totalWidth;
 
         for (int i = 0; i < count && i < badges.Count; i++)

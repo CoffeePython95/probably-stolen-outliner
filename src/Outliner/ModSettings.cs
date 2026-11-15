@@ -126,7 +126,7 @@ internal static class ModSettings
                 "#F03E3E"),
             new WarningConfig(
                 WarningKind.Broken,
-                "Warnings: Broken",
+                "Warnings: Broken / empty",
                 "warning_broken",
                 "#FF7A45")
         };

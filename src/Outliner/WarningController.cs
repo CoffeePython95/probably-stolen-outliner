@@ -21,6 +21,7 @@ internal static class WarningController
     private static readonly HashSet<GameItem> Underpowered = new HashSet<GameItem>();
     private static float nextRefresh;
     private static bool failureLogged;
+    private static int lastUnderpoweredCount = -1;
 
     internal static void Enable()
     {
@@ -46,6 +47,17 @@ internal static class WarningController
             return;
         }
 
+        Refresh();
+    }
+
+    internal static void ForceRefresh()
+    {
+        if (!ModEntry.Enabled)
+        {
+            return;
+        }
+
+        nextRefresh = Time.unscaledTime + 0.35f;
         Refresh();
     }
 
@@ -151,6 +163,7 @@ internal static class WarningController
         Overlays.Clear();
         Stale.Clear();
         Underpowered.Clear();
+        lastUnderpoweredCount = -1;
     }
 
     internal static void BringBadgesToFront()
@@ -295,7 +308,7 @@ internal static class WarningController
                     }
                 }
 
-                if (IsBroken(item))
+                if (IsBroken(item) || IsEmptyPackage(item))
                 {
                     own |= WarningKind.Broken;
                 }
@@ -413,6 +426,36 @@ internal static class WarningController
             }
 
             return item.GetTagReadonly("DURABILITY_TAG").GetInt() <= 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool IsEmptyPackage(GameItem item)
+    {
+        if (item == null || item.contentWindow == null)
+        {
+            return false;
+        }
+
+        // Small item packages: tablet bottles, seed packets, test-strip vials,
+        // beer cases and similar PRE_CONTAINER / STORABLE_PACKAGE containers.
+        if (!item.IsTag("PRE_CONTAINER_TAG") && !item.IsTag("STORABLE_PACKAGE_TAG"))
+        {
+            return false;
+        }
+
+        if (item.IsTag("BACKPACK_TAG") || item.IsTag("SYSTEM_TAG"))
+        {
+            return false;
+        }
+
+        try
+        {
+            List<GameItem> contents = GraphUtils.FindAllChildrenType<GameItem>(item.contentWindow);
+            return contents.Count == 0;
         }
         catch
         {
@@ -620,6 +663,12 @@ internal static class WarningController
             {
                 Underpowered.Add(machine);
             }
+        }
+
+        if (Underpowered.Count != lastUnderpoweredCount)
+        {
+            lastUnderpoweredCount = Underpowered.Count;
+            ModEntry.Log?.Log("Energy warnings: " + lastUnderpoweredCount + " machine(s).");
         }
     }
 

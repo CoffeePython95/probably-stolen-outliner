@@ -68,6 +68,22 @@ internal static class MachineryTabsRefreshPatch
     }
 }
 
+[HarmonyPatch(typeof(MachineryTabs), "Select", new Type[] { typeof(int), typeof(bool) })]
+internal static class MachineryTabsSelectPatch
+{
+    [HarmonyPostfix]
+    internal static void Postfix(bool notify)
+    {
+        // TabHighlighter re-selects the current tab with notify:false to
+        // refresh its native appearance. Only user tab changes should force a
+        // full outline refresh, otherwise Refresh/Select can recurse.
+        if (notify)
+        {
+            SearchController.OnStorageTabChanged();
+        }
+    }
+}
+
 [HarmonyPatch(typeof(ItemMouseDragHandler), "OnEventPress")]
 internal static class ItemMouseDragPressPatch
 {

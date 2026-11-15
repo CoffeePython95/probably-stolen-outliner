@@ -15,9 +15,9 @@ internal enum WarningKind
 }
 
 /// <summary>
-/// Fixed warning symbols and colours. The glyphs are drawn procedurally into
-/// 32x32 point-filtered sprites so the badge stays crisp at the small sizes
-/// used in the inventory.
+/// Single-colour warning symbols. Each icon is a 32x32 point-filtered silhouette
+/// filled with the same colour as its outline, with a dark keyline around the
+/// outside so it remains readable over item art.
 /// </summary>
 internal static class WarningStyle
 {
@@ -39,7 +39,6 @@ internal static class WarningStyle
     private static readonly List<Texture2D> Textures = new List<Texture2D>();
 
     private static readonly Color32 Dark = new Color32(9, 12, 18, 255);
-    private static readonly Color32 White = new Color32(247, 249, 252, 255);
 
     internal static Color KindColor(WarningKind kind)
     {
@@ -69,7 +68,7 @@ internal static class WarningStyle
             case WarningKind.Contraband:
                 return "Contraband";
             case WarningKind.Broken:
-                return "Broken";
+                return "Broken / empty";
             default:
                 return "";
         }
@@ -114,22 +113,18 @@ internal static class WarningStyle
         return result;
     }
 
-    internal static Sprite Icon(WarningKind kind, Color ringColor)
+    internal static Sprite Icon(WarningKind kind, Color iconColor)
     {
-        Color32 ring = ringColor;
-        if (ring.a == 0)
-        {
-            ring.a = 255;
-        }
-
-        int key = (ring.r << 24) | (ring.g << 16) | (ring.b << 8) | ring.a;
+        Color32 color = iconColor;
+        color.a = 255;
+        int key = (color.r << 24) | (color.g << 16) | (color.b << 8) | color.a;
         if (Icons.TryGetValue(kind, out Dictionary<int, Sprite> byColor) &&
             byColor.TryGetValue(key, out Sprite cached) && cached != null)
         {
             return cached;
         }
 
-        Color32[] pixels = BuildPixels(kind, ring);
+        Color32[] pixels = BuildPixels(kind, color);
         Texture2D texture = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false)
         {
             name = "OutlinerWarningIcon",
@@ -160,152 +155,186 @@ internal static class WarningStyle
         return sprite;
     }
 
-    private static Color32[] BuildPixels(WarningKind kind, Color32 ring)
+    private static Color32[] BuildPixels(WarningKind kind, Color32 color)
     {
+        bool[] fill = new bool[IconSize * IconSize];
+        bool[] cut = new bool[IconSize * IconSize];
+
+        switch (kind)
+        {
+            case WarningKind.Power:
+                DrawPower(fill, cut);
+                break;
+            case WarningKind.Stolen:
+                DrawStolen(fill, cut);
+                break;
+            case WarningKind.Contraband:
+                DrawContraband(fill, cut);
+                break;
+            case WarningKind.Broken:
+                DrawBroken(fill, cut);
+                break;
+        }
+
         Color32[] pixels = new Color32[IconSize * IconSize];
+        for (int y = 0; y < IconSize; y++)
+        {
+            for (int x = 0; x < IconSize; x++)
+            {
+                int index = (y * IconSize) + x;
+                if (fill[index])
+                {
+                    pixels[((IconSize - 1 - y) * IconSize) + x] = color;
+                }
+                else if (HasFillNear(fill, x, y))
+                {
+                    pixels[((IconSize - 1 - y) * IconSize) + x] = Dark;
+                }
+            }
+        }
 
         for (int y = 0; y < IconSize; y++)
         {
             for (int x = 0; x < IconSize; x++)
             {
-                float dx = (x + 0.5f) - Center;
-                float dy = (y + 0.5f) - Center;
-                float distance = Mathf.Sqrt((dx * dx) + (dy * dy));
-                if (distance <= 15.45f)
+                if (cut[(y * IconSize) + x])
                 {
-                    pixels[(y * IconSize) + x] = distance >= 13.55f ? ring : Dark;
+                    pixels[((IconSize - 1 - y) * IconSize) + x] = Dark;
                 }
             }
-        }
-
-        switch (kind)
-        {
-            case WarningKind.Power:
-                DrawPower(pixels);
-                break;
-            case WarningKind.Stolen:
-                DrawStolen(pixels);
-                break;
-            case WarningKind.Contraband:
-                DrawContraband(pixels);
-                break;
-            case WarningKind.Broken:
-                DrawBroken(pixels);
-                break;
         }
 
         return pixels;
     }
 
-    private static void DrawPower(Color32[] pixels)
+    private static bool HasFillNear(bool[] fill, int x, int y)
     {
-        FillRect(pixels, 11, 9, 11, 19, White);
-        FillRect(pixels, 14, 5, 5, 6, White);
-        FillRect(pixels, 15, 13, 3, 11, Dark);
+        for (int dy = -2; dy <= 2; dy++)
+        {
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                if ((dx * dx) + (dy * dy) > 5)
+                {
+                    continue;
+                }
+
+                int nx = x + dx;
+                int ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= IconSize || ny >= IconSize)
+                {
+                    continue;
+                }
+
+                if (fill[(ny * IconSize) + nx])
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
-    private static void DrawStolen(Color32[] pixels)
+    private static void DrawPower(bool[] fill, bool[] cut)
     {
-        FillEllipse(pixels, 16f, 15f, 13f, 5f, White);
+        FillRect(fill, 10, 8, 13, 22);
+        FillRect(fill, 14, 3, 5, 6);
+        FillRect(cut, 14, 12, 5, 14);
+    }
+
+    private static void DrawStolen(bool[] fill, bool[] cut)
+    {
+        FillEllipse(fill, 16f, 15f, 14f, 6.2f);
         FillPolygon(
-            pixels,
+            fill,
             new[]
             {
-                new Vector2(3f, 15f),
-                new Vector2(8f, 19f),
+                new Vector2(2f, 15f),
+                new Vector2(8f, 20f),
                 new Vector2(16f, 16f),
-                new Vector2(24f, 19f),
-                new Vector2(29f, 15f),
+                new Vector2(24f, 20f),
+                new Vector2(30f, 15f),
                 new Vector2(27f, 12f),
                 new Vector2(20f, 14f),
                 new Vector2(16f, 12f),
                 new Vector2(12f, 14f),
                 new Vector2(5f, 12f)
-            },
-            White);
-        FillEllipse(pixels, 10f, 14.5f, 4f, 2.5f, Dark);
-        FillEllipse(pixels, 22f, 14.5f, 4f, 2.5f, Dark);
+            });
+        FillEllipse(cut, 10f, 15f, 4.6f, 3.1f);
+        FillEllipse(cut, 22f, 15f, 4.6f, 3.1f);
     }
 
-    private static void DrawContraband(Color32[] pixels)
+    private static void DrawContraband(bool[] fill, bool[] cut)
     {
         FillPolygon(
-            pixels,
+            fill,
             new[]
             {
-                new Vector2(16f, 3.5f),
-                new Vector2(27f, 7f),
-                new Vector2(25.5f, 20f),
-                new Vector2(16f, 29f),
-                new Vector2(6.5f, 20f),
-                new Vector2(5f, 7f)
-            },
-            White);
+                new Vector2(16f, 2f),
+                new Vector2(29f, 7f),
+                new Vector2(27f, 20f),
+                new Vector2(16f, 30f),
+                new Vector2(5f, 20f),
+                new Vector2(3f, 7f)
+            });
 
         Vector2[] star = new Vector2[10];
         for (int i = 0; i < 10; i++)
         {
-            float radius = (i & 1) == 0 ? 7f : 3.1f;
+            float radius = (i & 1) == 0 ? 7.5f : 3.3f;
             float angle = (-90f + (i * 36f)) * Mathf.Deg2Rad;
             star[i] = new Vector2(
                 16f + (radius * Mathf.Cos(angle)),
                 15.5f + (radius * Mathf.Sin(angle)));
         }
 
-        FillPolygon(pixels, star, Dark);
+        FillPolygon(cut, star);
     }
 
-    private static void DrawBroken(Color32[] pixels)
+    private static void DrawBroken(bool[] fill, bool[] cut)
     {
         for (int i = 0; i < 6; i++)
         {
             float angle = i * 60f;
             Vector2[] tooth =
             {
-                Rotate(new Vector2(-2f, -12f), angle),
-                Rotate(new Vector2(2f, -12f), angle),
-                Rotate(new Vector2(2f, -7f), angle),
-                Rotate(new Vector2(-2f, -7f), angle)
+                Rotate(new Vector2(-2.5f, -14f), angle),
+                Rotate(new Vector2(2.5f, -14f), angle),
+                Rotate(new Vector2(2.5f, -9f), angle),
+                Rotate(new Vector2(-2.5f, -9f), angle)
             };
 
             FillPolygon(
-                pixels,
+                fill,
                 new[]
                 {
                     tooth[0] + new Vector2(Center, Center),
                     tooth[1] + new Vector2(Center, Center),
                     tooth[2] + new Vector2(Center, Center),
                     tooth[3] + new Vector2(Center, Center)
-                },
-                White);
+                });
         }
 
-        FillEllipse(pixels, Center, Center, 9f, 9f, White);
-        FillEllipse(pixels, Center, Center, 3f, 3f, Dark);
-        DrawThickLine(pixels, 18f, 5f, 14f, 10f, 1.3f, Dark);
-        DrawThickLine(pixels, 14f, 10f, 18f, 15f, 1.3f, Dark);
-        DrawThickLine(pixels, 18f, 15f, 14f, 20f, 1.3f, Dark);
-        DrawThickLine(pixels, 14f, 20f, 17f, 27f, 1.3f, Dark);
+        FillEllipse(fill, Center, Center, 10.2f, 10.2f);
+        FillEllipse(cut, Center, Center, 3.5f, 3.5f);
+        DrawThickLine(cut, 18f, 4f, 14f, 10f, 1.5f);
+        DrawThickLine(cut, 14f, 10f, 18f, 16f, 1.5f);
+        DrawThickLine(cut, 18f, 16f, 14f, 22f, 1.5f);
+        DrawThickLine(cut, 14f, 22f, 17f, 28f, 1.5f);
     }
 
-    private static void FillRect(Color32[] pixels, int x, int y, int width, int height, Color32 color)
+    private static void FillRect(bool[] mask, int x, int y, int width, int height)
     {
         for (int yy = y; yy < y + height; yy++)
         {
             for (int xx = x; xx < x + width; xx++)
             {
-                SetPixel(pixels, xx, yy, color);
+                SetMask(mask, xx, yy);
             }
         }
     }
 
-    private static void FillEllipse(
-        Color32[] pixels,
-        float cx,
-        float cy,
-        float rx,
-        float ry,
-        Color32 color)
+    private static void FillEllipse(bool[] mask, float cx, float cy, float rx, float ry)
     {
         int minX = Mathf.FloorToInt(cx - rx);
         int maxX = Mathf.CeilToInt(cx + rx);
@@ -319,13 +348,13 @@ internal static class WarningStyle
                 float ny = (y + 0.5f - cy) / ry;
                 if ((nx * nx) + (ny * ny) <= 1f)
                 {
-                    SetPixel(pixels, x, y, color);
+                    SetMask(mask, x, y);
                 }
             }
         }
     }
 
-    private static void FillPolygon(Color32[] pixels, Vector2[] points, Color32 color)
+    private static void FillPolygon(bool[] mask, Vector2[] points)
     {
         if (points == null || points.Length < 3)
         {
@@ -368,20 +397,19 @@ internal static class WarningStyle
 
                 if (inside)
                 {
-                    SetPixel(pixels, x, y, color);
+                    SetMask(mask, x, y);
                 }
             }
         }
     }
 
     private static void DrawThickLine(
-        Color32[] pixels,
+        bool[] mask,
         float x0,
         float y0,
         float x1,
         float y1,
-        float radius,
-        Color32 color)
+        float radius)
     {
         float dx = x1 - x0;
         float dy = y1 - y0;
@@ -394,7 +422,7 @@ internal static class WarningStyle
         for (int i = 0; i <= steps; i++)
         {
             float t = i / (float)steps;
-            FillEllipse(pixels, x0 + (dx * t), y0 + (dy * t), radius, radius, color);
+            FillEllipse(mask, x0 + (dx * t), y0 + (dy * t), radius, radius);
         }
     }
 
@@ -406,21 +434,14 @@ internal static class WarningStyle
         return new Vector2((point.x * cos) - (point.y * sin), (point.x * sin) + (point.y * cos));
     }
 
-    private static void SetPixel(Color32[] pixels, int x, int y, Color32 color)
+    private static void SetMask(bool[] mask, int x, int y)
     {
         if (x < 0 || y < 0 || x >= IconSize || y >= IconSize)
         {
             return;
         }
 
-        float dx = (x + 0.5f) - Center;
-        float dy = (y + 0.5f) - Center;
-        if ((dx * dx) + (dy * dy) > 13.25f * 13.25f)
-        {
-            return;
-        }
-
-        pixels[((IconSize - 1 - y) * IconSize) + x] = color;
+        mask[(y * IconSize) + x] = true;
     }
 
     internal static void ClearCache()

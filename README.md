@@ -2,7 +2,7 @@
 
 Author: **PtrkPtrk**
 
-A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable solid outline around every match, every container that holds a match, and the storage tab containing it. It also flags machines with insufficient energy, exposed stolen or contraband items and their containers, and items with zero durability.
+A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable solid outline around every match, every container that holds a match, and the storage tab containing it. It also flags machines with insufficient energy, exposed stolen or contraband items and their containers, items with zero durability, and empty small item packages.
 
 The mod uses the game's built-in mod loader and UI. It does not need BepInEx, MelonLoader, or any injected DLL.
 
@@ -20,8 +20,9 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
   - **No energy** (amber empty-battery badge): a powered-on machine whose local cell or share of the power pool cannot cover its next work cycle. The warning also appears on every enclosing container.
   - **Stolen** (rose masked-thief badge): a stolen item with heat that security can currently find. The item and every enclosing container are outlined.
   - **Contraband** (red police-badge badge): contraband that security can currently find, again including every enclosing container.
-  - **Broken** (coral cracked-gear badge): an item whose real durability has reached zero.
-- **Search has visual priority**: search rings sit closest to the item art, warning rings nest outside them, and search rings are explicitly kept above warning rings. Warning badges remain visible in the item's top-right corner.\n- **Per-warning appearance controls**: each warning has its own colour, whole-number width, outline toggle, and icon toggle in the Mods settings.
+  - **Broken / empty** (coral cracked-gear icon): an item whose real durability has reached zero, or a small item package such as a tablet bottle, seed packet, test-strip vial or beer case that has no contents left.
+- **Search has visual priority**: search rings sit closest to the item art, warning rings nest outside them, and search rings are explicitly kept above warning rings. Warning icons stay in the item's top-right corner, inset from the outline.
+- **Per-warning appearance controls**: each warning has its own colour, whole-number width, outline toggle, and icon toggle in the Mods settings.
 - **Hidden items stay safe**: items inside secret stashes, inside the closed wallpaper hole, or behind a lock are not treated as exposed. The wallpaper-hole contents start warning only while the poster is pulled open, matching the game's security-search reachability.
 - **Interactive color swatches plus custom hex**: 16 actual presets. The hovered swatch grows most, nearby swatches grow less, and the selected swatch gets a contrasting outline; the custom hex field mirrors the chosen color.
 - **Configurable hotkey** with a safe default. Click the key button and press the key you want. The current search key is also shown in the game's load-time Keyboard Shortcuts overlay.
@@ -103,7 +104,7 @@ Do not place the ZIP itself inside `Mods`; extract it first.
 5. Press **Enter** again or `Escape` to close the search. The query is cleared on close.
 6. Clicking elsewhere does not close the box, so you can inspect or open a highlighted container while the search remains active.
 
-Warning badges and outlines are independent of the search box and remain visible during normal play. If an item is both a search match and a warning target, the search ring stays closest to the art and above the warning rings; the warning badge row stays in the top-right corner.
+Warning icons and outlines are independent of the search box and remain visible during normal play. If an item is both a search match and a warning target, the search ring stays closest to the art and above the warning rings; the warning badge row stays in the top-right corner.
 
 The search box is attached to the main inventory grid and defaults to the bottom-left of the grid. Click and drag its dark background to move it anywhere on the inventory. Its position is saved automatically in the mod config.
 
@@ -124,7 +125,7 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Outline width | 2 px | Whole-number width from 1 to 6. The value beside the slider shows the current width; the item preview below it updates with it. |
 | Warning outline | On | Per warning: enable or disable its outline ring. |
 | Warning width | 2 px | Per warning: whole-number outline width from 1 to 6. |
-| Warning color | Category colour | Per warning: hex colour for the outline and badge rim. |
+| Warning color | Category colour | Per warning: hex colour used for both the outline and the icon. |
 | Warning icon | On | Per warning: enable or disable its top-right badge. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
@@ -137,9 +138,9 @@ The color row is a row of actual square color swatches. Pointer proximity is sam
 | Amber empty battery | Machine cannot cover its next work cycle | The machine and all enclosing containers |
 | Rose masked thief | Stolen item with heat, currently exposed | The item and all enclosing containers |
 | Red police badge | Contraband, currently exposed | The item and all enclosing containers |
-| Coral cracked gear | Real durability is zero | The item itself |
+| Coral cracked gear | Real durability is zero, or a small item package is empty | The item itself |
 
-An item can carry more than one badge. Up to two badges share a top-right row; three or four use a compact two-by-two cluster. Each active warning can add its own nested outline ring and badge rim. Search rings are always placed inside the warning rings and brought to the top. The four warning styles can be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, and icon on/off. Width sliders snap to steps and show the current value as `1 px`, `2 px`, and so on.
+An item can carry more than one icon. Up to two icons share a top-right row; three or four use a compact two-by-two cluster. Each icon uses only its warning colour, with a dark keyline for readability, and is inset from the outline so the outline never covers it. Search rings are always placed inside the warning rings and brought to the top. Switching storage tabs refreshes all rings and icons immediately, so nothing remains on the previous tab. The four warning styles can be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, and icon on/off. Width sliders snap to steps and show the current value as `1 px`, `2 px`, and so on.
 
 "Exposed" follows the game's security search rules. Items are not flagged while they are hidden (`ITEM_HIDDEN_TAG`), inside a smuggler bay / secret stash, behind a lock, in a locked container, or in the wallpaper hole while the poster is closed. Pulling the poster open makes the hole contents searchable, so their warnings appear.
 
@@ -284,7 +285,7 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
   %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\Player.log
   ```
 
-  Look for `Outliner.dll`, `Harmony: 11 method(s) patched`, and `Outliner enabled`.
+  Look for `Outliner.dll`, `Harmony: 12 method(s) patched`, and `Outliner enabled`.
 
 ### The mod is listed but disabled or refuses to load
 
