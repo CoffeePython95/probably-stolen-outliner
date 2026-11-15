@@ -80,8 +80,9 @@ internal static class HighlightController
 
         if (!Frames.TryGetValue(element, out SearchFrame outline))
         {
-            // The item art is on background; middle is only the layout node.
-            outline = new SearchFrame(element.background);
+            // The outline follows the item's occupied grid cells, which are
+            // read from the element rather than the background sprite rect.
+            outline = new SearchFrame(element);
             Frames.Add(element, outline);
         }
 

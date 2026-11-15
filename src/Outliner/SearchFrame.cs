@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,9 +6,9 @@ using UnityEngine.UI;
 namespace Outliner;
 
 /// <summary>
-/// Rounded search highlight. It is deliberately a little smaller than the
-/// item's grid footprint so it hugs the item instead of drawing a full slot
-/// rectangle.
+/// Rounded search highlight. The outline follows the occupied cells of the
+/// item's grid shape, so L-shaped modules and weapons get an L-shaped outline
+/// instead of a rectangle around their bounding box.
 /// </summary>
 internal sealed class SearchFrame
 {
@@ -19,20 +20,23 @@ internal sealed class SearchFrame
         new Dictionary<int, Sprite>();
     private static readonly List<Texture2D> RoundedTextures = new List<Texture2D>();
 
-    private float gap = DefaultGap;
-
+    private readonly GameItemElement element;
     private readonly TreeNodeRender background;
+    private readonly List<Vector2> pathBuffer = new List<Vector2>();
+    private readonly List<Vector2> localBuffer = new List<Vector2>();
 
     private GameObject rootObject;
     private RectTransform rootRect;
-    private Image outlineImage;
+    private OutlinerShapeGraphic graphic;
     private Color color = Color.white;
     private int width = 1;
+    private float gap = DefaultGap;
     private bool visible;
 
-    internal SearchFrame(TreeNodeRender background)
+    internal SearchFrame(GameItemElement element)
     {
-        this.background = background;
+        this.element = element;
+        background = element != null ? element.background : null;
         CreateRoot();
         Hide();
     }
@@ -49,15 +53,19 @@ internal sealed class SearchFrame
 
     internal void Draw()
     {
-        if (background == null || background.image == null)
+        if (element == null || element.IsDestroyed() || element.middle == null ||
+            background == null || background.rectTransform == null)
         {
             return;
         }
 
         bool wasVisible = visible;
-        CopyLayout();
         Apply();
-        visible = true;
+        if (!visible)
+        {
+            return;
+        }
+
         if (rootObject != null)
         {
             rootObject.SetActive(true);
@@ -81,7 +89,6 @@ internal sealed class SearchFrame
         gap = value;
         if (visible)
         {
-            CopyLayout();
             Apply();
         }
     }
@@ -97,6 +104,11 @@ internal sealed class SearchFrame
     internal void Hide()
     {
         visible = false;
+        if (graphic != null)
+        {
+            graphic.enabled = false;
+        }
+
         if (rootObject != null)
         {
             rootObject.SetActive(false);
@@ -108,13 +120,17 @@ internal sealed class SearchFrame
         Hide();
         if (rootObject != null)
         {
-            Object.Destroy(rootObject);
+            UnityEngine.Object.Destroy(rootObject);
             rootObject = null;
             rootRect = null;
-            outlineImage = null;
+            graphic = null;
         }
     }
 
+    /// <summary>
+    /// Rounded rectangle sprite used only by the settings preview. The live
+    /// search outline is a shape-following mesh instead.
+    /// </summary>
     internal static Sprite GetRoundedSprite(int thickness)
     {
         thickness = Mathf.Clamp(thickness, 1, 3);
@@ -195,7 +211,7 @@ internal sealed class SearchFrame
         {
             if (RoundedTextures[i] != null)
             {
-                Object.Destroy(RoundedTextures[i]);
+                UnityEngine.Object.Destroy(RoundedTextures[i]);
             }
         }
 
@@ -225,67 +241,499 @@ internal sealed class SearchFrame
 
     private void CreateRoot()
     {
-        rootObject = new GameObject("OutlinerSearchFrame", typeof(RectTransform), typeof(Image));
+        rootObject = new GameObject(
+            "OutlinerSearchFrame",
+            typeof(RectTransform),
+            typeof(OutlinerShapeGraphic));
         rootRect = rootObject.GetComponent<RectTransform>();
         rootRect.SetParent(background != null ? background.rectTransform.parent : null, false);
         rootRect.SetAsLastSibling();
 
-        outlineImage = rootObject.GetComponent<Image>();
-        outlineImage.raycastTarget = false;
-        outlineImage.type = Image.Type.Sliced;
-        outlineImage.preserveAspect = false;
-        outlineImage.color = color;
+        graphic = rootObject.GetComponent<OutlinerShapeGraphic>();
+        graphic.raycastTarget = false;
+        graphic.enabled = false;
         rootObject.SetActive(false);
     }
 
-    private void CopyLayout()
+    private void Apply()
     {
-        RectTransform source = background.rectTransform;
-        Vector3 center = source.TransformPoint(source.rect.center);
-
-        PixelWindow window = background.FindParentWindow();
-        RectTransform target = window != null && window.handler != null
-            ? window.handler.rectTransform
-            : null;
-
-        if (target == null)
+        pathBuffer.Clear();
+        localBuffer.Clear();
+        if (graphic == null || !ConfigureTarget())
         {
-            target = source.parent as RectTransform;
+            Hide();
+            return;
         }
 
+        if (!BuildPath() || localBuffer.Count < 4)
+        {
+            Hide();
+            return;
+        }
+
+        graphic.SetOutline(localBuffer, width, color);
+        graphic.enabled = true;
+        visible = true;
+    }
+
+    private bool ConfigureTarget()
+    {
+        if (element == null || element.middle == null || background == null)
+        {
+            return false;
+        }
+
+        PixelWindow window = element.middle.FindParentWindow();
+        RectTransform target = window != null && window.handler != null
+            ? window.handler.rectTransform
+            : background.rectTransform.parent as RectTransform;
         if (target == null)
         {
-            return;
+            return false;
         }
 
         if (rootRect.parent != target)
         {
             rootRect.SetParent(target, false);
-            rootRect.SetAsLastSibling();
         }
 
+        rootRect.anchorMin = Vector2.zero;
+        rootRect.anchorMax = Vector2.one;
+        rootRect.offsetMin = Vector2.zero;
+        rootRect.offsetMax = Vector2.zero;
         rootRect.pivot = new Vector2(0.5f, 0.5f);
-        rootRect.position = center;
-        rootRect.rotation = source.rotation;
-        Vector3 sourceScale = source.lossyScale;
-        Vector3 targetScale = target.lossyScale;
-        rootRect.localScale = new Vector3(
-            targetScale.x != 0f ? sourceScale.x / targetScale.x : 1f,
-            targetScale.y != 0f ? sourceScale.y / targetScale.y : 1f,
-            targetScale.z != 0f ? sourceScale.z / targetScale.z : 1f);
-        rootRect.sizeDelta = source.rect.size + new Vector2(gap * 2f, gap * 2f);
+        rootRect.localRotation = Quaternion.identity;
+        rootRect.localScale = Vector3.one;
+        return true;
     }
 
-    private void Apply()
+    private bool BuildPath()
     {
-        if (outlineImage == null)
+        GridShape shape = element.modifiedShape;
+        TreeNodeRender middle = element.middle;
+        if (shape == null || middle == null || middle.rectTransform == null)
         {
+            return false;
+        }
+
+        int minX = shape.minX;
+        int minY = shape.minY;
+        int widthCells = shape.maxX - minX + 1;
+        int heightCells = shape.maxY - minY + 1;
+        if (widthCells <= 0 || heightCells <= 0 || widthCells > 64 || heightCells > 64)
+        {
+            return false;
+        }
+
+        bool[] solid = new bool[widthCells * heightCells];
+        int solidCount = 0;
+        for (int y = 0; y < heightCells; y++)
+        {
+            for (int x = 0; x < widthCells; x++)
+            {
+                if (shape.Get(minX + x, minY + y) != 0)
+                {
+                    solid[(y * widthCells) + x] = true;
+                    solidCount++;
+                }
+            }
+        }
+
+        if (solidCount == 0)
+        {
+            return false;
+        }
+
+        float cellSize = ResolveCellSize(shape, widthCells);
+        if (cellSize <= 0.1f)
+        {
+            return false;
+        }
+
+        List<List<Vector2Int>> loops = TraceLoops(solid, widthCells, heightCells);
+        if (loops.Count == 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < loops.Count; i++)
+        {
+            List<Vector2Int> loop = SimplifyLoop(loops[i]);
+            if (loop.Count >= 4)
+            {
+                AppendRoundedLoop(loop, cellSize, pathBuffer);
+            }
+        }
+
+        if (pathBuffer.Count < 4)
+        {
+            return false;
+        }
+
+        Rect middleRect = middle.rectTransform.rect;
+        for (int i = 0; i < pathBuffer.Count; i++)
+        {
+            Vector2 point = pathBuffer[i];
+            Vector3 middleLocal = new Vector3(
+                middleRect.xMin + point.x,
+                middleRect.yMax - point.y,
+                0f);
+            Vector3 world = middle.rectTransform.TransformPoint(middleLocal);
+            localBuffer.Add(rootRect.InverseTransformPoint(world));
+        }
+
+        return true;
+    }
+
+    private float ResolveCellSize(GridShape shape, int widthCells)
+    {
+        if (UISettings.current != null && UISettings.current.gridSize > 0)
+        {
+            return UISettings.current.gridSize;
+        }
+
+        if (background != null && background.rectTransform != null)
+        {
+            int sourceWidth = element.shape != null ? element.shape.width : widthCells;
+            if (sourceWidth > 0)
+            {
+                float size = background.rectTransform.rect.width / sourceWidth;
+                if (size > 0.1f)
+                {
+                    return size;
+                }
+            }
+        }
+
+        return 16f;
+    }
+
+    private static bool IsSolid(bool[] solid, int widthCells, int heightCells, int x, int y)
+    {
+        return x >= 0 && x < widthCells && y >= 0 && y < heightCells &&
+               solid[(y * widthCells) + x];
+    }
+
+    private static List<List<Vector2Int>> TraceLoops(
+        bool[] solid,
+        int widthCells,
+        int heightCells)
+    {
+        Dictionary<Vector2Int, List<Vector2Int>> outgoing =
+            new Dictionary<Vector2Int, List<Vector2Int>>();
+        HashSet<Edge> edges = new HashSet<Edge>();
+
+        for (int y = 0; y < heightCells; y++)
+        {
+            for (int x = 0; x < widthCells; x++)
+            {
+                if (!IsSolid(solid, widthCells, heightCells, x, y))
+                {
+                    continue;
+                }
+
+                if (!IsSolid(solid, widthCells, heightCells, x, y - 1))
+                {
+                    AddEdge(outgoing, edges, new Vector2Int(x, y), new Vector2Int(x + 1, y));
+                }
+
+                if (!IsSolid(solid, widthCells, heightCells, x + 1, y))
+                {
+                    AddEdge(
+                        outgoing,
+                        edges,
+                        new Vector2Int(x + 1, y),
+                        new Vector2Int(x + 1, y + 1));
+                }
+
+                if (!IsSolid(solid, widthCells, heightCells, x, y + 1))
+                {
+                    AddEdge(
+                        outgoing,
+                        edges,
+                        new Vector2Int(x + 1, y + 1),
+                        new Vector2Int(x, y + 1));
+                }
+
+                if (!IsSolid(solid, widthCells, heightCells, x - 1, y))
+                {
+                    AddEdge(
+                        outgoing,
+                        edges,
+                        new Vector2Int(x, y + 1),
+                        new Vector2Int(x, y));
+                }
+            }
+        }
+
+        HashSet<Edge> unused = new HashSet<Edge>(edges);
+        List<List<Vector2Int>> loops = new List<List<Vector2Int>>();
+        while (unused.Count > 0)
+        {
+            Edge first = default;
+            bool found = false;
+            foreach (Edge candidate in unused)
+            {
+                first = candidate;
+                found = true;
+                break;
+            }
+
+            if (!found)
+            {
+                break;
+            }
+
+            unused.Remove(first);
+            Vector2Int start = first.A;
+            Vector2Int current = first.B;
+            List<Vector2Int> loop = new List<Vector2Int>
+            {
+                start
+            };
+
+            if (current != start)
+            {
+                loop.Add(current);
+            }
+
+            int guard = 0;
+            while (current != start && guard++ < 10000)
+            {
+                if (!outgoing.TryGetValue(current, out List<Vector2Int> nextPoints))
+                {
+                    break;
+                }
+
+                bool picked = false;
+                for (int i = 0; i < nextPoints.Count; i++)
+                {
+                    Edge candidate = new Edge(current, nextPoints[i]);
+                    if (!unused.Contains(candidate))
+                    {
+                        continue;
+                    }
+
+                    unused.Remove(candidate);
+                    current = nextPoints[i];
+                    picked = true;
+                    break;
+                }
+
+                if (!picked)
+                {
+                    break;
+                }
+
+                if (current != start)
+                {
+                    loop.Add(current);
+                }
+            }
+
+            if (current == start && loop.Count >= 4)
+            {
+                loops.Add(loop);
+            }
+        }
+
+        return loops;
+    }
+
+    private static void AddEdge(
+        Dictionary<Vector2Int, List<Vector2Int>> outgoing,
+        HashSet<Edge> edges,
+        Vector2Int from,
+        Vector2Int to)
+    {
+        if (!outgoing.TryGetValue(from, out List<Vector2Int> list))
+        {
+            list = new List<Vector2Int>();
+            outgoing.Add(from, list);
+        }
+
+        list.Add(to);
+        edges.Add(new Edge(from, to));
+    }
+
+    private static List<Vector2Int> SimplifyLoop(List<Vector2Int> loop)
+    {
+        List<Vector2Int> result = new List<Vector2Int>();
+        int count = loop.Count;
+        for (int i = 0; i < count; i++)
+        {
+            Vector2Int previous = loop[(i + count - 1) % count];
+            Vector2Int current = loop[i];
+            Vector2Int next = loop[(i + 1) % count];
+            int ax = current.x - previous.x;
+            int ay = current.y - previous.y;
+            int bx = next.x - current.x;
+            int by = next.y - current.y;
+            bool straight = (ax * by) - (ay * bx) == 0 && (ax * bx) + (ay * by) > 0;
+            if (!straight)
+            {
+                result.Add(current);
+            }
+        }
+
+        return result;
+    }
+
+    private void AppendRoundedLoop(List<Vector2Int> loop, float cellSize, List<Vector2> output)
+    {
+        int count = loop.Count;
+        Vector2[] corners = new Vector2[count];
+        Vector2[] directionsIn = new Vector2[count];
+        Vector2[] directionsOut = new Vector2[count];
+        Vector2[] entries = new Vector2[count];
+        Vector2[] exits = new Vector2[count];
+        Vector2[] centers = new Vector2[count];
+        bool[] rounded = new bool[count];
+
+        float offset = gap - (width * 0.5f);
+        float radius = Mathf.Clamp(CornerRadius - (width * 0.5f), 1.5f, CornerRadius);
+
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 previous = ToPixels(loop[(i + count - 1) % count], cellSize);
+            Vector2 current = ToPixels(loop[i], cellSize);
+            Vector2 next = ToPixels(loop[(i + 1) % count], cellSize);
+
+            Vector2 directionIn = (current - previous).normalized;
+            Vector2 directionOut = (next - current).normalized;
+            directionsIn[i] = directionIn;
+            directionsOut[i] = directionOut;
+            corners[i] = current;
+
+            Vector2 inwardIn = new Vector2(-directionIn.y, directionIn.x);
+            Vector2 inwardOut = new Vector2(-directionOut.y, directionOut.x);
+            Vector2 lineIn = current - (inwardIn * offset);
+            Vector2 lineOut = current - (inwardOut * offset);
+            Vector2 intersection = LineIntersection(lineIn, directionIn, lineOut, directionOut);
+            float cross = (directionIn.x * directionOut.y) -
+                          (directionIn.y * directionOut.x);
+            bool convex = cross > 0.01f;
+            rounded[i] = convex;
+            entries[i] = convex ? intersection - (directionIn * radius) : intersection;
+            exits[i] = convex ? intersection + (directionOut * radius) : intersection;
+            centers[i] = convex
+                ? intersection + ((directionOut - directionIn) * radius)
+                : intersection;
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            AddPathPoint(output, exits[i]);
+            int next = (i + 1) % count;
+            AddPathPoint(output, entries[next]);
+            if (rounded[next])
+            {
+                AppendArc(
+                    output,
+                    entries[next],
+                    exits[next],
+                    centers[next],
+                    radius);
+            }
+        }
+
+        if (output.Count > 1)
+        {
+            Vector2 first = output[0];
+            Vector2 last = output[output.Count - 1];
+            if ((first - last).sqrMagnitude < 0.0001f)
+            {
+                output.RemoveAt(output.Count - 1);
+            }
+        }
+    }
+
+    private static Vector2 ToPixels(Vector2Int point, float cellSize)
+    {
+        return new Vector2(point.x, point.y) * cellSize;
+    }
+
+    private static Vector2 LineIntersection(
+        Vector2 pointA,
+        Vector2 directionA,
+        Vector2 pointB,
+        Vector2 directionB)
+    {
+        float denominator = (directionA.x * directionB.y) -
+                            (directionA.y * directionB.x);
+        if (Mathf.Abs(denominator) < 0.0001f)
+        {
+            return pointA;
+        }
+
+        float distance = (((pointB.x - pointA.x) * directionB.y) -
+                          ((pointB.y - pointA.y) * directionB.x)) / denominator;
+        return pointA + (directionA * distance);
+    }
+
+    private static void AppendArc(
+        List<Vector2> output,
+        Vector2 start,
+        Vector2 end,
+        Vector2 center,
+        float radius)
+    {
+        Vector2 fromCenter = start - center;
+        Vector2 toCenter = end - center;
+        if (fromCenter.sqrMagnitude < 0.0001f || toCenter.sqrMagnitude < 0.0001f)
+        {
+            AddPathPoint(output, end);
             return;
         }
 
-        outlineImage.sprite = GetRoundedSprite(width);
-        outlineImage.color = color;
-        outlineImage.type = Image.Type.Sliced;
-        outlineImage.enabled = true;
+        Vector2 u = fromCenter.normalized;
+        Vector2 v = toCenter.normalized;
+        const int Steps = 6;
+        for (int i = 1; i <= Steps; i++)
+        {
+            float angle = (Mathf.PI * 0.5f) * i / Steps;
+            Vector2 point = center +
+                            ((u * Mathf.Cos(angle)) + (v * Mathf.Sin(angle))) * radius;
+            AddPathPoint(output, point);
+        }
+    }
+
+    private static void AddPathPoint(List<Vector2> output, Vector2 point)
+    {
+        if (output.Count == 0 ||
+            (output[output.Count - 1] - point).sqrMagnitude > 0.0001f)
+        {
+            output.Add(point);
+        }
+    }
+
+    private readonly struct Edge : IEquatable<Edge>
+    {
+        internal readonly Vector2Int A;
+        internal readonly Vector2Int B;
+
+        internal Edge(Vector2Int a, Vector2Int b)
+        {
+            A = a;
+            B = b;
+        }
+
+        public bool Equals(Edge other)
+        {
+            return A.Equals(other.A) && B.Equals(other.B);
+        }
+
+        public override bool Equals(object obj)
+        {
+            return obj is Edge other && Equals(other);
+        }
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                return (A.GetHashCode() * 397) ^ B.GetHashCode();
+            }
+        }
     }
 }

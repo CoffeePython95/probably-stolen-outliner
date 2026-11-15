@@ -12,7 +12,7 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match gets a simple four-edge border; the currently open tab keeps its normal styling.
-- **Rounded search outline**: follows the occupied grid footprint, inset inside the cells with rounded corners instead of drawing a sharp slot rectangle. When a warning or customer ring is also present, the outline expands to become the outermost ring. It stays inside the item's window, above item art, below overlapping windows, and moves with the window.
+- **Rounded search outline**: follows the exact occupied grid cells, including L-shaped modules and irregular weapons, inset inside the cells with rounded corners instead of drawing a rectangle around the bounding box. When a warning or customer ring is also present, the outline expands to become the outermost ring. It stays inside the item's window, above item art, below overlapping windows, and moves with the window.
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
@@ -224,7 +224,8 @@ src\Outliner\
   SearchDragHandle.cs    search box dragging
   SearchMatcher.cs       word-prefix matcher and visible-tag extraction
   HighlightController.cs rounded search-outline lifecycle
-  SearchFrame.cs         rounded search outline, outermost when needed
+  SearchFrame.cs         grid-shape search outline, outermost when needed
+  ShapeOutlineGraphic.cs rounded outline mesh for irregular item shapes
   OutlineOrder.cs        stable draw order for touching/crossing contours
   SpriteOutline.cs       one priority warning silhouette outline
   WarningController.cs   power, stolen, contraband, durability, and empty-package detection
@@ -345,7 +346,7 @@ The mod's own settings labels are currently English-only; there is no separate m
 - References game assemblies at build time only. No game assemblies are redistributed.
 - Does not modify save data.
 - Settings are stored as ordinary mod config JSON.
-- Warning and customer silhouettes are generated from the sprite alpha at runtime, with a GPU readback fallback for non-readable textures. The search outline is a rounded rectangle that traces the occupied grid footprint. An earlier contour-based implementation was inspired by the workshop mod **CustomerHighlight**.
+- Warning and customer silhouettes are generated from the sprite alpha at runtime, with a GPU readback fallback for non-readable textures. The search outline is a rounded UI mesh generated from the occupied cells of the item's grid shape, so it follows L-shaped modules and irregular weapon silhouettes rather than their bounding rectangle. An earlier contour-based implementation was inspired by the workshop mod **CustomerHighlight**.
 
 ## Credits
 
