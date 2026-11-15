@@ -26,13 +26,133 @@ internal static class SettingsUI
                 BuildKey(builder, config, entry);
                 break;
             case "border_width":
-                BuildGeneric(builder, config, entry);
-                PreviewUI.SetWidth(entry.BoxedValue is float width ? width : 2f);
+                BuildPixelWidth(builder, entry, PreviewUI.SetWidth);
+                PreviewUI.SetWidth(ModSettings.BorderWidth);
                 PreviewUI.Build(builder);
+                break;
+            case "warning_power_color":
+            case "warning_stolen_color":
+            case "warning_contraband_color":
+            case "warning_broken_color":
+                BuildWarningColor(builder, entry);
+                break;
+            case "warning_power_width":
+            case "warning_stolen_width":
+            case "warning_contraband_width":
+            case "warning_broken_width":
+                BuildPixelWidth(builder, entry, null);
                 break;
             default:
                 BuildGeneric(builder, config, entry);
                 break;
+        }
+    }
+
+    private static void BuildPixelWidth(CustomUIBuilder b, ConfigEntry entry, Action<float> changed)
+    {
+        int value = Mathf.Clamp(
+            Mathf.RoundToInt(Convert.ToSingle(entry.BoxedValue, CultureInfo.InvariantCulture)),
+            1,
+            6);
+
+        b.BeginRow(4f, TextAnchor.MiddleLeft);
+        AddLabel(b, null, entry);
+        b.AddFlexibleSpace();
+        b.AddSlider(1f, 6f, value, null, wholeNumbers: true, entry.Key);
+        b.Last.SetFixedWidth(185f);
+        CustomUIElement slider = b.Last;
+
+        b.AddLabel(value.ToString(CultureInfo.InvariantCulture) + " px", "value_" + entry.Key);
+        CustomUIElement valueLabel = b.Last;
+        valueLabel.SetFixedWidth(48f);
+
+        AddResetButton(b, entry, delegate
+        {
+            ResetEntry(entry);
+            int fallback = Mathf.Clamp(
+                Mathf.RoundToInt(Convert.ToSingle(entry.BoxedValue, CultureInfo.InvariantCulture)),
+                1,
+                6);
+            slider.SetFloat(fallback);
+            valueLabel.SetText(fallback.ToString(CultureInfo.InvariantCulture) + " px");
+            changed?.Invoke(fallback);
+        });
+        b.End();
+
+        slider.OnSlider(delegate(float raw)
+        {
+            int px = Mathf.Clamp(Mathf.RoundToInt(raw), 1, 6);
+            valueLabel.SetText(px.ToString(CultureInfo.InvariantCulture) + " px");
+            changed?.Invoke(px);
+        });
+    }
+
+    private static void BuildWarningColor(CustomUIBuilder b, ConfigEntry entry)
+    {
+        if (!(entry is ConfigEntry<string> colorEntry))
+        {
+            return;
+        }
+
+        string currentHex = ColorPickerUI.NormalizeHex(colorEntry.Value);
+        Color currentColor = ModSettings.ParseColor(currentHex, Color.white);
+
+        b.BeginRow(4f, TextAnchor.MiddleLeft);
+        AddLabel(b, null, entry);
+        b.AddFlexibleSpace();
+        b.AddInput("", currentHex, null, entry.Key);
+        CustomUIElement input = b.Last;
+        input.SetFixedWidth(160f);
+        ColorPickerUI.StyleHexInput(input, currentColor);
+
+        b.AddImage((Sprite)null, 24f, 24f, "color_preview_" + entry.Key);
+        CustomUIElement preview = b.Last;
+        preview.SetFixedWidth(24f);
+        preview.SetPreferredSize(24f, 24f);
+        preview.SetImageColor(currentColor);
+        if (preview.image != null)
+        {
+            preview.image.type = Image.Type.Simple;
+            preview.image.raycastTarget = false;
+        }
+
+        AddResetButton(b, entry, delegate
+        {
+            ResetEntry(entry);
+            string resetHex = ColorPickerUI.NormalizeHex(colorEntry.Value);
+            Color resetColor = ModSettings.ParseColor(resetHex, Color.white);
+            input.SetString(resetHex);
+            ColorPickerUI.StyleHexInput(input, resetColor);
+            preview.SetImageColor(resetColor);
+        });
+        b.End();
+
+        if (input.input != null)
+        {
+            input.input.onValueChanged.AddListener(delegate(string raw)
+            {
+                if (!ModSettings.TryParseColor(raw, out Color color))
+                {
+                    return;
+                }
+
+                ColorPickerUI.StyleHexInput(input, color);
+                preview.SetImageColor(color);
+            });
+
+            input.input.onEndEdit.AddListener(delegate(string raw)
+            {
+                if (ModSettings.TryParseColor(raw, out _))
+                {
+                    return;
+                }
+
+                string fallback = ColorPickerUI.NormalizeHex(colorEntry.Value);
+                Color fallbackColor = ModSettings.ParseColor(fallback, Color.white);
+                input.SetString(fallback);
+                ColorPickerUI.StyleHexInput(input, fallbackColor);
+                preview.SetImageColor(fallbackColor);
+            });
         }
     }
 

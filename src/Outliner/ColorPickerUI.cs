@@ -237,7 +237,7 @@ internal static class ColorPickerUI
         }
     }
 
-    private static void StyleHexInput(CustomUIElement element, Color color)
+    internal static void StyleHexInput(CustomUIElement element, Color color)
     {
         if (element == null)
         {
@@ -280,7 +280,7 @@ internal static class ColorPickerUI
         return outline;
     }
 
-    private static string NormalizeHex(string raw)
+    internal static string NormalizeHex(string raw)
     {
         if (ModSettings.TryParseColor(raw, out Color color))
         {

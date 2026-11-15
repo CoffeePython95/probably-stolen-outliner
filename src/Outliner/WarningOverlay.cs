@@ -43,12 +43,11 @@ internal sealed class WarningOverlay
         bool searchMatched = HighlightController.IsMatched(element);
         int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 6);
         int gap = searchMatched ? searchWidth + 2 : 1;
-        const int warningWidth = 2;
 
         for (int i = 0; i < WarningStyle.DisplayOrder.Length; i++)
         {
             WarningKind kind = WarningStyle.DisplayOrder[i];
-            bool active = WarningStyle.Has(flags, kind);
+            bool active = WarningStyle.Has(flags, kind) && ModSettings.WarningOutlineEnabled(kind);
             if (!outlines.TryGetValue(kind, out SpriteOutline outline))
             {
                 if (!active)
@@ -66,8 +65,9 @@ internal sealed class WarningOverlay
                 continue;
             }
 
+            int warningWidth = ModSettings.WarningWidth(kind);
             outline.SetExtraGap(gap);
-            outline.SetStyle(WarningStyle.KindColor(kind), warningWidth);
+            outline.SetStyle(ModSettings.WarningColor(kind), warningWidth);
             outline.Draw();
             gap += warningWidth + 2;
         }
@@ -142,14 +142,14 @@ internal sealed class WarningOverlay
             badgeParent = parent;
         }
 
-        WarningKind[] kinds = WarningStyle.ToArray(flags);
-        if (kinds.Length == 0)
+        List<WarningKind> kinds = GetIconKinds(flags);
+        if (kinds.Count == 0)
         {
             HideBadges();
             return;
         }
 
-        while (badges.Count < kinds.Length)
+        while (badges.Count < kinds.Count)
         {
             badges.Add(CreateBadge(parent));
         }
@@ -162,17 +162,33 @@ internal sealed class WarningOverlay
                 continue;
             }
 
-            if (i >= kinds.Length)
+            if (i >= kinds.Count)
             {
                 badge.enabled = false;
                 continue;
             }
 
-            badge.sprite = WarningStyle.Icon(kinds[i]);
+            WarningKind kind = kinds[i];
+            badge.sprite = WarningStyle.Icon(kind, ModSettings.WarningColor(kind));
             badge.enabled = true;
         }
 
-        PlaceBadges(kinds.Length, window);
+        PlaceBadges(kinds.Count, window);
+    }
+
+    private static List<WarningKind> GetIconKinds(WarningKind flags)
+    {
+        List<WarningKind> kinds = new List<WarningKind>(4);
+        for (int i = 0; i < WarningStyle.DisplayOrder.Length; i++)
+        {
+            WarningKind kind = WarningStyle.DisplayOrder[i];
+            if (WarningStyle.Has(flags, kind) && ModSettings.WarningIconEnabled(kind))
+            {
+                kinds.Add(kind);
+            }
+        }
+
+        return kinds;
     }
 
     private Image CreateBadge(Transform parent)
@@ -252,14 +268,14 @@ internal sealed class WarningOverlay
 
         int columns = count <= 2 ? count : 2;
         int rows = Mathf.CeilToInt(count / (float)columns);
-        float gap = count <= 2 ? 2f : 1f;
-        float sizeByWidth = (width - 4f - ((columns - 1) * gap)) / columns;
-        float sizeByHeight = (height - 4f - ((rows - 1) * gap)) / rows;
-        float badgeSize = Mathf.Clamp(Mathf.Min(sizeByWidth, sizeByHeight), 8f, 18f);
+        float gap = count == 1 ? 0f : 1f;
+        float sizeByWidth = (width - 2f - ((columns - 1) * gap)) / columns;
+        float sizeByHeight = (height - 2f - ((rows - 1) * gap)) / rows;
+        float badgeSize = Mathf.Clamp(Mathf.Min(sizeByWidth, sizeByHeight), 10f, 20f);
         float totalWidth = (columns * badgeSize) + ((columns - 1) * gap);
         float totalHeight = (rows * badgeSize) + ((rows - 1) * gap);
-        float right = maxX - 2f;
-        float top = maxY - 2f;
+        float right = maxX - 1f;
+        float top = maxY - 1f;
         float left = right - totalWidth;
 
         for (int i = 0; i < count && i < badges.Count; i++)

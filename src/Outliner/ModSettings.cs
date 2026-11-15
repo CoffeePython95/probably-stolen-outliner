@@ -10,6 +10,27 @@ internal static class ModSettings
     private const string HighlightSection = "Highlights";
     private const string HotkeySection = "Hotkey";
 
+    private sealed class WarningConfig
+    {
+        internal readonly WarningKind Kind;
+        internal readonly string Section;
+        internal readonly string Prefix;
+        internal readonly string DefaultColor;
+
+        internal ConfigEntry<bool> Outline;
+        internal ConfigEntry<int> Width;
+        internal ConfigEntry<string> Color;
+        internal ConfigEntry<bool> Icon;
+
+        internal WarningConfig(WarningKind kind, string section, string prefix, string defaultColor)
+        {
+            Kind = kind;
+            Section = section;
+            Prefix = prefix;
+            DefaultColor = defaultColor;
+        }
+    }
+
     internal static readonly (string Name, string Hex)[] Palette =
     {
         ("White", "#FFFFFF"),
@@ -36,6 +57,7 @@ internal static class ModSettings
     private static ConfigEntry<int> panelY;
     private static ConfigEntry<int> panelWidth;
     private static ConfigEntry<string> hotkey;
+    private static WarningConfig[] warningConfigs;
 
     internal static void Initialize()
     {
@@ -81,9 +103,68 @@ internal static class ModSettings
             2f,
             HighlightSection,
             () => "Outline width",
-            0.5f,
+            1f,
             6f,
             () => "Changes how thick the outline is. The preview below updates with it.");
+
+        warningConfigs = new[]
+        {
+            new WarningConfig(
+                WarningKind.Power,
+                "Warnings: No energy",
+                "warning_power",
+                "#FF9E3D"),
+            new WarningConfig(
+                WarningKind.Stolen,
+                "Warnings: Stolen",
+                "warning_stolen",
+                "#FF4F9A"),
+            new WarningConfig(
+                WarningKind.Contraband,
+                "Warnings: Contraband",
+                "warning_contraband",
+                "#F03E3E"),
+            new WarningConfig(
+                WarningKind.Broken,
+                "Warnings: Broken",
+                "warning_broken",
+                "#FF7A45")
+        };
+
+        for (int i = 0; i < warningConfigs.Length; i++)
+        {
+            WarningConfig warning = warningConfigs[i];
+            warning.Outline = config.Define(
+                warning.Prefix + "_outline",
+                true,
+                warning.Section,
+                () => "Show outline",
+                () => "Draw the coloured outline ring for this warning.");
+
+            warning.Width = config.Define(
+                warning.Prefix + "_width",
+                2,
+                warning.Section,
+                () => "Outline width",
+                1,
+                6,
+                () => "Choose the outline thickness for this warning.");
+
+            warning.Color = config.Define(
+                warning.Prefix + "_color",
+                warning.DefaultColor,
+                warning.Section,
+                () => "Outline color",
+                null,
+                () => "Accepts #RRGGBB or #RRGGBBAA. This colour is used for the outline and the badge rim.");
+
+            warning.Icon = config.Define(
+                warning.Prefix + "_icon",
+                true,
+                warning.Section,
+                () => "Show icon",
+                () => "Show the warning badge in the item's top-right corner.");
+        }
 
         hotkey = config.Define(
             "toggle_key",
@@ -93,10 +174,13 @@ internal static class ModSettings
             null,
             () => "Click the key button, then press the key you want. Enter is not a native gameplay binding; the mod ignores it while a menu button or text field has focus.");
 
-        // Keep the outline compact and close to the item art.
-        if (borderWidth.Value == 3f)
+        // Older builds allowed fractional widths. The setting now snaps to
+        // whole numbers, so normalise any saved value once.
+        float width = borderWidth.Value;
+        float snapped = Mathf.Clamp(Mathf.Round(width), 1f, 6f);
+        if (Mathf.Abs(width - snapped) > 0.001f)
         {
-            borderWidth.Set(2f);
+            borderWidth.Set(snapped);
         }
     }
 
@@ -117,12 +201,70 @@ internal static class ModSettings
 
     internal static float BorderWidth
     {
-        get { return borderWidth != null ? borderWidth.Value : 2f; }
+        get
+        {
+            float value = borderWidth != null ? borderWidth.Value : 2f;
+            return Mathf.Clamp(Mathf.Round(value), 1f, 6f);
+        }
     }
 
     internal static Color BorderColor
     {
         get { return ParseColor(borderColor != null ? borderColor.Value : null, Color.white); }
+    }
+
+    internal static bool WarningOutlineEnabled(WarningKind kind)
+    {
+        WarningConfig warning = FindWarning(kind);
+        return warning == null || warning.Outline == null || warning.Outline.Value;
+    }
+
+    internal static bool WarningIconEnabled(WarningKind kind)
+    {
+        WarningConfig warning = FindWarning(kind);
+        return warning == null || warning.Icon == null || warning.Icon.Value;
+    }
+
+    internal static int WarningWidth(WarningKind kind)
+    {
+        WarningConfig warning = FindWarning(kind);
+        return warning != null && warning.Width != null
+            ? Mathf.Clamp(warning.Width.Value, 1, 6)
+            : 2;
+    }
+
+    internal static Color WarningColor(WarningKind kind)
+    {
+        WarningConfig warning = FindWarning(kind);
+        string raw = warning != null && warning.Color != null ? warning.Color.Value : null;
+        return ParseColor(raw, WarningStyle.KindColor(kind));
+    }
+
+    internal static string WarningColorHex(WarningKind kind)
+    {
+        WarningConfig warning = FindWarning(kind);
+        string raw = warning != null && warning.Color != null ? warning.Color.Value : null;
+        return TryParseColor(raw, out Color color)
+            ? "#" + ColorUtility.ToHtmlStringRGB(color)
+            : "#FFFFFF";
+    }
+
+    private static WarningConfig FindWarning(WarningKind kind)
+    {
+        if (warningConfigs == null)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < warningConfigs.Length; i++)
+        {
+            if (warningConfigs[i].Kind == kind)
+            {
+                return warningConfigs[i];
+            }
+        }
+
+        return null;
     }
 
     internal static void SetPanelPosition(Vector2 position)

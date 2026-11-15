@@ -17,11 +17,11 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
 - **Actionable warning badges and outlines**, always active while the store inventory is open:
-  - **No energy** (amber bolt badge): a powered-on machine whose local cell or share of the power pool cannot cover its next work cycle.
-  - **Stolen** (rose hand badge): a stolen item with heat that security can currently find. The item and every enclosing container are outlined.
-  - **Contraband** (red crate badge): contraband that security can currently find, again including every enclosing container.
-  - **Broken** (coral cracked-heart badge): an item whose real durability has reached zero.
-- **Search has visual priority**: search rings sit closest to the item art, warning rings nest outside them, and search rings are explicitly kept above warning rings. Warning badges remain visible in the item's top-right corner.
+  - **No energy** (amber empty-battery badge): a powered-on machine whose local cell or share of the power pool cannot cover its next work cycle. The warning also appears on every enclosing container.
+  - **Stolen** (rose masked-thief badge): a stolen item with heat that security can currently find. The item and every enclosing container are outlined.
+  - **Contraband** (red police-badge badge): contraband that security can currently find, again including every enclosing container.
+  - **Broken** (coral cracked-gear badge): an item whose real durability has reached zero.
+- **Search has visual priority**: search rings sit closest to the item art, warning rings nest outside them, and search rings are explicitly kept above warning rings. Warning badges remain visible in the item's top-right corner.\n- **Per-warning appearance controls**: each warning has its own colour, whole-number width, outline toggle, and icon toggle in the Mods settings.
 - **Hidden items stay safe**: items inside secret stashes, inside the closed wallpaper hole, or behind a lock are not treated as exposed. The wallpaper-hole contents start warning only while the poster is pulled open, matching the game's security-search reachability.
 - **Interactive color swatches plus custom hex**: 16 actual presets. The hovered swatch grows most, nearby swatches grow less, and the selected swatch gets a contrasting outline; the custom hex field mirrors the chosen color.
 - **Configurable hotkey** with a safe default. Click the key button and press the key you want. The current search key is also shown in the game's load-time Keyboard Shortcuts overlay.
@@ -63,7 +63,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.2.0.zip`.
+1. Download or build `Outliner-2.3.0.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -121,7 +121,11 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Search box width | 320 | Slider range; a game-styled preview appears below at 1.5x scale and updates while dragging. |
 | Color | White | Click an actual color swatch. The hovered swatch grows most, nearby swatches grow progressively less, and the selected swatch is outlined. |
 | Custom hex color | `#FFFFFF` | Selecting a swatch writes its hex here; typing a valid hex updates the field preview. |
-| Outline width | 2.0 | Width of the solid sprite outline. The item preview below it updates with the width. |
+| Outline width | 2 px | Whole-number width from 1 to 6. The value beside the slider shows the current width; the item preview below it updates with it. |
+| Warning outline | On | Per warning: enable or disable its outline ring. |
+| Warning width | 2 px | Per warning: whole-number outline width from 1 to 6. |
+| Warning color | Category colour | Per warning: hex colour for the outline and badge rim. |
+| Warning icon | On | Per warning: enable or disable its top-right badge. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
 The color row is a row of actual square color swatches. Pointer proximity is sampled continuously across the row, so moving between two colours does not flicker: the nearest swatch grows most, neighbours grow by decreasing amounts, and the row has a fixed height. Swatches stay bottom-aligned, expand only upward/sideways, keep a 1:1 ratio, and the selected colour has a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5x and rotated clockwise when it is taller than wide, with the generated outline composited in. The preview reserves the maximum outline space, so changing outline width does not move the controls below, and it draws from a wider pool of small items. Each individual setting has its own square cycling-arrow reset button.
@@ -130,12 +134,12 @@ The color row is a row of actual square color swatches. Pointer proximity is sam
 
 | Badge | Meaning | What is marked |
 | --- | --- | --- |
-| Amber bolt | Machine cannot cover its next work cycle | The machine itself |
-| Rose hand | Stolen item with heat, currently exposed | The item and all enclosing containers |
-| Red crate | Contraband, currently exposed | The item and all enclosing containers |
-| Coral cracked heart | Real durability is zero | The item itself |
+| Amber empty battery | Machine cannot cover its next work cycle | The machine and all enclosing containers |
+| Rose masked thief | Stolen item with heat, currently exposed | The item and all enclosing containers |
+| Red police badge | Contraband, currently exposed | The item and all enclosing containers |
+| Coral cracked gear | Real durability is zero | The item itself |
 
-An item can carry more than one badge. Up to two badges share a top-right row; three or four use a compact two-by-two cluster. Each active warning also adds its own nested outline ring, using the same hue as the badge. Search rings are always placed inside the warning rings and brought to the top.
+An item can carry more than one badge. Up to two badges share a top-right row; three or four use a compact two-by-two cluster. Each active warning can add its own nested outline ring and badge rim. Search rings are always placed inside the warning rings and brought to the top. The four warning styles can be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, and icon on/off. Width sliders snap to steps and show the current value as `1 px`, `2 px`, and so on.
 
 "Exposed" follows the game's security search rules. Items are not flagged while they are hidden (`ITEM_HIDDEN_TAG`), inside a smuggler bay / secret stash, behind a lock, in a locked container, or in the wallpaper hole while the poster is closed. Pulling the poster open makes the hole contents searchable, so their warnings appear.
 
@@ -180,7 +184,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.2.0.zip
+dist\Outliner-2.3.0.zip
 ```
 
 ### Build and install locally

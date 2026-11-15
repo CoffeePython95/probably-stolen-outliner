@@ -265,35 +265,40 @@ internal static class WarningController
         for (int i = 0; i < items.Count; i++)
         {
             GameItem item = items[i];
-            if (!SearchMatcher.IsAvailable(item))
+            bool available = SearchMatcher.IsAvailable(item);
+            bool power = Underpowered.Contains(item);
+            if (!available && !power)
             {
                 continue;
             }
 
             WarningKind own = WarningKind.None;
-            if (Underpowered.Contains(item))
+            if (power)
             {
                 own |= WarningKind.Power;
             }
 
-            bool stolen = IsStolenRisk(item);
-            bool contraband = IsContrabandRisk(item);
-            if ((stolen || contraband) && IsSecurityFindable(item))
+            if (available)
             {
-                if (stolen)
+                bool stolen = IsStolenRisk(item);
+                bool contraband = IsContrabandRisk(item);
+                if ((stolen || contraband) && IsSecurityFindable(item))
                 {
-                    own |= WarningKind.Stolen;
+                    if (stolen)
+                    {
+                        own |= WarningKind.Stolen;
+                    }
+
+                    if (contraband)
+                    {
+                        own |= WarningKind.Contraband;
+                    }
                 }
 
-                if (contraband)
+                if (IsBroken(item))
                 {
-                    own |= WarningKind.Contraband;
+                    own |= WarningKind.Broken;
                 }
-            }
-
-            if (IsBroken(item))
-            {
-                own |= WarningKind.Broken;
             }
 
             if (!WarningStyle.Any(own))
@@ -305,6 +310,11 @@ internal static class WarningController
             if (WarningStyle.Any(security))
             {
                 AddWithAncestors(item, security, flags);
+            }
+
+            if (WarningStyle.Has(own, WarningKind.Power))
+            {
+                AddWithAncestors(item, WarningKind.Power, flags);
             }
 
             AddFlag(flags, item, own);
@@ -498,44 +508,71 @@ internal static class WarningController
     }
 
     /// <summary>
-    /// Local battery machines are checked against their installed cell. Machines
-    /// without a local cell share the ship/station power pool, so the pool is
-    /// allocated in the same order the game uses for its power pass.
+    /// Scans the store's own item graph rather than the ship graph, so machines
+    /// inside the shop and inside shop containers are included. Machines with
+    /// a local cell are checked against that cell; machines without one share
+    /// the available power-source pool.
     /// </summary>
     private static void FindUnderpoweredMachines()
     {
         Underpowered.Clear();
-        List<GameItem> machines;
+        if (!PlayerStore.HasInstance)
+        {
+            return;
+        }
+
+        List<GameItem> items;
         try
         {
-            machines = MachineryHelper.GetAllPoweredOnMachinery(true);
+            items = PlayerStore.Instance.FindAllItem();
         }
         catch
         {
             return;
         }
 
-        int available = 0;
-        bool shipPowerKnown = false;
+        List<GameItem> machines = new List<GameItem>();
+        int furniturePower = 0;
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            GameItem item = items[i];
+            if (item == null)
+            {
+                continue;
+            }
+
+            if (item.IsTag("power_source_furniture"))
+            {
+                furniturePower += ReadFurniturePower(item);
+            }
+
+            if (!IsPoweredOnMachine(item))
+            {
+                continue;
+            }
+
+            int draw = GetInt(item, "machinery_drawn_power");
+            if (draw > 0)
+            {
+                machines.Add(item);
+            }
+        }
+
+        int available = furniturePower;
         try
         {
-            available = PowerHelper.CheckAvailablePower(true);
-            shipPowerKnown = true;
+            available = Mathf.Max(available, PowerHelper.CheckAvailablePower(true));
         }
         catch
         {
-            shipPowerKnown = false;
+            // The store graph may not expose a ship power source; the
+            // furniture scan above is still authoritative.
         }
 
         for (int i = 0; i < machines.Count; i++)
         {
             GameItem machine = machines[i];
-            if (machine == null || !SearchMatcher.IsAvailable(machine) ||
-                !machine.IsTag("machinery") || machine.IsTag("BROKEN_MACHINE_TAG"))
-            {
-                continue;
-            }
-
             int draw = GetInt(machine, "machinery_drawn_power");
             if (draw <= 0)
             {
@@ -564,6 +601,8 @@ internal static class WarningController
                     canPower = false;
                 }
 
+                // A machine with no installed cell or with a cell that cannot
+                // cover its next draw is visible as an energy warning.
                 if (!canPower)
                 {
                     Underpowered.Add(machine);
@@ -572,11 +611,7 @@ internal static class WarningController
                 continue;
             }
 
-            if (!shipPowerKnown)
-            {
-                continue;
-            }
-
+            // Machines without a local cell draw from the shared pool.
             if (draw <= available)
             {
                 available -= draw;
@@ -586,6 +621,60 @@ internal static class WarningController
                 Underpowered.Add(machine);
             }
         }
+    }
+
+    private static bool IsPoweredOnMachine(GameItem item)
+    {
+        if (item == null || item.unitCount <= 0 || item.isDebugMenu)
+        {
+            return false;
+        }
+
+        if (!item.IsTag("machinery") || item.IsTag("BROKEN_MACHINE_TAG"))
+        {
+            return false;
+        }
+
+        try
+        {
+            return item.GetTagReadonly("is_machinery_powered").GetBool();
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static int ReadFurniturePower(GameItem furniture)
+    {
+        int total = 0;
+        try
+        {
+            List<GameItem> children = GraphUtils.FindAllChildrenType<GameItem>(furniture);
+            for (int i = 0; i < children.Count; i++)
+            {
+                GameItem child = children[i];
+                if (child == null || !child.IsTag("power_source_item"))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    total += Mathf.Max(0, PowerHelper.GetAvailableEnergyFromItem(child, true));
+                }
+                catch
+                {
+                    // Keep any energy from other cells.
+                }
+            }
+        }
+        catch
+        {
+            return 0;
+        }
+
+        return total;
     }
 
     private static int GetInt(GameItem item, string tag)
