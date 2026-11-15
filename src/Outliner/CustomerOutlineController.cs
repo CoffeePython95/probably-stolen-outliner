@@ -71,7 +71,7 @@ internal static class CustomerOutlineController
                     wanted = false;
                 }
 
-                if (!wanted)
+                if (!wanted || IsBlockedMachineContent(item))
                 {
                     continue;
                 }
@@ -100,7 +100,8 @@ internal static class CustomerOutlineController
                         _ => true);
                     for (int p = 0; p < parents.Count; p++)
                     {
-                        if (parents[p] is GameItemElement parentElement)
+                        if (parents[p] is GameItemElement parentElement &&
+                            !IsMachineItem(parents[p]))
                         {
                             Mark(parentElement, variant);
                         }
@@ -303,6 +304,118 @@ internal static class CustomerOutlineController
         }
 
         Stale.Clear();
+    }
+
+    private static bool IsBlockedMachineContent(GameItem item)
+    {
+        GameInventory inventory = item != null ? item.parentInventory : null;
+        while (inventory != null)
+        {
+            GameItem parent = inventory.GetParentItem();
+            if (IsMachineItem(parent))
+            {
+                string role = FindMachinePanelRole(parent, inventory);
+                return role == null || IsBlockedMachineRole(role);
+            }
+
+            inventory = parent != null ? parent.parentInventory : null;
+        }
+
+        return false;
+    }
+
+    private static bool IsMachineItem(GameItem item)
+    {
+        if (item == null)
+        {
+            return false;
+        }
+
+        if (item.IsTag("machinery") ||
+            item.IsTag("manufacture") ||
+            item.IsTag("STANDARD_MACHINE_TAG"))
+        {
+            return true;
+        }
+
+        try
+        {
+            return item.contentWindow != null &&
+                   item.contentWindow.childElement is MachineryPanelRow;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static string FindMachinePanelRole(GameItem machine, GameInventory inventory)
+    {
+        try
+        {
+            if (machine == null || inventory == null ||
+                !(machine.contentWindow?.childElement is MachineryPanelRow row))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < row.Panels.Count; i++)
+            {
+                MachineryPanel panel = row.Panels[i];
+                List<GraphNodeStorage> storages = new List<GraphNodeStorage>();
+                panel.CollectStorage(storages);
+                for (int s = 0; s < storages.Count; s++)
+                {
+                    if (ReferenceEquals(storages[s], inventory))
+                    {
+                        return panel.role;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            return null;
+        }
+
+        return null;
+    }
+
+    private static bool IsBlockedMachineRole(string role)
+    {
+        if (string.IsNullOrEmpty(role))
+        {
+            return true;
+        }
+
+        switch (role.ToLowerInvariant())
+        {
+            case "power":
+            case "module":
+            case "input":
+            case "input_disk":
+            case "seed":
+            case "chip":
+            case "note":
+            case "batteries":
+            case "battery":
+            case "container":
+            case "water":
+            case "base_water":
+            case "hq_water":
+            case "pure_water":
+            case "distillate":
+            case "filters":
+            case "butcher":
+            case "core":
+            case "tank":
+            case "temp":
+            case "control":
+            case "settings":
+                return true;
+            default:
+                return false;
+        }
     }
 
     internal static void UpdateSearchFrames()
