@@ -296,12 +296,15 @@ internal static class ColorPickerUI
         }
 
         Outline fieldOutline = null;
-        if (button.root != null)
+        GameObject outlineTarget = button.image != null
+            ? button.image.gameObject
+            : button.root;
+        if (outlineTarget != null)
         {
-            fieldOutline = button.root.GetComponent<Outline>();
+            fieldOutline = outlineTarget.GetComponent<Outline>();
             if (fieldOutline == null)
             {
-                fieldOutline = button.root.AddComponent<Outline>();
+                fieldOutline = outlineTarget.AddComponent<Outline>();
             }
 
             fieldOutline.effectColor = currentColor;
