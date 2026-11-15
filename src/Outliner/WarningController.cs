@@ -169,23 +169,30 @@ internal static class WarningController
     /// </summary>
     internal static void SearchStateChanged()
     {
-        foreach (KeyValuePair<GameItemElement, WarningOverlay> pair in Overlays)
+        try
         {
-            GameItemElement element = pair.Key;
-            WarningOverlay overlay = pair.Value;
-            if (element == null || overlay == null || !CanShow(element))
+            foreach (KeyValuePair<GameItemElement, WarningOverlay> pair in Overlays)
             {
-                continue;
+                GameItemElement element = pair.Key;
+                WarningOverlay overlay = pair.Value;
+                if (element == null || overlay == null || !CanShow(element))
+                {
+                    continue;
+                }
+
+                PixelWindow window = element.middle.FindParentWindow();
+                if (window != null && window.handler != null)
+                {
+                    overlay.Draw(overlay.Flags, window);
+                }
             }
 
-            PixelWindow window = element.middle.FindParentWindow();
-            if (window != null && window.handler != null)
-            {
-                overlay.Draw(overlay.Flags, window);
-            }
+            BringBadgesToFront();
         }
-
-        BringBadgesToFront();
+        catch (Exception ex)
+        {
+            ModEntry.Error(ex, "Could not update warning spacing");
+        }
     }
 
     private static void Show(GameItemElement element, WarningKind flags)

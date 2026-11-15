@@ -206,5 +206,6 @@ internal static class HighlightController
         Matched.Clear();
         Stale.Clear();
         TabHighlighter.Clear();
+        WarningController.SearchStateChanged();
     }
 }

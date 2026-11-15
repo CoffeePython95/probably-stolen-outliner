@@ -183,7 +183,6 @@ internal static class SearchController
         query = "";
         SearchPanel.Close();
         HighlightController.Clear();
-        WarningController.SearchStateChanged();
     }
 
     private static bool HasSelectedSelectable()
