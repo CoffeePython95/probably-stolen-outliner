@@ -21,6 +21,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\icons\24\power.png" LogicalName="Outliner.icons.power.png" />
+    <EmbeddedResource Include="..\..\assets\icons\24\broken.png" LogicalName="Outliner.icons.broken.png" />
+    <EmbeddedResource Include="..\..\assets\icons\24\stolen.png" LogicalName="Outliner.icons.stolen.png" />
+    <EmbeddedResource Include="..\..\assets\icons\24\contraband.png" LogicalName="Outliner.icons.contraband.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
@@ -47,6 +54,10 @@
     </Reference>
     <Reference Include="UnityEngine.InputLegacyModule">
       <HintPath>$(ManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(ManagedDir)\UnityEngine.ImageConversionModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Unity.TextMeshPro">

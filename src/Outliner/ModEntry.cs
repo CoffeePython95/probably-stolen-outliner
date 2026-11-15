@@ -40,6 +40,7 @@ public sealed class ModEntry : IMod
     {
         Enabled = false;
         SearchController.Disable();
+        CustomerOutlineController.Clear();
         WarningStyle.ClearCache();
         SpriteOutline.ClearCache();
         Log.Log("Outliner disabled.");

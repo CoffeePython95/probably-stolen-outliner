@@ -71,6 +71,7 @@ internal static class WarningController
 
         try
         {
+            CustomerOutlineController.Refresh();
             Dictionary<GameItem, WarningKind> flags = BuildFlags();
             HashSet<GameItemElement> active = new HashSet<GameItemElement>();
             foreach (KeyValuePair<GameItem, WarningKind> pair in flags)
@@ -164,6 +165,7 @@ internal static class WarningController
         Stale.Clear();
         Underpowered.Clear();
         lastUnderpoweredCount = -1;
+        CustomerOutlineController.Clear();
     }
 
     internal static void BringBadgesToFront()
@@ -200,6 +202,7 @@ internal static class WarningController
                 }
             }
 
+            CustomerOutlineController.UpdateSearchFrames();
             BringBadgesToFront();
         }
         catch (Exception ex)
@@ -280,7 +283,9 @@ internal static class WarningController
             GameItem item = items[i];
             bool available = SearchMatcher.IsAvailable(item);
             bool power = Underpowered.Contains(item);
-            if (!available && !power)
+            bool stolen = IsStolenRisk(item);
+            bool contraband = IsContrabandRisk(item);
+            if (!available && !power && !stolen && !contraband)
             {
                 continue;
             }
@@ -291,27 +296,22 @@ internal static class WarningController
                 own |= WarningKind.Power;
             }
 
-            if (available)
+            // Stolen and contraband items are always marked, even when they
+            // are inside a security-search-safe container. Container
+            // propagation below is what respects security reachability.
+            if (stolen)
             {
-                bool stolen = IsStolenRisk(item);
-                bool contraband = IsContrabandRisk(item);
-                if ((stolen || contraband) && IsSecurityFindable(item))
-                {
-                    if (stolen)
-                    {
-                        own |= WarningKind.Stolen;
-                    }
+                own |= WarningKind.Stolen;
+            }
 
-                    if (contraband)
-                    {
-                        own |= WarningKind.Contraband;
-                    }
-                }
+            if (contraband)
+            {
+                own |= WarningKind.Contraband;
+            }
 
-                if (IsBroken(item) || IsEmptyPackage(item))
-                {
-                    own |= WarningKind.Broken;
-                }
+            if (available && (IsBroken(item) || IsEmptyPackage(item)))
+            {
+                own |= WarningKind.Broken;
             }
 
             if (!WarningStyle.Any(own))
@@ -319,21 +319,35 @@ internal static class WarningController
                 continue;
             }
 
-            WarningKind security = own & (WarningKind.Stolen | WarningKind.Contraband);
-            if (WarningStyle.Any(security))
-            {
-                AddWithAncestors(item, security, flags);
-            }
-
-            if (WarningStyle.Has(own, WarningKind.Power))
-            {
-                AddWithAncestors(item, WarningKind.Power, flags);
-            }
-
+            AddKindWithContainerSetting(item, WarningKind.Stolen, own, flags);
+            AddKindWithContainerSetting(item, WarningKind.Contraband, own, flags);
+            AddKindWithContainerSetting(item, WarningKind.Power, own, flags);
+            AddKindWithContainerSetting(item, WarningKind.Broken, own, flags);
             AddFlag(flags, item, own);
         }
 
         return flags;
+    }
+
+    private static void AddKindWithContainerSetting(
+        GameItem item,
+        WarningKind kind,
+        WarningKind own,
+        Dictionary<GameItem, WarningKind> flags)
+    {
+        if (!WarningStyle.Has(own, kind))
+        {
+            return;
+        }
+
+        if (ModSettings.WarningContainersEnabled(kind))
+        {
+            AddWithAncestors(item, kind, flags);
+        }
+        else
+        {
+            AddFlag(flags, item, kind);
+        }
     }
 
     private static void AddWithAncestors(
@@ -347,7 +361,12 @@ internal static class WarningController
             List<GameItem> parents = GraphUtils.FindParentsType<GameItem>(item, null, _ => true);
             for (int i = 0; i < parents.Count; i++)
             {
-                AddFlag(flags, parents[i], value);
+                // The item itself is always marked, but a container that
+                // security cannot search stays unmarked.
+                if (IsSecurityFindable(parents[i]))
+                {
+                    AddFlag(flags, parents[i], value);
+                }
             }
         }
         catch (Exception ex)

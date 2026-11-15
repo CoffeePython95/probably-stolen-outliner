@@ -6,8 +6,8 @@ namespace Outliner;
 
 internal static class HighlightController
 {
-    private static readonly Dictionary<GameItemElement, SpriteOutline> Frames =
-        new Dictionary<GameItemElement, SpriteOutline>();
+    private static readonly Dictionary<GameItemElement, SearchFrame> Frames =
+        new Dictionary<GameItemElement, SearchFrame>();
 
     private static readonly HashSet<GameItemElement> Matched = new HashSet<GameItemElement>();
     private static readonly List<GameItemElement> Stale = new List<GameItemElement>();
@@ -77,10 +77,10 @@ internal static class HighlightController
             return;
         }
 
-        if (!Frames.TryGetValue(element, out SpriteOutline outline))
+        if (!Frames.TryGetValue(element, out SearchFrame outline))
         {
             // The item art is on background; middle is only the layout node.
-            outline = new SpriteOutline(element.background);
+            outline = new SearchFrame(element.background);
             Frames.Add(element, outline);
         }
 
@@ -92,7 +92,7 @@ internal static class HighlightController
     private static void RemoveStaleFrames()
     {
         Stale.Clear();
-        foreach (KeyValuePair<GameItemElement, SpriteOutline> pair in Frames)
+        foreach (KeyValuePair<GameItemElement, SearchFrame> pair in Frames)
         {
             if (pair.Key == null || !Matched.Contains(pair.Key) || pair.Value == null)
             {
@@ -103,7 +103,7 @@ internal static class HighlightController
         for (int i = 0; i < Stale.Count; i++)
         {
             GameItemElement element = Stale[i];
-            if (Frames.TryGetValue(element, out SpriteOutline outline))
+            if (Frames.TryGetValue(element, out SearchFrame outline))
             {
                 outline.Dispose();
                 Frames.Remove(element);
@@ -115,7 +115,7 @@ internal static class HighlightController
 
     internal static void BackgroundChanged(GameItemElement element, bool visible)
     {
-        if (!Frames.TryGetValue(element, out SpriteOutline outline))
+        if (!Frames.TryGetValue(element, out SearchFrame outline))
         {
             return;
         }
@@ -141,7 +141,7 @@ internal static class HighlightController
 
     internal static void GeometryChanged(GameItemElement element)
     {
-        if (!Frames.TryGetValue(element, out SpriteOutline outline))
+        if (!Frames.TryGetValue(element, out SearchFrame outline))
         {
             return;
         }
@@ -171,11 +171,20 @@ internal static class HighlightController
         return element != null && Matched.Contains(element);
     }
 
-    internal static void BringMatchedOutlineToFront(GameItemElement element)
+    internal static void BringMatchedFrameToFront(GameItemElement element)
     {
-        if (element != null && Frames.TryGetValue(element, out SpriteOutline outline))
+        if (element != null && Frames.TryGetValue(element, out SearchFrame frame))
         {
-            outline.BringToFront();
+            frame.BringToFront();
+        }
+    }
+
+    internal static void SetSearchFrameGap(GameItemElement element, float gap)
+    {
+        if (element != null && Frames.TryGetValue(element, out SearchFrame frame))
+        {
+            frame.SetGap(gap);
+            frame.BringToFront();
         }
     }
 
@@ -186,7 +195,7 @@ internal static class HighlightController
             return;
         }
 
-        if (Frames.TryGetValue(element, out SpriteOutline outline))
+        if (Frames.TryGetValue(element, out SearchFrame outline))
         {
             outline.Dispose();
             Frames.Remove(element);
@@ -197,7 +206,7 @@ internal static class HighlightController
 
     internal static void Clear()
     {
-        foreach (SpriteOutline outline in Frames.Values)
+        foreach (SearchFrame outline in Frames.Values)
         {
             outline.Dispose();
         }

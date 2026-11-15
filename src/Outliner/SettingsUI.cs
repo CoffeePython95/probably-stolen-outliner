@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using TMPro;
 using UnityEngine;
@@ -12,6 +13,23 @@ namespace Outliner;
 /// </summary>
 internal static class SettingsUI
 {
+    private sealed class WarningUiState
+    {
+        internal bool OutlineEnabled;
+        internal bool IconEnabled;
+        internal readonly List<RectTransform> OutlineRows = new List<RectTransform>();
+        internal readonly List<RectTransform> IconRows = new List<RectTransform>();
+    }
+
+    private sealed class WarningSwatch
+    {
+        internal string Hex;
+        internal Outline Selection;
+    }
+
+    private static readonly Dictionary<WarningKind, WarningUiState> WarningStates =
+        new Dictionary<WarningKind, WarningUiState>();
+
     internal static void Build(CustomUIBuilder builder, ModConfig config, ConfigEntry entry)
     {
         switch (entry.Key)
@@ -28,7 +46,15 @@ internal static class SettingsUI
             case "border_width":
                 BuildPixelWidth(builder, entry, PreviewUI.SetWidth);
                 PreviewUI.SetWidth(ModSettings.BorderWidth);
-                PreviewUI.Build(builder);
+                break;
+            case "customer_color":
+                BuildWarningColor(builder, entry, indent: false);
+                break;
+            case "customer_width":
+                BuildPixelWidth(builder, entry, null);
+                break;
+            case "customer_outline":
+                BuildCustomerOutline(builder, config, entry);
                 break;
             case "warning_power_color":
             case "warning_stolen_color":
@@ -40,7 +66,24 @@ internal static class SettingsUI
             case "warning_stolen_width":
             case "warning_contraband_width":
             case "warning_broken_width":
-                BuildPixelWidth(builder, entry, null);
+                BuildPixelWidth(builder, entry, null, indent: true);
+                break;
+            case "warning_power_outline":
+            case "warning_stolen_outline":
+            case "warning_contraband_outline":
+            case "warning_broken_outline":
+            case "warning_power_icon":
+            case "warning_stolen_icon":
+            case "warning_contraband_icon":
+            case "warning_broken_icon":
+            case "warning_power_containers":
+            case "warning_stolen_containers":
+            case "warning_contraband_containers":
+            case "warning_broken_containers":
+                BuildWarningToggle(builder, config, entry);
+                break;
+            case "warning_priority":
+                BuildPriority(builder, entry);
                 break;
             default:
                 BuildGeneric(builder, config, entry);
@@ -48,7 +91,11 @@ internal static class SettingsUI
         }
     }
 
-    private static void BuildPixelWidth(CustomUIBuilder b, ConfigEntry entry, Action<float> changed)
+    private static void BuildPixelWidth(
+        CustomUIBuilder b,
+        ConfigEntry entry,
+        Action<float> changed,
+        bool indent = false)
     {
         int value = Mathf.Clamp(
             Mathf.RoundToInt(Convert.ToSingle(entry.BoxedValue, CultureInfo.InvariantCulture)),
@@ -56,6 +103,12 @@ internal static class SettingsUI
             6);
 
         b.BeginRow(4f, TextAnchor.MiddleLeft);
+        RectTransform row = b.CurrentContainer;
+        if (indent)
+        {
+            b.AddSpace(24f);
+        }
+
         AddLabel(b, null, entry);
         b.AddFlexibleSpace();
         b.AddSlider(1f, 6f, value, null, wholeNumbers: true, entry.Key);
@@ -66,17 +119,30 @@ internal static class SettingsUI
         CustomUIElement valueLabel = b.Last;
         valueLabel.SetFixedWidth(48f);
 
-        AddResetButton(b, entry, delegate
+        if (entry.Key != "border_width")
         {
-            ResetEntry(entry);
-            int fallback = Mathf.Clamp(
-                Mathf.RoundToInt(Convert.ToSingle(entry.BoxedValue, CultureInfo.InvariantCulture)),
-                1,
-                6);
-            slider.SetFloat(fallback);
-            valueLabel.SetText(fallback.ToString(CultureInfo.InvariantCulture) + " px");
-            changed?.Invoke(fallback);
-        });
+            AddResetButton(b, entry, delegate
+            {
+                ResetEntry(entry);
+                int fallback = Mathf.Clamp(
+                    Mathf.RoundToInt(Convert.ToSingle(entry.BoxedValue, CultureInfo.InvariantCulture)),
+                    1,
+                    6);
+                slider.SetFloat(fallback);
+                valueLabel.SetText(fallback.ToString(CultureInfo.InvariantCulture) + " px");
+                changed?.Invoke(fallback);
+                WarningKind resetKind = WarningKindForKey(entry.Key);
+                if (resetKind != WarningKind.None)
+                {
+                    WarningPreviewUI.Refresh(resetKind);
+                }
+                else if (entry.Key == "customer_width")
+                {
+                    WarningPreviewUI.RefreshCustomer();
+                }
+            });
+        }
+
         b.End();
 
         slider.OnSlider(delegate(float raw)
@@ -84,36 +150,78 @@ internal static class SettingsUI
             int px = Mathf.Clamp(Mathf.RoundToInt(raw), 1, 6);
             valueLabel.SetText(px.ToString(CultureInfo.InvariantCulture) + " px");
             changed?.Invoke(px);
+            WarningKind widthKind = WarningKindForKey(entry.Key);
+            if (widthKind != WarningKind.None)
+            {
+                if (entry is ConfigEntry<int> widthEntry)
+                {
+                    widthEntry.Set(px);
+                }
+
+                WarningPreviewUI.Refresh(widthKind);
+            }
+            else if (entry.Key == "customer_width")
+            {
+                if (entry is ConfigEntry<int> customerWidthEntry)
+                {
+                    customerWidthEntry.Set(px);
+                }
+
+                WarningPreviewUI.RefreshCustomer();
+            }
         });
+
+        WarningKind kind = WarningKindForKey(entry.Key);
+        if (kind != WarningKind.None)
+        {
+            GetWarningState(kind).OutlineRows.Add(row);
+            ApplyWarningState(kind);
+        }
     }
 
-    private static void BuildWarningColor(CustomUIBuilder b, ConfigEntry entry)
+    private static void BuildWarningColor(CustomUIBuilder b, ConfigEntry entry, bool indent = true)
     {
         if (!(entry is ConfigEntry<string> colorEntry))
         {
             return;
         }
 
+        WarningKind kind = WarningKindForKey(entry.Key);
         string currentHex = ColorPickerUI.NormalizeHex(colorEntry.Value);
         Color currentColor = ModSettings.ParseColor(currentHex, Color.white);
+        List<WarningSwatch> swatches = new List<WarningSwatch>();
+        Action<string> refreshSwatches = null;
+        Action<string> applyColor = null;
+        CustomUIElement input = null;
 
-        b.BeginRow(4f, TextAnchor.MiddleLeft);
-        AddLabel(b, null, entry);
-        b.AddFlexibleSpace();
-        b.AddInput("", currentHex, null, entry.Key);
-        CustomUIElement input = b.Last;
-        input.SetFixedWidth(160f);
-        ColorPickerUI.StyleHexInput(input, currentColor);
-
-        b.AddImage((Sprite)null, 24f, 24f, "color_preview_" + entry.Key);
-        CustomUIElement preview = b.Last;
-        preview.SetFixedWidth(24f);
-        preview.SetPreferredSize(24f, 24f);
-        preview.SetImageColor(currentColor);
-        if (preview.image != null)
+        b.BeginRow(4f, TextAnchor.LowerLeft);
+        RectTransform colorRow = b.CurrentContainer;
+        if (indent)
         {
-            preview.image.type = Image.Type.Simple;
-            preview.image.raycastTarget = false;
+            b.AddSpace(24f);
+        }
+
+        b.AddLabel("Color", "label_color_" + entry.Key);
+        b.AddFlexibleSpace();
+        for (int i = 0; i < ModSettings.Palette.Length; i++)
+        {
+            string hex = ModSettings.Palette[i].Hex;
+            Color swatchColor = ModSettings.ParseColor(hex, Color.white);
+            b.AddButton("", delegate { applyColor?.Invoke(hex); }, "swatch_" + entry.Key + "_" + i);
+            CustomUIElement swatch = b.Last;
+            swatch.SetFixedWidth(22f);
+            swatch.SetPreferredSize(22f, 22f);
+            swatch.SetImageColor(swatchColor);
+            if (swatch.button != null)
+            {
+                swatch.button.transition = Selectable.Transition.None;
+            }
+
+            swatches.Add(new WarningSwatch
+            {
+                Hex = hex,
+                Selection = EnsureWarningSelection(swatch, swatchColor)
+            });
         }
 
         AddResetButton(b, entry, delegate
@@ -121,10 +229,37 @@ internal static class SettingsUI
             ResetEntry(entry);
             string resetHex = ColorPickerUI.NormalizeHex(colorEntry.Value);
             Color resetColor = ModSettings.ParseColor(resetHex, Color.white);
-            input.SetString(resetHex);
-            ColorPickerUI.StyleHexInput(input, resetColor);
-            preview.SetImageColor(resetColor);
+            if (input != null)
+            {
+                input.SetString(resetHex);
+                ColorPickerUI.StyleHexInput(input, resetColor);
+            }
+
+            refreshSwatches?.Invoke(resetHex);
+            if (kind != WarningKind.None)
+            {
+                WarningPreviewUI.Refresh(kind);
+            }
+            else if (entry.Key == "customer_color")
+            {
+                WarningPreviewUI.RefreshCustomer();
+            }
         });
+        b.End();
+
+        b.BeginRow(4f, TextAnchor.MiddleLeft);
+        RectTransform hexRow = b.CurrentContainer;
+        if (indent)
+        {
+            b.AddSpace(24f);
+        }
+
+        b.AddLabel("Custom hex", "label_custom_hex_" + entry.Key);
+        b.AddFlexibleSpace();
+        b.AddInput("", currentHex, null, entry.Key);
+        input = b.Last;
+        input.SetFixedWidth(245f);
+        ColorPickerUI.StyleHexInput(input, currentColor);
         b.End();
 
         if (input.input != null)
@@ -136,8 +271,18 @@ internal static class SettingsUI
                     return;
                 }
 
+                string normalized = ColorPickerUI.NormalizeHex(raw);
+                colorEntry.Set(normalized);
                 ColorPickerUI.StyleHexInput(input, color);
-                preview.SetImageColor(color);
+                refreshSwatches?.Invoke(normalized);
+                if (kind != WarningKind.None)
+                {
+                    WarningPreviewUI.Refresh(kind);
+                }
+                else if (entry.Key == "customer_color")
+                {
+                    WarningPreviewUI.RefreshCustomer();
+                }
             });
 
             input.input.onEndEdit.AddListener(delegate(string raw)
@@ -151,9 +296,420 @@ internal static class SettingsUI
                 Color fallbackColor = ModSettings.ParseColor(fallback, Color.white);
                 input.SetString(fallback);
                 ColorPickerUI.StyleHexInput(input, fallbackColor);
-                preview.SetImageColor(fallbackColor);
+                refreshSwatches?.Invoke(fallback);
             });
         }
+
+        applyColor = delegate(string hex)
+        {
+            colorEntry.Set(hex);
+            if (input != null)
+            {
+                input.SetString(hex);
+                ColorPickerUI.StyleHexInput(input, ModSettings.ParseColor(hex, Color.white));
+            }
+
+            refreshSwatches?.Invoke(hex);
+            if (kind != WarningKind.None)
+            {
+                WarningPreviewUI.Refresh(kind);
+            }
+            else if (entry.Key == "customer_color")
+            {
+                WarningPreviewUI.RefreshCustomer();
+            }
+        };
+
+        refreshSwatches = delegate(string selectedHex)
+        {
+            RefreshWarningSwatches(swatches, selectedHex);
+        };
+        refreshSwatches(currentHex);
+
+        if (kind != WarningKind.None)
+        {
+            WarningUiState state = GetWarningState(kind);
+            state.OutlineRows.Add(colorRow);
+            state.OutlineRows.Add(hexRow);
+            ApplyWarningState(kind);
+        }
+    }
+
+    private static void BuildWarningToggle(CustomUIBuilder b, ModConfig config, ConfigEntry entry)
+    {
+        WarningKind kind = WarningKindForKey(entry.Key);
+        if (kind == WarningKind.None)
+        {
+            BuildGeneric(b, config, entry);
+            return;
+        }
+
+        bool outlineToggle = entry.Key.EndsWith("_outline");
+        bool iconToggle = entry.Key.EndsWith("_icon");
+        bool containersToggle = entry.Key.EndsWith("_containers");
+        bool initial = entry.BoxedValue is bool value && value;
+
+        WarningUiState state;
+        if (outlineToggle)
+        {
+            state = new WarningUiState
+            {
+                OutlineEnabled = initial,
+                IconEnabled = ModSettings.WarningIconEnabled(kind)
+            };
+            WarningStates[kind] = state;
+        }
+        else
+        {
+            state = GetWarningState(kind);
+            if (iconToggle)
+            {
+                state.IconEnabled = initial;
+            }
+        }
+
+        b.BeginRow(4f, TextAnchor.MiddleLeft);
+        RectTransform row = b.CurrentContainer;
+        if (containersToggle)
+        {
+            b.AddSpace(24f);
+        }
+
+        AddLabel(b, config, entry);
+        b.AddFlexibleSpace();
+        b.AddToggle("", initial, null, entry.Key);
+        CustomUIElement toggle = b.Last;
+        toggle.OnToggle(delegate(bool enabled)
+        {
+            if (outlineToggle)
+            {
+                state.OutlineEnabled = enabled;
+                if (entry is ConfigEntry<bool> outlineEntry)
+                {
+                    outlineEntry.Set(enabled);
+                }
+            }
+            else if (iconToggle)
+            {
+                state.IconEnabled = enabled;
+                if (entry is ConfigEntry<bool> iconEntry)
+                {
+                    iconEntry.Set(enabled);
+                }
+            }
+
+            ApplyWarningState(kind);
+            WarningPreviewUI.Refresh(kind);
+        });
+
+        AddResetButton(b, entry, delegate
+        {
+            ResetEntry(entry);
+            WriteWidget(entry, toggle);
+            bool resetValue = entry.BoxedValue is bool resetBool && resetBool;
+            if (outlineToggle)
+            {
+                state.OutlineEnabled = resetValue;
+            }
+            else if (iconToggle)
+            {
+                state.IconEnabled = resetValue;
+            }
+
+            ApplyWarningState(kind);
+            WarningPreviewUI.Refresh(kind);
+        });
+        b.End();
+
+        if (containersToggle)
+        {
+            state.IconRows.Add(row);
+            ApplyWarningState(kind);
+        }
+    }
+
+    private static WarningKind WarningKindForKey(string key)
+    {
+        if (string.IsNullOrEmpty(key))
+        {
+            return WarningKind.None;
+        }
+
+        if (key.StartsWith("warning_power_"))
+        {
+            return WarningKind.Power;
+        }
+
+        if (key.StartsWith("warning_stolen_"))
+        {
+            return WarningKind.Stolen;
+        }
+
+        if (key.StartsWith("warning_contraband_"))
+        {
+            return WarningKind.Contraband;
+        }
+
+        if (key.StartsWith("warning_broken_"))
+        {
+            return WarningKind.Broken;
+        }
+
+        return WarningKind.None;
+    }
+
+    private static WarningUiState GetWarningState(WarningKind kind)
+    {
+        if (!WarningStates.TryGetValue(kind, out WarningUiState state))
+        {
+            state = new WarningUiState
+            {
+                OutlineEnabled = ModSettings.WarningOutlineEnabled(kind),
+                IconEnabled = ModSettings.WarningIconEnabled(kind)
+            };
+            WarningStates[kind] = state;
+        }
+
+        return state;
+    }
+
+    private static void ApplyWarningState(WarningKind kind)
+    {
+        if (!WarningStates.TryGetValue(kind, out WarningUiState state))
+        {
+            return;
+        }
+
+        for (int i = 0; i < state.OutlineRows.Count; i++)
+        {
+            SetWarningRowEnabled(state.OutlineRows[i], state.OutlineEnabled);
+        }
+
+        for (int i = 0; i < state.IconRows.Count; i++)
+        {
+            SetWarningRowEnabled(state.IconRows[i], state.IconEnabled);
+        }
+    }
+
+    private static void SetWarningRowEnabled(RectTransform row, bool enabled)
+    {
+        if (row == null)
+        {
+            return;
+        }
+
+        CanvasGroup group = row.gameObject.GetComponent<CanvasGroup>();
+        if (group == null)
+        {
+            group = row.gameObject.AddComponent<CanvasGroup>();
+        }
+
+        group.alpha = enabled ? 1f : 0.42f;
+        group.interactable = enabled;
+        group.blocksRaycasts = enabled;
+
+        Selectable[] selectables = row.GetComponentsInChildren<Selectable>(true);
+        for (int i = 0; i < selectables.Length; i++)
+        {
+            if (selectables[i] != null)
+            {
+                selectables[i].interactable = enabled;
+            }
+        }
+    }
+
+    private static Outline EnsureWarningSelection(CustomUIElement element, Color color)
+    {
+        if (element == null || element.root == null)
+        {
+            return null;
+        }
+
+        Outline outline = element.root.GetComponent<Outline>();
+        if (outline == null)
+        {
+            outline = element.root.AddComponent<Outline>();
+        }
+
+        outline.effectColor = WarningContrast(color);
+        outline.effectDistance = new Vector2(1f, -1f);
+        outline.useGraphicAlpha = true;
+        outline.enabled = true;
+        return outline;
+    }
+
+    private static void RefreshWarningSwatches(List<WarningSwatch> swatches, string selectedHex)
+    {
+        if (swatches == null)
+        {
+            return;
+        }
+
+        string selected = ColorPickerUI.NormalizeHex(selectedHex);
+        for (int i = 0; i < swatches.Count; i++)
+        {
+            WarningSwatch swatch = swatches[i];
+            if (swatch.Selection == null)
+            {
+                continue;
+            }
+
+            bool active = string.Equals(
+                swatch.Hex,
+                selected,
+                StringComparison.OrdinalIgnoreCase);
+            Color color = ModSettings.ParseColor(swatch.Hex, Color.white);
+            swatch.Selection.enabled = true;
+            swatch.Selection.effectColor = WarningContrast(color);
+            swatch.Selection.effectDistance = active
+                ? new Vector2(2f, -2f)
+                : new Vector2(1f, -1f);
+        }
+    }
+
+    private static Color WarningContrast(Color background)
+    {
+        float luminance =
+            (0.299f * background.r) +
+            (0.587f * background.g) +
+            (0.114f * background.b);
+        return luminance > 0.55f
+            ? new Color(0.04f, 0.04f, 0.04f, 1f)
+            : Color.white;
+    }
+
+    private static void BuildPriority(CustomUIBuilder b, ConfigEntry entry)
+    {
+        if (!(entry is ConfigEntry<string> textEntry))
+        {
+            return;
+        }
+
+        PriorityDragList list = null;
+        CustomUIElement hiddenInput = null;
+
+        b.BeginRow(4f, TextAnchor.MiddleLeft);
+        AddLabel(b, null, entry);
+        b.AddFlexibleSpace();
+        AddResetButton(b, entry, delegate
+        {
+            ResetEntry(entry);
+            list?.ResetOrder(ModSettings.DefaultWarningPriority);
+            hiddenInput?.SetString(ModSettings.WarningPriorityString);
+        });
+        b.End();
+
+        b.AddLabel(
+            "Drag to reorder. The highest-priority outline is at the top.",
+            "priority_hint");
+
+        b.BeginColumn(2f, TextAnchor.UpperLeft);
+        RectTransform listRoot = b.CurrentContainer;
+        List<PriorityRow> rows = new List<PriorityRow>(4);
+        WarningKind[] order = ModSettings.WarningPriority;
+        for (int i = 0; i < order.Length; i++)
+        {
+            WarningKind kind = order[i];
+            b.BeginRow(4f, TextAnchor.MiddleLeft);
+            RectTransform rowRoot = b.CurrentContainer;
+
+            Image background = rowRoot.gameObject.AddComponent<Image>();
+            background.color = new Color(0.09f, 0.1f, 0.13f, 0.65f);
+            background.raycastTarget = true;
+
+            LayoutElement layout = rowRoot.gameObject.AddComponent<LayoutElement>();
+            layout.minHeight = 30f;
+            layout.preferredHeight = 30f;
+
+            b.AddLabel("≡", "priority_handle_" + kind);
+            CustomUIElement handle = b.Last;
+            handle.SetFixedWidth(20f);
+            if (handle.text != null)
+            {
+                handle.text.raycastTarget = false;
+                handle.text.alignment = TextAlignmentOptions.Center;
+                handle.text.fontSize = 18f;
+            }
+
+            b.AddImage(
+                WarningStyle.Icon(kind, ModSettings.WarningColor(kind)),
+                24f,
+                24f,
+                "priority_icon_" + kind);
+            CustomUIElement icon = b.Last;
+            icon.SetFixedWidth(24f);
+            icon.SetPreferredSize(24f, 24f);
+            if (icon.image != null)
+            {
+                icon.image.preserveAspect = true;
+                icon.image.raycastTarget = false;
+            }
+
+            WarningPreviewUI.RegisterPriorityIcon(kind, icon);
+
+            b.AddLabel(WarningStyle.Label(kind), "priority_label_" + kind);
+            CustomUIElement label = b.Last;
+            if (label.text != null)
+            {
+                label.text.raycastTarget = false;
+            }
+
+            b.AddFlexibleSpace();
+            b.End();
+
+            rows.Add(new PriorityRow
+            {
+                Rect = rowRoot,
+                Background = background,
+                Kind = kind
+            });
+        }
+
+        b.End();
+
+        // The config system needs an element with this key. It is hidden and
+        // only carries the serialized order when the window applies changes.
+        b.AddInput("", ModSettings.WarningPriorityString, null, entry.Key);
+        hiddenInput = b.Last;
+        hiddenInput.SetFixedWidth(1f);
+        hiddenInput.SetPreferredSize(1f, 1f);
+        if (hiddenInput.root != null)
+        {
+            hiddenInput.root.gameObject.SetActive(false);
+        }
+
+        list = listRoot.gameObject.AddComponent<PriorityDragList>();
+        list.Initialize(listRoot, rows, textEntry, hiddenInput);
+    }
+
+    private static void BuildCustomerOutline(
+        CustomUIBuilder b,
+        ModConfig config,
+        ConfigEntry entry)
+    {
+        if (!(entry is ConfigEntry<bool> boolEntry))
+        {
+            return;
+        }
+
+        b.BeginRow(4f, TextAnchor.MiddleLeft);
+        AddLabel(b, config, entry);
+        b.AddFlexibleSpace();
+        b.AddToggle("", boolEntry.Value, null, entry.Key);
+        CustomUIElement toggle = b.Last;
+        toggle.OnToggle(delegate(bool value)
+        {
+            boolEntry.Set(value);
+            WarningPreviewUI.RefreshCustomer();
+        });
+
+        AddResetButton(b, entry, delegate
+        {
+            ResetEntry(entry);
+            WriteWidget(entry, toggle);
+            WarningPreviewUI.RefreshCustomer();
+        });
+        b.End();
     }
 
     private static void BuildGeneric(CustomUIBuilder b, ModConfig config, ConfigEntry entry)

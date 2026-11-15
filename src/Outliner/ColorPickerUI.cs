@@ -26,7 +26,6 @@ internal static class ColorPickerUI
 
     private static CustomUIElement hexInputElement;
     private static List<Swatch> activeSwatches;
-    private static float[] proximity;
     private static string selectedHex = "#FFFFFF";
 
     internal static void Build(CustomUIBuilder builder, ConfigEntry entry)
@@ -40,20 +39,10 @@ internal static class ColorPickerUI
         Color currentColor = ModSettings.ParseColor(currentHex, Color.white);
         List<Swatch> swatches = new List<Swatch>(ModSettings.Palette.Length);
         activeSwatches = swatches;
-        proximity = null;
 
         builder.BeginRow(4f, TextAnchor.LowerLeft);
         builder.AddLabel("Color", "label_color_swatches");
         builder.AddFlexibleSpace();
-        builder.AddImage((Sprite)null, 1f, 46f, "color_row_height");
-        CustomUIElement heightSpacer = builder.Last;
-        heightSpacer.SetFixedWidth(1f);
-        heightSpacer.SetPreferredSize(1f, 46f);
-        if (heightSpacer.image != null)
-        {
-            heightSpacer.image.color = Color.clear;
-            heightSpacer.image.raycastTarget = false;
-        }
 
         for (int i = 0; i < ModSettings.Palette.Length; i++)
         {
@@ -66,26 +55,17 @@ internal static class ColorPickerUI
             }, "swatch_" + i);
 
             CustomUIElement element = builder.Last;
-            element.SetFixedWidth(28f);
-            element.SetPreferredSize(28f, 28f);
-            if (element.image != null)
-            {
-                element.image.sprite = null;
-                element.image.type = Image.Type.Simple;
-            }
+            element.SetFixedWidth(22f);
+            element.SetPreferredSize(22f, 22f);
 
+            // Keep the native button frame, exactly like the warning swatches.
             element.SetImageColor(color);
             if (element.button != null)
             {
                 element.button.transition = Selectable.Transition.None;
             }
 
-            if (element.root != null)
-            {
-                element.root.AddComponent<SmoothSwatchSize>().Initialize(28f, 28f);
-            }
-
-            swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 2f, false)));
+            swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 1f, true)));
         }
 
         builder.AddIconButton(ResetIcon.Sprite, 26f, delegate
@@ -95,24 +75,6 @@ internal static class ColorPickerUI
         builder.Last.SetFixedWidth(26f);
         builder.Last.SetPreferredSize(26f, 26f);
         builder.Last.SetImageColor(Color.white);
-
-        if (heightSpacer.root != null)
-        {
-            Transform rowTransform = heightSpacer.root.transform.parent;
-            RectTransform row = rowTransform as RectTransform;
-            if (row != null)
-            {
-                RectTransform[] roots = new RectTransform[swatches.Count];
-                for (int i = 0; i < swatches.Count; i++)
-                {
-                    roots[i] = swatches[i].Element.root != null
-                        ? swatches[i].Element.root.GetComponent<RectTransform>()
-                        : null;
-                }
-
-                row.gameObject.AddComponent<ColorRowProximity>().Initialize(row, roots);
-            }
-        }
 
         builder.End();
 
@@ -182,59 +144,15 @@ internal static class ColorPickerUI
             bool active = string.Equals(swatch.Hex, selected, System.StringComparison.OrdinalIgnoreCase);
             if (swatch.Selection != null)
             {
-                swatch.Selection.enabled = active;
-                if (active)
-                {
-                    Color swatchColor = ModSettings.ParseColor(swatch.Hex, Color.white);
-                    swatch.Selection.effectColor = Contrast(swatchColor);
-                    swatch.Selection.effectDistance = new Vector2(2f, -2f);
-                }
+                Color swatchColor = ModSettings.ParseColor(swatch.Hex, Color.white);
+                swatch.Selection.enabled = true;
+                swatch.Selection.effectColor = Contrast(swatchColor);
+                swatch.Selection.effectDistance = active
+                    ? new Vector2(2f, -2f)
+                    : new Vector2(1f, -1f);
             }
         }
 
-        ApplySwatchSizes(swatches);
-    }
-
-    internal static void SetProximity(float[] values)
-    {
-        proximity = values;
-        ApplySwatchSizes(activeSwatches);
-    }
-
-    private static void ApplySwatchSizes(List<Swatch> swatches)
-    {
-        if (swatches == null)
-        {
-            return;
-        }
-
-        for (int i = 0; i < swatches.Count; i++)
-        {
-            Swatch swatch = swatches[i];
-            if (swatch.Element == null)
-            {
-                continue;
-            }
-
-            bool selected = string.Equals(swatch.Hex, selectedHex, System.StringComparison.OrdinalIgnoreCase);
-            float hover = proximity != null && i < proximity.Length
-                ? Mathf.Clamp01(proximity[i])
-                : 0f;
-
-            float size = 28f + (selected ? 4f : 0f) + (14f * hover);
-            SmoothSwatchSize smooth = swatch.Element.root != null
-                ? swatch.Element.root.GetComponent<SmoothSwatchSize>()
-                : null;
-            if (smooth != null)
-            {
-                smooth.SetTarget(size, size);
-            }
-            else
-            {
-                swatch.Element.SetFixedWidth(size);
-                swatch.Element.SetPreferredSize(size, size);
-            }
-        }
     }
 
     internal static void StyleHexInput(CustomUIElement element, Color color)

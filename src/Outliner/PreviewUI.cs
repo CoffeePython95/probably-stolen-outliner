@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -43,13 +44,15 @@ internal static class PreviewUI
 
     internal const float VisualScale = 1.5f;
 
-    private static int previewIndex;
+    private static readonly System.Random RandomSource = new System.Random();
     private static Color currentColor = Color.white;
     private static float currentWidth = 2f;
 
     private static CustomUIElement previewRoot;
+    private static RectTransform previewRow;
     private static Image baseImage;
-    private static Image outlineImage;
+    private static RectTransform frameRoot;
+    private static readonly Image[] frameEdges = new Image[4];
     private static Sprite baseSprite;
     private static Vector2 baseGameSize;
     private static float canvasScale = 1f;
@@ -60,7 +63,7 @@ internal static class PreviewUI
         Vector2 gameSize;
         if (!TryGetGameItem(out sprite, out gameSize))
         {
-            int start = previewIndex++ % FallbackItems.Length;
+            int start = RandomSource.Next(FallbackItems.Length);
             for (int i = 0; i < FallbackItems.Length; i++)
             {
                 FallbackItem fallback = FallbackItems[(start + i) % FallbackItems.Length];
@@ -83,6 +86,7 @@ internal static class PreviewUI
         }
 
         builder.BeginRow(0f, TextAnchor.MiddleLeft);
+        previewRow = builder.CurrentContainer;
         builder.AddImage((Sprite)null, 1f, 1f, "outline_preview");
         previewRoot = builder.Last;
         if (previewRoot.image != null)
@@ -115,16 +119,22 @@ internal static class PreviewUI
     internal static void SetColor(Color color)
     {
         currentColor = color;
-        if (outlineImage != null)
+        for (int i = 0; i < frameEdges.Length; i++)
         {
-            outlineImage.color = currentColor;
+            if (frameEdges[i] != null)
+            {
+                frameEdges[i].color = currentColor;
+            }
         }
+
+        WarningPreviewUI.RefreshHighlight();
     }
 
     internal static void SetWidth(float width)
     {
-        currentWidth = Mathf.Clamp(width, 0.5f, 6f);
+        currentWidth = Mathf.Clamp(Mathf.Round(width), 1f, 6f);
         Rebuild();
+        WarningPreviewUI.RefreshHighlight();
     }
 
     private static void CreateImages()
@@ -134,18 +144,53 @@ internal static class PreviewUI
             return;
         }
 
-        outlineImage = CreateImage("OutlinerPreviewOutline", currentColor);
         baseImage = CreateImage("OutlinerPreviewBase", Color.white);
         baseImage.sprite = baseSprite;
         baseImage.preserveAspect = false;
         baseImage.raycastTarget = false;
+
+        GameObject frameObject = new GameObject("OutlinerPreviewFrame", typeof(RectTransform));
+        frameRoot = frameObject.GetComponent<RectTransform>();
+        frameRoot.SetParent(previewRoot.root.transform, false);
+        frameRoot.anchorMin = new Vector2(0.5f, 0.5f);
+        frameRoot.anchorMax = new Vector2(0.5f, 0.5f);
+        frameRoot.pivot = new Vector2(0.5f, 0.5f);
+        frameRoot.anchoredPosition = Vector2.zero;
+        frameRoot.sizeDelta = Vector2.zero;
+
+        frameEdges[0] = CreateFrameEdge("Top", frameRoot, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f));
+        frameEdges[1] = CreateFrameEdge("Bottom", frameRoot, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f));
+        frameEdges[2] = CreateFrameEdge("Left", frameRoot, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f));
+        frameEdges[3] = CreateFrameEdge("Right", frameRoot, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f));
+    }
+
+    private static Image CreateFrameEdge(
+        string name,
+        RectTransform parent,
+        Vector2 anchorMin,
+        Vector2 anchorMax,
+        Vector2 pivot)
+    {
+        Image image = CreateImage(name, parent, currentColor);
+        RectTransform rect = image.rectTransform;
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = pivot;
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = Vector2.zero;
+        return image;
     }
 
     private static Image CreateImage(string name, Color color)
     {
+        return CreateImage(name, previewRoot.root.transform, color);
+    }
+
+    private static Image CreateImage(string name, Transform parent, Color color)
+    {
         GameObject gameObject = new GameObject(name, typeof(RectTransform), typeof(Image));
         RectTransform rect = gameObject.GetComponent<RectTransform>();
-        rect.SetParent(previewRoot.root.transform, false);
+        rect.SetParent(parent, false);
         rect.anchorMin = new Vector2(0.5f, 0.5f);
         rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0.5f);
@@ -162,32 +207,35 @@ internal static class PreviewUI
 
     private static void Rebuild()
     {
-        if (previewRoot == null || baseImage == null || outlineImage == null)
+        if (previewRoot == null || baseImage == null || frameRoot == null)
         {
             return;
         }
 
-        int thickness = Mathf.Clamp(Mathf.RoundToInt(currentWidth), 1, 6);
-        Sprite outline = SpriteOutline.GetGeneratedPreview(baseSprite, thickness, out int margin);
-        if (outline == null)
-        {
-            outlineImage.enabled = false;
-        }
-        else
-        {
-            outlineImage.enabled = true;
-            outlineImage.sprite = outline;
-            outlineImage.color = currentColor;
-        }
-
-        float scale = canvasScale * VisualScale;
+        float scale = ItemScaleFor(baseGameSize);
         Vector2 baseSize = baseGameSize * scale;
-        Vector2 outlineSize = (baseGameSize + new Vector2(margin * 2f, margin * 2f)) * scale;
+        float gap = 1f * scale;
+        float thickness = Mathf.Clamp(Mathf.Round(currentWidth), 1f, 6f) * scale;
         bool rotate = baseGameSize.y > baseGameSize.x;
+
         baseImage.rectTransform.sizeDelta = baseSize;
-        outlineImage.rectTransform.sizeDelta = outlineSize;
         baseImage.rectTransform.localEulerAngles = rotate ? new Vector3(0f, 0f, -90f) : Vector3.zero;
-        outlineImage.rectTransform.localEulerAngles = rotate ? new Vector3(0f, 0f, -90f) : Vector3.zero;
+
+        frameRoot.sizeDelta = baseSize + new Vector2(gap * 2f, gap * 2f);
+        frameRoot.localEulerAngles = rotate ? new Vector3(0f, 0f, -90f) : Vector3.zero;
+        for (int i = 0; i < frameEdges.Length; i++)
+        {
+            Image edge = frameEdges[i];
+            if (edge == null)
+            {
+                continue;
+            }
+
+            edge.color = currentColor;
+            edge.rectTransform.sizeDelta = i <= 1
+                ? new Vector2(0f, thickness)
+                : new Vector2(thickness, 0f);
+        }
 
         Vector2 reservedSize = (baseGameSize + new Vector2(SpriteOutline.MaxPreviewMargin * 2f, SpriteOutline.MaxPreviewMargin * 2f)) * scale;
         Vector2 layoutSize = rotate ? new Vector2(reservedSize.y, reservedSize.x) : reservedSize;
@@ -200,15 +248,37 @@ internal static class PreviewUI
         previewRoot.SetFixedWidth(layoutSize.x);
         previewRoot.SetPreferredSize(layoutSize.x, layoutSize.y);
 
-        if (outlineImage != null)
+        if (previewRow != null)
         {
-            outlineImage.transform.SetAsFirstSibling();
+            LayoutElement layout = previewRow.GetComponent<LayoutElement>();
+            if (layout == null)
+            {
+                layout = previewRow.gameObject.AddComponent<LayoutElement>();
+            }
+
+            layout.minWidth = layoutSize.x;
+            layout.preferredWidth = layoutSize.x;
+            layout.minHeight = layoutSize.y;
+            layout.preferredHeight = layoutSize.y;
+        }
+
+        if (frameRoot != null)
+        {
+            frameRoot.SetAsFirstSibling();
         }
 
         if (baseImage != null)
         {
             baseImage.transform.SetAsLastSibling();
         }
+    }
+
+    internal static float ItemScaleFor(Vector2 gameSize)
+    {
+        // Keep the real relative item size: larger items stay larger and small
+        // items stay small. The warning-header yeast preview uses this exact
+        // same scale, so the two previews are directly comparable.
+        return canvasScale * VisualScale;
     }
 
     private static bool TryGetGameItem(out Sprite sprite, out Vector2 gameSize)
@@ -246,7 +316,7 @@ internal static class PreviewUI
             return false;
         }
 
-        GameItemElement chosen = candidates[previewIndex++ % candidates.Count];
+        GameItemElement chosen = candidates[RandomSource.Next(candidates.Count)];
         sprite = chosen.background.image.sprite;
         gameSize = chosen.background.rectTransform.rect.size;
         if (gameSize.x <= 0f || gameSize.y <= 0f)

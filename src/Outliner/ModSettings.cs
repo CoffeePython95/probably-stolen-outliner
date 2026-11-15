@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
@@ -8,6 +9,7 @@ internal static class ModSettings
 {
     private const string AppearanceSection = "Search box";
     private const string HighlightSection = "Highlights";
+    private const string CustomerSection = "Customer wants";
     private const string HotkeySection = "Hotkey";
 
     private sealed class WarningConfig
@@ -21,6 +23,7 @@ internal static class ModSettings
         internal ConfigEntry<int> Width;
         internal ConfigEntry<string> Color;
         internal ConfigEntry<bool> Icon;
+        internal ConfigEntry<bool> Containers;
 
         internal WarningConfig(WarningKind kind, string section, string prefix, string defaultColor)
         {
@@ -53,11 +56,23 @@ internal static class ModSettings
 
     private static ConfigEntry<string> borderColor;
     private static ConfigEntry<float> borderWidth;
+    private static ConfigEntry<string> customerColor;
+    private static ConfigEntry<int> customerWidth;
+    private static ConfigEntry<bool> customerOutline;
     private static ConfigEntry<int> panelX;
     private static ConfigEntry<int> panelY;
     private static ConfigEntry<int> panelWidth;
     private static ConfigEntry<string> hotkey;
+    private static ConfigEntry<string> warningPriority;
     private static WarningConfig[] warningConfigs;
+
+    internal static readonly WarningKind[] DefaultWarningPriority =
+    {
+        WarningKind.Contraband,
+        WarningKind.Stolen,
+        WarningKind.Power,
+        WarningKind.Broken
+    };
 
     internal static void Initialize()
     {
@@ -106,6 +121,30 @@ internal static class ModSettings
             1f,
             6f,
             () => "Changes how thick the outline is. The preview below updates with it.");
+
+        customerColor = config.Define(
+            "customer_color",
+            "#44DD77",
+            CustomerSection,
+            () => "Color",
+            null,
+            () => "Colour of the contour on items the current customer wants to buy.");
+
+        customerWidth = config.Define(
+            "customer_width",
+            1,
+            CustomerSection,
+            () => "Outline width",
+            1,
+            6,
+            () => "Thickness of the customer-wanted contour.");
+
+        customerOutline = config.Define(
+            "customer_outline",
+            true,
+            CustomerSection,
+            () => "Show outline",
+            () => "Draw a separate green contour on items the current customer wants to buy.");
 
         warningConfigs = new[]
         {
@@ -163,8 +202,25 @@ internal static class ModSettings
                 true,
                 warning.Section,
                 () => "Show icon",
-                () => "Show the warning badge in the item's top-right corner.");
+                () => "Show the warning icon in the item's top-right corner.");
+
+            bool containersDefault = warning.Kind == WarningKind.Stolen ||
+                                     warning.Kind == WarningKind.Contraband;
+            warning.Containers = config.Define(
+                warning.Prefix + "_containers",
+                containersDefault,
+                warning.Section,
+                () => "Show on containers",
+                () => "Also mark enclosing containers that contain an item with this warning.");
         }
+
+        warningPriority = config.Define(
+            "warning_priority",
+            "contraband,stolen,power,broken",
+            "Warnings: Priority",
+            () => "Outline priority",
+            null,
+            () => "Drag the rows to choose which warning colour is shown when an item has more than one warning.");
 
         hotkey = config.Define(
             "toggle_key",
@@ -213,6 +269,25 @@ internal static class ModSettings
         get { return ParseColor(borderColor != null ? borderColor.Value : null, Color.white); }
     }
 
+    internal static bool CustomerOutlineEnabled
+    {
+        get { return customerOutline == null || customerOutline.Value; }
+    }
+
+    internal static int CustomerWidth
+    {
+        get
+        {
+            int value = customerWidth != null ? customerWidth.Value : 1;
+            return Mathf.Clamp(value, 1, 6);
+        }
+    }
+
+    internal static Color CustomerColor
+    {
+        get { return ParseColor(customerColor != null ? customerColor.Value : "#44DD77", new Color32(68, 221, 119, 255)); }
+    }
+
     internal static bool WarningOutlineEnabled(WarningKind kind)
     {
         WarningConfig warning = FindWarning(kind);
@@ -233,11 +308,80 @@ internal static class ModSettings
             : 2;
     }
 
+    internal static bool WarningContainersEnabled(WarningKind kind)
+    {
+        WarningConfig warning = FindWarning(kind);
+        return warning != null && warning.Containers != null && warning.Containers.Value;
+    }
+
     internal static Color WarningColor(WarningKind kind)
     {
         WarningConfig warning = FindWarning(kind);
         string raw = warning != null && warning.Color != null ? warning.Color.Value : null;
         return ParseColor(raw, WarningStyle.KindColor(kind));
+    }
+
+    internal static WarningKind[] WarningPriority
+    {
+        get
+        {
+            List<WarningKind> order = new List<WarningKind>(4);
+            string raw = warningPriority != null ? warningPriority.Value : null;
+            if (!string.IsNullOrEmpty(raw))
+            {
+                string[] parts = raw.Split(',');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    WarningKind kind = ParseWarning(parts[i]);
+                    if (kind != WarningKind.None && !order.Contains(kind))
+                    {
+                        order.Add(kind);
+                    }
+                }
+            }
+
+            for (int i = 0; i < DefaultWarningPriority.Length; i++)
+            {
+                if (!order.Contains(DefaultWarningPriority[i]))
+                {
+                    order.Add(DefaultWarningPriority[i]);
+                }
+            }
+
+            return order.ToArray();
+        }
+    }
+
+    internal static string WarningPriorityString
+    {
+        get
+        {
+            WarningKind[] order = WarningPriority;
+            string[] names = new string[order.Length];
+            for (int i = 0; i < order.Length; i++)
+            {
+                names[i] = order[i].ToString().ToLowerInvariant();
+            }
+
+            return string.Join(",", names);
+        }
+    }
+
+    private static WarningKind ParseWarning(string raw)
+    {
+        switch (raw.Trim().ToLowerInvariant())
+        {
+            case "contraband":
+                return WarningKind.Contraband;
+            case "stolen":
+                return WarningKind.Stolen;
+            case "power":
+                return WarningKind.Power;
+            case "broken":
+                return WarningKind.Broken;
+            default:
+                return WarningKind.None;
+        }
     }
 
     internal static string WarningColorHex(WarningKind kind)
@@ -265,6 +409,18 @@ internal static class ModSettings
         }
 
         return null;
+    }
+
+    internal static void Save()
+    {
+        try
+        {
+            ModHelper.GetConfig(ModEntry.ModId).Save();
+        }
+        catch
+        {
+            // The next normal settings apply will persist the value.
+        }
     }
 
     internal static void SetPanelPosition(Vector2 position)

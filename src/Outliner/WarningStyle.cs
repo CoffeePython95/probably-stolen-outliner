@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 namespace Outliner;
@@ -15,9 +16,9 @@ internal enum WarningKind
 }
 
 /// <summary>
-/// Single-colour warning symbols. Each icon is a 32x32 point-filtered silhouette
-/// filled with the same colour as its outline; negative details are transparent
-/// cut-outs, so the icon contains no separate black or white accents.
+/// Warning symbols. Each icon is a 32x32 point-filtered mask with a fixed black
+/// outline and transparent holes; the remaining pixels are tinted with the
+/// configured colour for that warning category.
 /// </summary>
 internal static class WarningStyle
 {
@@ -29,7 +30,7 @@ internal static class WarningStyle
         WarningKind.Broken
     };
 
-    private const int IconSize = 32;
+    private const int IconSize = 24;
     private const float Center = 16f;
 
     private static readonly Dictionary<WarningKind, Dictionary<int, Sprite>> Icons =
@@ -37,6 +38,7 @@ internal static class WarningStyle
 
     private static readonly List<Sprite> Sprites = new List<Sprite>();
     private static readonly List<Texture2D> Textures = new List<Texture2D>();
+    private static readonly Color32 Dark = new Color32(8, 10, 14, 255);
 
 
 
@@ -157,97 +159,130 @@ internal static class WarningStyle
 
     private static Color32[] BuildPixels(WarningKind kind, Color32 color)
     {
-        bool[] fill = new bool[IconSize * IconSize];
-        bool[] cut = new bool[IconSize * IconSize];
+        string resource = ResourceFor(kind);
+        if (resource == null)
+        {
+            return new Color32[IconSize * IconSize];
+        }
 
+        try
+        {
+            using (Stream stream = typeof(WarningStyle).Assembly.GetManifestResourceStream(resource))
+            {
+                if (stream == null)
+                {
+                    ModEntry.WarnOnce("Missing embedded warning icon: " + resource);
+                    return new Color32[IconSize * IconSize];
+                }
+
+                byte[] data = new byte[stream.Length];
+                int read = 0;
+                while (read < data.Length)
+                {
+                    int count = stream.Read(data, read, data.Length - read);
+                    if (count <= 0)
+                    {
+                        break;
+                    }
+
+                    read += count;
+                }
+
+                Texture2D loaded = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (!loaded.LoadImage(data) || loaded.width != IconSize || loaded.height != IconSize)
+                {
+                    UnityEngine.Object.Destroy(loaded);
+                    ModEntry.WarnOnce("Invalid embedded warning icon: " + resource);
+                    return new Color32[IconSize * IconSize];
+                }
+
+                Color32[] source = loaded.GetPixels32();
+                UnityEngine.Object.Destroy(loaded);
+
+                Color32 black = new Color32(0, 0, 0, 255);
+                Color32[] pixels = new Color32[source.Length];
+                for (int i = 0; i < source.Length; i++)
+                {
+                    Color32 pixel = source[i];
+                    if (pixel.a == 0)
+                    {
+                        continue;
+                    }
+
+                    if (pixel.r <= 8 && pixel.g <= 8 && pixel.b <= 8)
+                    {
+                        pixels[i] = black;
+                    }
+                    else
+                    {
+                        pixels[i] = new Color32(color.r, color.g, color.b, 255);
+                    }
+                }
+
+                return pixels;
+            }
+        }
+        catch (Exception ex)
+        {
+            ModEntry.Error(ex, "Could not load warning icon " + kind);
+            return new Color32[IconSize * IconSize];
+        }
+    }
+
+    private static string ResourceFor(WarningKind kind)
+    {
         switch (kind)
         {
             case WarningKind.Power:
-                DrawPower(fill, cut);
-                break;
+                return "Outliner.icons.power.png";
             case WarningKind.Stolen:
-                DrawStolen(fill, cut);
-                break;
+                return "Outliner.icons.stolen.png";
             case WarningKind.Contraband:
-                DrawContraband(fill, cut);
-                break;
+                return "Outliner.icons.contraband.png";
             case WarningKind.Broken:
-                DrawBroken(fill, cut);
-                break;
+                return "Outliner.icons.broken.png";
+            default:
+                return null;
         }
-
-        // Negative space is transparent, not black: the whole icon is one
-        // colour. The item window paints through the holes.
-        for (int i = 0; i < fill.Length; i++)
-        {
-            if (cut[i])
-            {
-                fill[i] = false;
-            }
-        }
-
-        Color32[] pixels = new Color32[IconSize * IconSize];
-        for (int y = 0; y < IconSize; y++)
-        {
-            for (int x = 0; x < IconSize; x++)
-            {
-                if (fill[(y * IconSize) + x])
-                {
-                    pixels[((IconSize - 1 - y) * IconSize) + x] = color;
-                }
-            }
-        }
-
-        return pixels;
     }
 
     private static void DrawPower(bool[] fill, bool[] cut)
     {
-        FillRect(fill, 10, 8, 13, 22);
-        FillRect(fill, 14, 3, 5, 6);
-        FillRect(cut, 14, 12, 5, 14);
+        // Horizontal empty battery with a clear terminal and hollow body.
+        FillRect(fill, 4, 10, 19, 12);
+        FillRect(fill, 23, 14, 5, 4);
+        FillRect(cut, 7, 13, 13, 6);
+        FillRect(cut, 22, 13, 2, 6);
+        FillRect(cut, 6, 10, 1, 12);
+        FillRect(cut, 6, 21, 15, 1);
     }
 
-    private static void DrawStolen(bool[] fill, bool[] cut)
+    private static void DrawStolen(bool[] fill, bool[] cut, bool[] highlight)
     {
-        FillEllipse(fill, 16f, 15f, 14f, 6.2f);
-        FillPolygon(
-            fill,
-            new[]
-            {
-                new Vector2(2f, 15f),
-                new Vector2(8f, 20f),
-                new Vector2(16f, 16f),
-                new Vector2(24f, 20f),
-                new Vector2(30f, 15f),
-                new Vector2(27f, 12f),
-                new Vector2(20f, 14f),
-                new Vector2(16f, 12f),
-                new Vector2(12f, 14f),
-                new Vector2(5f, 12f)
-            });
-        FillPolygon(
-            cut,
-            new[]
-            {
-                new Vector2(5f, 13.5f),
-                new Vector2(13f, 14.5f),
-                new Vector2(13f, 17f),
-                new Vector2(6f, 17f)
-            });
-        FillPolygon(
-            cut,
-            new[]
-            {
-                new Vector2(27f, 13.5f),
-                new Vector2(19f, 14.5f),
-                new Vector2(19f, 17f),
-                new Vector2(26f, 17f)
-            });
+        // Open gloved hand: four separated fingers and a thumb, with a wrist
+        // cuff. The black keyline supplies the finger separation at icon size.
+        FillEllipse(fill, 16f, 23f, 8.5f, 6.5f);
+        FillRect(fill, 8, 20, 16, 8);
+
+        FillRect(fill, 8, 8, 3, 14);
+        FillEllipse(fill, 9.5f, 9f, 1.5f, 1.5f);
+        FillRect(fill, 13, 4, 3, 18);
+        FillEllipse(fill, 14.5f, 5f, 1.5f, 1.5f);
+        FillRect(fill, 18, 5, 3, 17);
+        FillEllipse(fill, 19.5f, 6f, 1.5f, 1.5f);
+        FillRect(fill, 23, 10, 3, 12);
+        FillEllipse(fill, 24.5f, 11f, 1.5f, 1.5f);
+
+        DrawThickLine(fill, 8f, 22f, 1.5f, 14f, 2.3f);
+        FillEllipse(fill, 1.2f, 13f, 2.2f, 2.3f);
+
+        FillRect(cut, 10, 29, 13, 2);
     }
 
-    private static void DrawContraband(bool[] fill, bool[] cut)
+    private static void DrawContraband(bool[] fill, bool[] cut, bool[] highlight)
     {
+        // Police shield with a hollow centre and a six-point badge star. The
+        // star is a positive shape so it stays legible at the 24 px icon size.
         FillPolygon(
             fill,
             new[]
@@ -260,26 +295,39 @@ internal static class WarningStyle
                 new Vector2(3f, 7f)
             });
 
-        Vector2[] star = new Vector2[10];
-        for (int i = 0; i < 10; i++)
+        FillPolygon(
+            cut,
+            new[]
+            {
+                new Vector2(16f, 5f),
+                new Vector2(26f, 9.5f),
+                new Vector2(24.5f, 18.5f),
+                new Vector2(16f, 27.5f),
+                new Vector2(7.5f, 18.5f),
+                new Vector2(6f, 9.5f)
+            });
+
+        Vector2[] star = new Vector2[12];
+        for (int i = 0; i < star.Length; i++)
         {
-            float radius = (i & 1) == 0 ? 7.5f : 3.3f;
-            float angle = (-90f + (i * 36f)) * Mathf.Deg2Rad;
+            float radius = (i & 1) == 0 ? 8.2f : 4.4f;
+            float angle = (-90f + (i * 30f)) * Mathf.Deg2Rad;
             star[i] = new Vector2(
                 16f + (radius * Mathf.Cos(angle)),
                 15.5f + (radius * Mathf.Sin(angle)));
         }
 
-        FillPolygon(cut, star);
+        FillPolygon(highlight, star);
     }
 
     private static void DrawBroken(bool[] fill, bool[] cut)
     {
-        // Eight-tooth gear with one tooth missing and a crack reaching the
-        // central hole. This reads as a damaged gear rather than a starburst.
+        // Symmetrical gear with the top tooth missing and a vertical split
+        // through the central hole. Both signs of damage sit on the centre
+        // line, so the remaining silhouette stays balanced.
         for (int i = 0; i < 8; i++)
         {
-            if (i == 1)
+            if (i == 0)
             {
                 continue;
             }
@@ -287,10 +335,10 @@ internal static class WarningStyle
             float angle = i * 45f;
             Vector2[] tooth =
             {
-                Rotate(new Vector2(-2.6f, -14f), angle),
-                Rotate(new Vector2(2.6f, -14f), angle),
-                Rotate(new Vector2(2.6f, -9f), angle),
-                Rotate(new Vector2(-2.6f, -9f), angle)
+                Rotate(new Vector2(-2.7f, -14f), angle),
+                Rotate(new Vector2(2.7f, -14f), angle),
+                Rotate(new Vector2(2.7f, -9f), angle),
+                Rotate(new Vector2(-2.7f, -9f), angle)
             };
 
             FillPolygon(
@@ -305,10 +353,9 @@ internal static class WarningStyle
         }
 
         FillEllipse(fill, Center, Center, 10.5f, 10.5f);
-        FillEllipse(cut, Center, Center, 4.4f, 4.4f);
-        DrawThickLine(cut, 20f, 4f, 16f, 10f, 1.6f);
-        DrawThickLine(cut, 16f, 10f, 19f, 15f, 1.6f);
-        DrawThickLine(cut, 19f, 15f, 16f, 16f, 1.6f);
+        FillEllipse(cut, Center, Center, 5.2f, 5.2f);
+        DrawThickLine(cut, Center, 4f, Center, 10.8f, 1.2f);
+        DrawThickLine(cut, Center, 21.2f, Center, 28f, 1.2f);
     }
 
     private static void FillRect(bool[] mask, int x, int y, int width, int height)
@@ -420,6 +467,34 @@ internal static class WarningStyle
         float sin = Mathf.Sin(radians);
         float cos = Mathf.Cos(radians);
         return new Vector2((point.x * cos) - (point.y * sin), (point.x * sin) + (point.y * cos));
+    }
+
+    private static bool HasFillNear(bool[] fill, int x, int y)
+    {
+        for (int dy = -2; dy <= 2; dy++)
+        {
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                if ((dx * dx) + (dy * dy) > 5)
+                {
+                    continue;
+                }
+
+                int sampleX = x + dx;
+                int sampleY = y + dy;
+                if (sampleX < 0 || sampleY < 0 || sampleX >= IconSize || sampleY >= IconSize)
+                {
+                    continue;
+                }
+
+                if (fill[(sampleY * IconSize) + sampleX])
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static void SetMask(bool[] mask, int x, int y)

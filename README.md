@@ -2,7 +2,7 @@
 
 Author: **PtrkPtrk**
 
-A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable solid outline around every match, every container that holds a match, and the storage tab containing it. It also flags machines with insufficient energy, exposed stolen or contraband items and their containers, items with zero durability, and empty small item packages.
+A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a rectangular search highlight around every match, every container that holds a match, and a simple border on the storage tab containing it. It also draws a separate green contour on items the current customer wants to buy, flags machines with insufficient energy, stolen or contraband items and their security-searchable containers, items with zero durability, and empty small item packages.
 
 The mod uses the game's built-in mod loader and UI. It does not need BepInEx, MelonLoader, or any injected DLL.
 
@@ -12,19 +12,20 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match gets a simple four-edge border; the currently open tab keeps its normal styling.
-- **Solid sprite outline**: generated from the item sprite's alpha, with a small transparent gap, so it follows the actual art instead of the rectangular inventory slot. Outlines stay above the items in their own window, below other overlapping windows, and move with the window.
+- **Rectangular search highlight**: a plain solid rectangle around the item's grid footprint, even when the sprite is irregular. Normal matches are drawn tightly inside the slot edge so adjacent rectangles do not encroach; when a warning ring is also present, the rectangle expands to become the outermost outline. It stays inside the item's window, above item art, below overlapping windows, and moves with the window.
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
-- **Actionable warning badges and outlines**, always active while the store inventory is open:
-  - **No energy** (amber empty-battery icon): a powered-on machine whose local cell or share of the power pool cannot cover its next work cycle. The warning also appears on every enclosing container.
-  - **Stolen** (rose masked-thief icon): a stolen item with heat that security can currently find. The item and every enclosing container are outlined.
-  - **Contraband** (red police-badge icon): contraband that security can currently find, again including every enclosing container.
-  - **Broken / empty** (coral cracked-gear icon): an item whose real durability has reached zero, or a small item package such as a tablet bottle, seed packet, test-strip vial or beer case that has no contents left.
-- **Search has visual priority**: search rings sit closest to the item art, warning rings nest outside them, and search rings are explicitly kept above warning rings. Warning icons stay in the item's top-right corner, inset from the outline.
+- **Actionable warning icons and one priority outline**, always active while the store inventory is open:
+  - **No energy** (amber empty-battery icon): a powered-on machine whose local cell or share of the power pool cannot cover its next work cycle. By default it is shown only on the machine; an option can extend it to enclosing containers.
+  - **Stolen** (rose masked-thief icon): a stolen item with heat. The item is always outlined; enclosing containers are outlined only when security can search them.
+  - **Contraband** (red shield icon): contraband is always outlined on the item itself; enclosing containers are outlined only when security can search them.
+  - **Broken / empty** (coral cracked-gear icon): an item whose real durability has reached zero, or a small item package such as a tablet bottle, seed packet, test-strip vial or beer case that has no contents left. By default it is shown only on the item; an option can extend it to containers.
+- **Customer wants**: a separate green contour on items the current customer is willing to buy. It has its own color, width and outline toggle, does not use warning priority, and can appear alongside the search rectangle and warning ring. It always looks through containers: a wanted item inside a bag or box is detected, and its enclosing containers are also outlined.
+- **Search is the outermost outline**: the warning ring hugs the item, while the rectangular search highlight wraps outside it. Warning icons stay in the item's top-right corner, separated from the outline by a black keyline.
 - **Per-warning appearance controls**: each warning has its own colour, whole-number width, outline toggle, and icon toggle in the Mods settings.
 - **Hidden items stay safe**: items inside secret stashes, inside the closed wallpaper hole, or behind a lock are not treated as exposed. The wallpaper-hole contents start warning only while the poster is pulled open, matching the game's security-search reachability.
-- **Interactive color swatches plus custom hex**: 16 actual presets. The hovered swatch grows most, nearby swatches grow less, and the selected swatch gets a contrasting outline; the custom hex field mirrors the chosen color.
+- **Static color swatches plus custom hex**: 16 square presets shared by the search highlight and all four warning categories. Swatches stay at a fixed size, the selected swatch gets a contrasting outline, and the custom hex field mirrors the chosen color.
 - **Configurable hotkey** with a safe default. Click the key button and press the key you want. The current search key is also shown in the game's load-time Keyboard Shortcuts overlay.
 
 ## Search rules
@@ -104,7 +105,7 @@ Do not place the ZIP itself inside `Mods`; extract it first.
 5. Press **Enter** again or `Escape` to close the search. The query is cleared on close.
 6. Clicking elsewhere does not close the box, so you can inspect or open a highlighted container while the search remains active.
 
-Warning icons and outlines are independent of the search box and remain visible during normal play. If an item is both a search match and a warning target, the search ring stays closest to the art and above the warning rings; the warning badge row stays in the top-right corner.
+Warning icons and outlines are independent of the search box and remain visible during normal play. If an item is both a search match and a warning target, the warning ring hugs the item and the search rectangle wraps outside it, so the search highlight is the outermost outline; the warning icon row stays in the top-right corner.
 
 The search box is attached to the main inventory grid and defaults to the bottom-left of the grid. Click and drag its dark background to move it anywhere on the inventory. Its position is saved automatically in the mod config.
 
@@ -120,29 +121,34 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | --- | --- | --- |
 | Search box position | Bottom left | Drag the search box background or magnifier to move it. The position is saved automatically. |
 | Search box width | 320 | Slider range; a game-styled preview appears below at 1.5x scale and updates while dragging. |
-| Color | White | Click an actual color swatch. The hovered swatch grows most, nearby swatches grow progressively less, and the selected swatch is outlined. |
+| Color | White | Click a fixed-size color swatch. The selected swatch is outlined; there is no hover resize animation. |
 | Custom hex color | `#FFFFFF` | Selecting a swatch writes its hex here; typing a valid hex updates the field preview. |
 | Outline width | 1 px | Whole-number width from 1 to 6. The value beside the slider shows the current width; the item preview below it updates with it. |
-| Warning outline | On | Per warning: enable or disable its outline ring. |
+| Warning outline | On | Per warning: enable or disable its outline ring; dependent width/color rows gray out when off. |
 | Warning width | 1 px | Per warning: whole-number outline width from 1 to 6. |
-| Warning color | Category colour | Per warning: hex colour used for both the outline and the icon. |
-| Warning icon | On | Per warning: enable or disable its top-right badge. |
+| Warning color | Category colour | Per warning: swatch/hex colour used for both the outline and the icon; the row is indented under its toggle. |
+| Warning icon | On | Per warning: enable or disable its top-right icon; the container row grays out when off. |
+| Customer outline | On | Separate contour for items the current customer wants to buy. |
+| Customer color | Green | Colour of the customer-want contour. |
+| Customer width | 1 px | Width from 1 to 6 px. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
-The color row is a row of actual square color swatches. Pointer proximity is sampled continuously across the row, so moving between two colours does not flicker: the nearest swatch grows most, neighbours grow by decreasing amounts, and the row has a fixed height. Swatches stay bottom-aligned, expand only upward/sideways, keep a 1:1 ratio, and the selected colour has a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5x and rotated clockwise when it is taller than wide, with the generated outline composited in. The preview reserves the maximum outline space, so changing outline width does not move the controls below, and it draws from a wider pool of small items. Each individual setting has its own square cycling-arrow reset button.
+The highlight color row is a row of fixed-size square color swatches. There is no pointer-proximity growth or moving animation; the selected swatch only gets a contrasting outline. Clicking a swatch writes the hex value into the custom field immediately; the field text and border use that color live. The four warning sections use the same static swatch style. The HIGHLIGHTS preview sits to the right of its heading at the same 1.5x item scale as the warning previews; large items stay large and small items stay small. It shows the current search rectangle and a random 2x2 item. There is no separate Preview block below the width slider, and the search outline width has no per-row reset button. Most settings have their own square cycling-arrow reset button; the HIGHLIGHTS outline-width row does not. The HIGHLIGHTS and warning section headers show a live preview at the right side of the heading. Previews use random 2x2 items, chosen without repeating within one settings window. Each warning preview shows that warning's current outline and icon; the HIGHLIGHTS preview shows the search rectangle. The outline-priority thumbnail list refreshes after settings are applied. Dependent warning rows are indented and gray out when their parent toggle is off.
 
 ### Warning meanings
 
 | Icon | Meaning | What is marked |
 | --- | --- | --- |
-| Amber empty battery | Machine cannot cover its next work cycle | The machine and all enclosing containers |
-| Rose masked thief | Stolen item with heat, currently exposed | The item and all enclosing containers |
-| Red police badge | Contraband, currently exposed | The item and all enclosing containers |
+| Amber empty battery | Machine cannot cover its next work cycle | The machine (and containers if enabled) |
+| Rose masked thief | Stolen item with heat | The item always; enclosing containers only if security can search them |
+| Red shield | Contraband | The item always; enclosing containers only if security can search them |
 | Coral cracked gear | Real durability is zero, or a small item package is empty | The item itself |
 
-An item can carry more than one icon. Up to two icons share a top-right row; three or four use a compact two-by-two cluster. Each icon uses only its warning colour; negative details are transparent cut-outs, so there is no white or black in the icon itself. Icons are inset from the outline and drawn on top, so they stay recognizable even when the two are close. Search rings are always placed inside the warning rings and brought to the top. Switching storage tabs refreshes all rings and icons immediately, so nothing remains on the previous tab. The four warning styles can be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, and icon on/off. Width sliders snap to steps and show the current value as `1 px`, `2 px`, and so on. Outlines default to `1 px`.
+An item can carry more than one icon. Up to two icons share a top-right row; three or four use a compact two-by-two cluster. Each icon is a 24 px PNG embedded in the DLL, with a fixed black outline and transparent holes. At runtime only the accent pixels are tinted with that category's configured outline colour. Icons are inset from the item edge so the warning ring and icon do not share the same space, and there is no filled backing circle.
 
-"Exposed" follows the game's security search rules. Items are not flagged while they are hidden (`ITEM_HIDDEN_TAG`), inside a smuggler bay / secret stash, behind a lock, in a locked container, or in the wallpaper hole while the poster is closed. Pulling the poster open makes the hole contents searchable, so their warnings appear.
+Each item gets at most **one warning outline**. Its colour is chosen from the configured priority list; the default order is **contraband, stolen, no-power, broken**. Search adds a separate rectangular highlight. Switching storage tabs refreshes all outlines and icons immediately, so nothing remains on the previous tab. The four warning styles can be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, icon on/off, and container visibility. Width sliders snap to steps and show the current value as `1 px`, `2 px`, and so on. Outlines default to `1 px`.
+
+Stolen and contraband **items** stay marked even when concealed. Their **containers** follow the game's security-search reachability: a container that is hidden, locked, a smuggler bay / secret stash, or still inside the closed wallpaper hole is not outlined. Pulling the poster open makes that container searchable again.
 
 ### Hotkey notes
 
@@ -213,17 +219,21 @@ src\Outliner\
   SearchPanel.cs         draggable native search field on the inventory grid
   SearchDragHandle.cs    search box dragging
   SearchMatcher.cs       word-prefix matcher and visible-tag extraction
-  HighlightController.cs outline lifecycle
-  SpriteOutline.cs       solid sprite-silhouette outline and nested warning rings
-  WarningController.cs   power, stolen, contraband, and durability detection
-  WarningOverlay.cs      per-item warning rings and top-right badges
-  WarningStyle.cs        warning colours and generated pixel icons
+  HighlightController.cs rectangular search-frame lifecycle
+  SearchFrame.cs         rectangular search highlight, outermost when needed
+  SpriteOutline.cs       one priority warning silhouette outline
+  WarningController.cs   power, stolen, contraband, durability, and empty-package detection
+  WarningOverlay.cs      one priority warning outline and top-right icons
+  WarningStyle.cs        warning colours and recoloured embedded icons
+  WarningPreviewUI.cs    live warning/highlight/customer previews
+  CustomerOutlineController.cs separate customer-want contour
   TabHighlighter.cs      multi-tab storage tab highlighting
   ColorPickerUI.cs       color swatches and custom hex field
   ColorRowProximity.cs   continuous pointer-to-swatch proximity
   SmoothSwatchSize.cs    smooth swatch resize animation
   SettingsUI.cs          custom settings rows with per-setting reset buttons
-  PreviewUI.cs           1.5x game-sized outline preview
+  PreviewUI.cs           1.5x random item preview
+  PriorityListUI.cs      draggable warning-priority list
   KeyCaptureBehaviour.cs key rebinding capture
   ResetIcon.cs           generated square reset icon
   ShortcutHintUI.cs      search key in the shortcut overlay
@@ -285,7 +295,7 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
   %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\Player.log
   ```
 
-  Look for `Outliner.dll`, `Harmony: 12 method(s) patched`, and `Outliner enabled`.
+  Look for `Outliner.dll`, `Harmony: 15 method(s) patched`, and `Outliner enabled`.
 
 ### The mod is listed but disabled or refuses to load
 
@@ -329,7 +339,7 @@ The mod's own settings labels are currently English-only; there is no separate m
 - References game assemblies at build time only. No game assemblies are redistributed.
 - Does not modify save data.
 - Settings are stored as ordinary mod config JSON.
-- Item outlines are generated from the sprite alpha at runtime, with a GPU readback fallback for non-readable textures. An earlier contour-based implementation was inspired by the workshop mod **CustomerHighlight**.
+- Warning silhouettes are generated from the sprite alpha at runtime, with a GPU readback fallback for non-readable textures. The search highlight is a plain rectangle and does not use sprite alpha. An earlier contour-based implementation was inspired by the workshop mod **CustomerHighlight**.
 
 ## Credits
 

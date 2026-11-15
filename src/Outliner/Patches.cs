@@ -32,6 +32,7 @@ internal static class GameItemElementGeometryPatch
     internal static void Postfix(GameItemElement __instance)
     {
         HighlightController.GeometryChanged(__instance);
+        CustomerOutlineController.GeometryChanged(__instance);
         WarningController.GeometryChanged(__instance);
     }
 }
@@ -43,6 +44,7 @@ internal static class GameItemElementBackgroundPatch
     internal static void Postfix(GameItemElement __instance, bool __0)
     {
         HighlightController.BackgroundChanged(__instance, __0);
+        CustomerOutlineController.BackgroundChanged(__instance, __0);
         WarningController.BackgroundChanged(__instance, __0);
     }
 }
@@ -54,6 +56,7 @@ internal static class GameItemElementDestroyPatch
     internal static void Prefix(GameItemElement __instance)
     {
         HighlightController.ItemDestroyed(__instance);
+        CustomerOutlineController.ItemDestroyed(__instance);
         WarningController.ItemDestroyed(__instance);
     }
 }
@@ -149,6 +152,105 @@ internal static class ModConfigWindowBuildEntryPatch
         return false;
     }
 }
+[HarmonyPatch(typeof(CustomUIBuilder), "AddHeader", new Type[]
+{
+    typeof(string),
+    typeof(string)
+})]
+internal static class CustomUIWarningHeaderPatch
+{
+    [HarmonyPostfix]
+    internal static void Postfix(CustomUIBuilder __instance, string text)
+    {
+        if (!string.IsNullOrEmpty(text) &&
+            text.Equals("HIGHLIGHTS", StringComparison.OrdinalIgnoreCase))
+        {
+            WarningPreviewUI.AddHighlightHeaderPreview(__instance);
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(text) &&
+            text.Equals("CUSTOMER WANTS", StringComparison.OrdinalIgnoreCase))
+        {
+            WarningPreviewUI.AddCustomerHeaderPreview(__instance);
+            return;
+        }
+
+        WarningKind kind = WarningKindForHeader(text);
+        if (kind == WarningKind.None)
+        {
+            return;
+        }
+
+        WarningPreviewUI.AddHeaderPreview(__instance, kind);
+    }
+
+    private static WarningKind WarningKindForHeader(string text)
+    {
+        if (string.IsNullOrEmpty(text) ||
+            !text.StartsWith("WARNINGS:", StringComparison.OrdinalIgnoreCase))
+        {
+            return WarningKind.None;
+        }
+
+        if (text.IndexOf("NO ENERGY", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return WarningKind.Power;
+        }
+
+        if (text.IndexOf("STOLEN", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return WarningKind.Stolen;
+        }
+
+        if (text.IndexOf("CONTRABAND", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return WarningKind.Contraband;
+        }
+
+        if (text.IndexOf("BROKEN", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return WarningKind.Broken;
+        }
+
+        return WarningKind.None;
+    }
+}
+
+[HarmonyPatch(typeof(ModConfigWindow), "Apply", new Type[]
+{
+    typeof(CustomUIWindow),
+    typeof(ModConfig)
+})]
+internal static class ModConfigWindowApplyPatch
+{
+    [HarmonyPostfix]
+    internal static void Postfix(ModConfig config)
+    {
+        if (config != null && config.ModId == ModEntry.ModId)
+        {
+            WarningPreviewUI.RefreshAll();
+        }
+    }
+}
+
+[HarmonyPatch(typeof(ModConfigWindow), "ResetWidgets", new Type[]
+{
+    typeof(CustomUIWindow),
+    typeof(ModConfig)
+})]
+internal static class ModConfigWindowResetPatch
+{
+    [HarmonyPostfix]
+    internal static void Postfix(ModConfig config)
+    {
+        if (config != null && config.ModId == ModEntry.ModId)
+        {
+            WarningPreviewUI.RefreshAll();
+        }
+    }
+}
+
 [HarmonyPatch(typeof(StoreUIManager), "Update", new Type[] { })]
 internal static class StoreUIManagerUpdatePatch
 {

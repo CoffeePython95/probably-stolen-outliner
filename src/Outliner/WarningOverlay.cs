@@ -5,17 +5,17 @@ using UnityEngine.UI;
 namespace Outliner;
 
 /// <summary>
-/// Per-item warning visuals: one nested silhouette ring per active warning
-/// and a small badge row in the item's top-right corner. Everything is
-/// parented to the owning PixelWindow so it clips and moves with the window.
+/// Per-item warning visuals: one silhouette ring determined by the configured
+/// priority, plus one icon per enabled warning in the item's top-right corner.
+/// Everything is parented to the owning PixelWindow so it clips and moves with
+/// the window.
 /// </summary>
 internal sealed class WarningOverlay
 {
     private readonly GameItemElement element;
     private readonly TreeNodeRender background;
-    private readonly Dictionary<WarningKind, SpriteOutline> outlines =
-        new Dictionary<WarningKind, SpriteOutline>();
     private readonly List<Image> badges = new List<Image>();
+    private SpriteOutline outline;
 
     private Transform badgeParent;
     private WarningKind currentFlags;
@@ -41,46 +41,71 @@ internal sealed class WarningOverlay
         }
 
         bool searchMatched = HighlightController.IsMatched(element);
-        int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 6);
-        int gap = searchMatched ? searchWidth + 2 : 1;
-
-        for (int i = 0; i < WarningStyle.DisplayOrder.Length; i++)
+        WarningKind top = TopPriorityKind(flags);
+        if (top == WarningKind.None)
         {
-            WarningKind kind = WarningStyle.DisplayOrder[i];
-            bool active = WarningStyle.Has(flags, kind) && ModSettings.WarningOutlineEnabled(kind);
-            if (!outlines.TryGetValue(kind, out SpriteOutline outline))
-            {
-                if (!active)
-                {
-                    continue;
-                }
-
-                outline = new SpriteOutline(background);
-                outlines.Add(kind, outline);
-            }
-
-            if (!active)
+            if (outline != null)
             {
                 outline.Hide();
-                continue;
             }
 
-            int warningWidth = ModSettings.WarningWidth(kind);
-            outline.SetExtraGap(gap);
-            outline.SetStyle(ModSettings.WarningColor(kind), warningWidth);
+            if (searchMatched)
+            {
+                int customerWidth = CustomerOutlineController.WantedWidth(element);
+                int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 6);
+                HighlightController.SetSearchFrameGap(
+                    element,
+                    customerWidth > 0 ? customerWidth + searchWidth + 2f : 0f);
+            }
+        }
+        else
+        {
+            if (outline == null)
+            {
+                outline = new SpriteOutline(background);
+            }
+
+            int warningWidth = ModSettings.WarningWidth(top);
+            int customerWidth = CustomerOutlineController.WantedWidth(element);
+            if (searchMatched)
+            {
+                // Search is the outermost outline. Reserve enough room for the
+                // customer ring, the warning ring, and the search frame's own
+                // thickness so the lines never overlap.
+                int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 6);
+                float searchGap = customerWidth > 0
+                    ? customerWidth + warningWidth + searchWidth + 4f
+                    : warningWidth + searchWidth + 2f;
+                HighlightController.SetSearchFrameGap(element, searchGap);
+            }
+
+            outline.SetExtraGap(customerWidth > 0 ? customerWidth + 2 : 0);
+            outline.SetStyle(ModSettings.WarningColor(top), warningWidth);
             outline.Draw();
-            gap += warningWidth + 2;
         }
 
-        // The word-search outline always stays inside the warning rings and
-        // is explicitly brought above them when both are present.
-        HighlightController.BringMatchedOutlineToFront(element);
+        HighlightController.BringMatchedFrameToFront(element);
         UpdateBadges(flags, window);
+    }
+
+    private static WarningKind TopPriorityKind(WarningKind flags)
+    {
+        WarningKind[] order = ModSettings.WarningPriority;
+        for (int i = 0; i < order.Length; i++)
+        {
+            WarningKind kind = order[i];
+            if (WarningStyle.Has(flags, kind) && ModSettings.WarningOutlineEnabled(kind))
+            {
+                return kind;
+            }
+        }
+
+        return WarningKind.None;
     }
 
     internal void Hide()
     {
-        foreach (SpriteOutline outline in outlines.Values)
+        if (outline != null)
         {
             outline.Hide();
         }
@@ -108,12 +133,12 @@ internal sealed class WarningOverlay
 
     internal void Dispose()
     {
-        foreach (SpriteOutline outline in outlines.Values)
+        if (outline != null)
         {
             outline.Dispose();
+            outline = null;
         }
 
-        outlines.Clear();
         for (int i = 0; i < badges.Count; i++)
         {
             if (badges[i] != null)
@@ -269,10 +294,17 @@ internal sealed class WarningOverlay
         int columns = count <= 2 ? count : 2;
         int rows = Mathf.CeilToInt(count / (float)columns);
         float gap = count == 1 ? 0f : 1f;
-        float padding = count == 1 ? 3f : 1.5f;
+        float padding = count == 1
+            ? Mathf.Clamp(Mathf.Min(width, height) * 0.12f, 4f, 12f)
+            : 3f;
         float sizeByWidth = (width - (padding * 2f) - ((columns - 1) * gap)) / columns;
         float sizeByHeight = (height - (padding * 2f) - ((rows - 1) * gap)) / rows;
-        float badgeSize = Mathf.Clamp(Mathf.Min(sizeByWidth, sizeByHeight), 10f, 24f);
+        // Keep the 32 px source icon on a whole-pixel grid whenever the slot
+        // is large enough; the 1 px black keyline then survives point sampling.
+        float badgeSize = Mathf.Clamp(
+            Mathf.Round(Mathf.Min(sizeByWidth, sizeByHeight)),
+            12f,
+            24f);
         float totalWidth = (columns * badgeSize) + ((columns - 1) * gap);
         float totalHeight = (rows * badgeSize) + ((rows - 1) * gap);
         float right = maxX - padding;
@@ -302,6 +334,9 @@ internal sealed class WarningOverlay
         Vector2 screenCenter,
         float screenSize)
     {
+        screenCenter = new Vector2(
+            Mathf.Round(screenCenter.x),
+            Mathf.Round(screenCenter.y));
         if (!RectTransformUtility.ScreenPointToWorldPointInRectangle(
                 target,
                 screenCenter,
@@ -330,7 +365,10 @@ internal sealed class WarningOverlay
             return;
         }
 
-        rect.sizeDelta = localSize;
+        // A square rect prevents accidental horizontal/vertical stretching
+        // of the pixel art when the target canvas has a different scale.
+        float side = Mathf.Min(localSize.x, localSize.y);
+        rect.sizeDelta = new Vector2(side, side);
         badge.enabled = true;
         rect.SetAsLastSibling();
     }
