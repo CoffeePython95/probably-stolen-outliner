@@ -45,6 +45,15 @@ internal static class ColorPickerUI
         builder.BeginRow(4f, TextAnchor.MiddleLeft);
         builder.AddLabel("Color", "label_color_swatches");
         builder.AddFlexibleSpace();
+        builder.AddImage((Sprite)null, 1f, 36f, "color_row_height");
+        CustomUIElement heightSpacer = builder.Last;
+        heightSpacer.SetFixedWidth(1f);
+        heightSpacer.SetPreferredSize(1f, 36f);
+        if (heightSpacer.image != null)
+        {
+            heightSpacer.image.color = Color.clear;
+            heightSpacer.image.raycastTarget = false;
+        }
 
         for (int i = 0; i < ModSettings.Palette.Length; i++)
         {
@@ -74,6 +83,7 @@ internal static class ColorPickerUI
             if (element.root != null)
             {
                 element.root.AddComponent<ColorSwatchHover>().Initialize(swatches.Count);
+                element.root.AddComponent<SmoothSwatchSize>().Initialize(26f, 24f);
             }
 
             swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 2f, false)));
@@ -207,11 +217,17 @@ internal static class ColorPickerUI
 
             float width = 26f + (selected ? 4f : 0f) + (14f * hover);
             float height = 24f + (selected ? 3f : 0f) + (8f * hover);
-            swatch.Element.SetFixedWidth(width);
-            swatch.Element.SetPreferredSize(width, height);
-            if (swatch.Element.root != null)
+            SmoothSwatchSize smooth = swatch.Element.root != null
+                ? swatch.Element.root.GetComponent<SmoothSwatchSize>()
+                : null;
+            if (smooth != null)
             {
-                swatch.Element.root.transform.localScale = Vector3.one;
+                smooth.SetTarget(width, height);
+            }
+            else
+            {
+                swatch.Element.SetFixedWidth(width);
+                swatch.Element.SetPreferredSize(width, height);
             }
         }
     }

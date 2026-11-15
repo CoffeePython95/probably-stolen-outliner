@@ -56,7 +56,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.1.0.zip`.
+1. Download or build `Outliner-2.1.1.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -110,12 +110,12 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | --- | --- | --- |
 | Search box position | Bottom left | Drag the search box background or magnifier to move it. The position is saved automatically. |
 | Search box width | 320 | Slider range; a game-styled preview appears below at 1.5x scale and updates while dragging. |
-| Color | White | Click an actual color swatch. The selected swatch grows and is outlined. |
+| Color | White | Click an actual color swatch. The hovered swatch grows most, nearby swatches grow progressively less, and the selected swatch is outlined. |
 | Custom hex color | `#FFFFFF` | Selecting a swatch writes its hex here; typing a valid hex updates the field preview. |
 | Outline width | 2.0 | Width of the solid sprite outline. The item preview below it updates with the width. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
-The color row is a row of actual color swatches, not color names. The selected swatch grows and pushes its neighbours aside, and gets a contrasting outline. Hovering no longer covers the swatch with a dark rectangle; the hovered color expands smoothly and its neighbours spread by decreasing amounts. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5x and rotated clockwise when it is taller than wide, with the generated outline composited in. The preview reserves the maximum outline space, so changing outline width does not move the controls below, and it draws from a wider pool of small items. Each individual setting has its own square cycling-arrow reset button.
+The color row is a row of actual color swatches, not color names. The selected swatch grows and pushes its neighbours aside, and gets a contrasting outline. Hovering no longer covers the swatch with a dark rectangle; the row has a fixed height and the hovered color expands smoothly while its neighbours spread by decreasing amounts. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5x and rotated clockwise when it is taller than wide, with the generated outline composited in. The preview reserves the maximum outline space, so changing outline width does not move the controls below, and it draws from a wider pool of small items. Each individual setting has its own square cycling-arrow reset button.
 
 ### Hotkey notes
 
@@ -158,7 +158,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.1.0.zip
+dist\Outliner-2.1.1.zip
 ```
 
 ### Build and install locally
@@ -189,12 +189,12 @@ src\Outliner\
   HighlightController.cs outline lifecycle
   SpriteOutline.cs       solid sprite-silhouette outline
   TabHighlighter.cs      multi-tab storage tab highlighting
-  ColorPickerUI.cs       color swatches and custom hex field
+  ColorPickerUI.cs       color swatches and custom hex field\n  ColorSwatchHover.cs    hover tracking for color swatches\n  SmoothSwatchSize.cs    smooth swatch resize animation
   SettingsUI.cs          custom settings rows with per-setting reset buttons
   PreviewUI.cs           1.5x game-sized outline preview
   KeyCaptureBehaviour.cs key rebinding capture
   ResetIcon.cs           generated square reset icon
-  ShortcutHintUI.cs      search key in the shortcut overlay
+  ShortcutHintUI.cs      search key in the shortcut overlay\n  TabBorderBehaviour.cs  simple four-edge storage-tab border
 package\
   manifest.xml
   preview.png
