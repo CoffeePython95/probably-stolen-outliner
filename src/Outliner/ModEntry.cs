@@ -45,6 +45,7 @@ public sealed class ModEntry : IMod
         OutlineController.Clear();
         WarningStyle.ClearCache();
         OutlineIcons.ClearCache();
+        OutlineIconBounds.ClearCache();
         SpriteOutline.ClearCache();
         GridOutline.ClearCache();
         Log.Log("Outliner disabled.");

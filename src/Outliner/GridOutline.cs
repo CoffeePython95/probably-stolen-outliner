@@ -347,10 +347,20 @@ internal sealed class GridOutline
 
             if (maxX > minX && maxY > minY)
             {
-                exclusions.Add(Rect.MinMaxRect(minX, minY, maxX, maxY));
+                Image badgeImage = badge.GetComponent<Image>();
+                Vector4 opaque = OutlineIconBounds.GetNormalized(badgeImage);
+                float width = maxX - minX;
+                float height = maxY - minY;
+                float left = minX + (width * opaque.x);
+                float bottom = minY + (height * opaque.y);
+                float right = minX + (width * opaque.z);
+                float top = minY + (height * opaque.w);
+                if (right > left && top > bottom)
+                {
+                    exclusions.Add(Rect.MinMaxRect(left, bottom, right, top));
+                }
             }
         }
-
     }
 
     private bool ConfigureTarget()

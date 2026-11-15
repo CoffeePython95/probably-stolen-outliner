@@ -229,6 +229,19 @@ internal sealed class SpriteOutline
                 continue;
             }
 
+            Image badgeImage = badge.GetComponent<Image>();
+            Vector4 opaque = OutlineIconBounds.GetNormalized(badgeImage);
+            float badgeWidth = maxX - minX;
+            float badgeHeight = maxY - minY;
+            float opaqueMinX = minX + (badgeWidth * opaque.x);
+            float opaqueMinY = minY + (badgeHeight * opaque.y);
+            float opaqueMaxX = minX + (badgeWidth * opaque.z);
+            float opaqueMaxY = minY + (badgeHeight * opaque.w);
+            minX = opaqueMinX;
+            minY = opaqueMinY;
+            maxX = opaqueMaxX;
+            maxY = opaqueMaxY;
+
             int xMin = Mathf.Clamp(
                 Mathf.FloorToInt((minX - localRect.xMin - 1f) * scaleX),
                 0,
