@@ -22,6 +22,7 @@ internal static class SearchController
         dirty = true;
         nextRefresh = 0f;
         tickFailureLogged = false;
+        WarningController.Enable();
     }
 
     internal static void Disable()
@@ -32,6 +33,7 @@ internal static class SearchController
         SearchPanel.Close();
         SearchPanel.Destroy();
         HighlightController.Clear();
+        WarningController.Clear();
     }
 
     internal static void Tick(EmporiumEntry entry)
@@ -44,6 +46,7 @@ internal static class SearchController
         try
         {
             HandleHotkey(entry);
+            WarningController.Tick(entry);
 
             if (!open)
             {
@@ -110,6 +113,7 @@ internal static class SearchController
         query = "";
         SearchPanel.Destroy();
         HighlightController.Clear();
+        WarningController.Clear();
     }
 
     private static void HandleHotkey(EmporiumEntry entry)
@@ -179,6 +183,7 @@ internal static class SearchController
         query = "";
         SearchPanel.Close();
         HighlightController.Clear();
+        WarningController.SearchStateChanged();
     }
 
     private static bool HasSelectedSelectable()

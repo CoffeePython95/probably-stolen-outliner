@@ -2,7 +2,7 @@
 
 Author: **PtrkPtrk**
 
-A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable solid outline around every match, every container that holds a match, and the storage tab containing it.
+A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory items by name or tag and draws a configurable solid outline around every match, every container that holds a match, and the storage tab containing it. It also flags machines with insufficient energy, exposed stolen or contraband items and their containers, and items with zero durability.
 
 The mod uses the game's built-in mod loader and UI. It does not need BepInEx, MelonLoader, or any injected DLL.
 
@@ -16,6 +16,13 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
+- **Actionable warning badges and outlines**, always active while the store inventory is open:
+  - **No energy** (amber bolt badge): a powered-on machine whose local cell or share of the power pool cannot cover its next work cycle.
+  - **Stolen** (rose hand badge): a stolen item with heat that security can currently find. The item and every enclosing container are outlined.
+  - **Contraband** (red crate badge): contraband that security can currently find, again including every enclosing container.
+  - **Broken** (coral cracked-heart badge): an item whose real durability has reached zero.
+- **Search has visual priority**: search rings sit closest to the item art, warning rings nest outside them, and search rings are explicitly kept above warning rings. Warning badges remain visible in the item's top-right corner.
+- **Hidden items stay safe**: items inside secret stashes, inside the closed wallpaper hole, or behind a lock are not treated as exposed. The wallpaper-hole contents start warning only while the poster is pulled open, matching the game's security-search reachability.
 - **Interactive color swatches plus custom hex**: 16 actual presets. The hovered swatch grows most, nearby swatches grow less, and the selected swatch gets a contrasting outline; the custom hex field mirrors the chosen color.
 - **Configurable hotkey** with a safe default. Click the key button and press the key you want. The current search key is also shown in the game's load-time Keyboard Shortcuts overlay.
 
@@ -56,7 +63,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.1.2.zip`.
+1. Download or build `Outliner-2.2.0.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -96,6 +103,8 @@ Do not place the ZIP itself inside `Mods`; extract it first.
 5. Press **Enter** again or `Escape` to close the search. The query is cleared on close.
 6. Clicking elsewhere does not close the box, so you can inspect or open a highlighted container while the search remains active.
 
+Warning badges and outlines are independent of the search box and remain visible during normal play. If an item is both a search match and a warning target, the search ring stays closest to the art and above the warning rings; the warning badge row stays in the top-right corner.
+
 The search box is attached to the main inventory grid and defaults to the bottom-left of the grid. Click and drag its dark background to move it anywhere on the inventory. Its position is saved automatically in the mod config.
 
 ## Settings
@@ -116,6 +125,19 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
 The color row is a row of actual square color swatches. Pointer proximity is sampled continuously across the row, so moving between two colours does not flicker: the nearest swatch grows most, neighbours grow by decreasing amounts, and the row has a fixed height. Swatches stay bottom-aligned, expand only upward/sideways, keep a 1:1 ratio, and the selected colour has a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5x and rotated clockwise when it is taller than wide, with the generated outline composited in. The preview reserves the maximum outline space, so changing outline width does not move the controls below, and it draws from a wider pool of small items. Each individual setting has its own square cycling-arrow reset button.
+
+### Warning meanings
+
+| Badge | Meaning | What is marked |
+| --- | --- | --- |
+| Amber bolt | Machine cannot cover its next work cycle | The machine itself |
+| Rose hand | Stolen item with heat, currently exposed | The item and all enclosing containers |
+| Red crate | Contraband, currently exposed | The item and all enclosing containers |
+| Coral cracked heart | Real durability is zero | The item itself |
+
+An item can carry more than one badge. Up to two badges share a top-right row; three or four use a compact two-by-two cluster. Each active warning also adds its own nested outline ring, using the same hue as the badge. Search rings are always placed inside the warning rings and brought to the top.
+
+"Exposed" follows the game's security search rules. Items are not flagged while they are hidden (`ITEM_HIDDEN_TAG`), inside a smuggler bay / secret stash, behind a lock, in a locked container, or in the wallpaper hole while the poster is closed. Pulling the poster open makes the hole contents searchable, so their warnings appear.
 
 ### Hotkey notes
 
@@ -158,7 +180,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.1.2.zip
+dist\Outliner-2.2.0.zip
 ```
 
 ### Build and install locally
@@ -187,7 +209,10 @@ src\Outliner\
   SearchDragHandle.cs    search box dragging
   SearchMatcher.cs       word-prefix matcher and visible-tag extraction
   HighlightController.cs outline lifecycle
-  SpriteOutline.cs       solid sprite-silhouette outline
+  SpriteOutline.cs       solid sprite-silhouette outline and nested warning rings
+  WarningController.cs   power, stolen, contraband, and durability detection
+  WarningOverlay.cs      per-item warning rings and top-right badges
+  WarningStyle.cs        warning colours and generated pixel icons
   TabHighlighter.cs      multi-tab storage tab highlighting
   ColorPickerUI.cs       color swatches and custom hex field
   ColorRowProximity.cs   continuous pointer-to-swatch proximity

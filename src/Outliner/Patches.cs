@@ -32,6 +32,7 @@ internal static class GameItemElementGeometryPatch
     internal static void Postfix(GameItemElement __instance)
     {
         HighlightController.GeometryChanged(__instance);
+        WarningController.GeometryChanged(__instance);
     }
 }
 
@@ -42,6 +43,7 @@ internal static class GameItemElementBackgroundPatch
     internal static void Postfix(GameItemElement __instance, bool __0)
     {
         HighlightController.BackgroundChanged(__instance, __0);
+        WarningController.BackgroundChanged(__instance, __0);
     }
 }
 
@@ -52,6 +54,7 @@ internal static class GameItemElementDestroyPatch
     internal static void Prefix(GameItemElement __instance)
     {
         HighlightController.ItemDestroyed(__instance);
+        WarningController.ItemDestroyed(__instance);
     }
 }
 

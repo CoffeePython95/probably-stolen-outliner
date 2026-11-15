@@ -53,6 +53,7 @@ internal static class HighlightController
 
             RemoveStaleFrames();
             TabHighlighter.Update(results);
+            WarningController.SearchStateChanged();
         }
         catch (Exception ex)
         {
@@ -129,6 +130,7 @@ internal static class HighlightController
         {
             outline.SetStyle(ModSettings.BorderColor, ModSettings.BorderWidth);
             outline.Draw();
+            WarningController.BringBadgesToFront();
         }
         catch (Exception ex)
         {
@@ -155,11 +157,25 @@ internal static class HighlightController
 
             outline.SetStyle(ModSettings.BorderColor, ModSettings.BorderWidth);
             outline.Draw();
+            WarningController.BringBadgesToFront();
         }
         catch (Exception ex)
         {
             outline.Hide();
             ModEntry.Error(ex, "Could not update item outline");
+        }
+    }
+
+    internal static bool IsMatched(GameItemElement element)
+    {
+        return element != null && Matched.Contains(element);
+    }
+
+    internal static void BringMatchedOutlineToFront(GameItemElement element)
+    {
+        if (element != null && Frames.TryGetValue(element, out SpriteOutline outline))
+        {
+            outline.BringToFront();
         }
     }
 

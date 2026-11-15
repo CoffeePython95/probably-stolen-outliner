@@ -22,6 +22,7 @@ internal sealed class SpriteOutline
     internal static int MaxPreviewMargin => GapPixels + 6 + 2;
     private const int MaxSpriteSize = 1024;
 
+    // Combined key: (extraGap << 8) | thickness.
     private static readonly Dictionary<Sprite, Dictionary<int, Generated>> Cache =
         new Dictionary<Sprite, Dictionary<int, Generated>>();
 
@@ -40,13 +41,16 @@ internal sealed class SpriteOutline
 
     private Sprite cachedSprite;
     private int cachedThickness = -1;
+    private int cachedExtraGap = -1;
+    private int extraGap;
     private bool visible;
     private Color color = Color.white;
     private float width = 3f;
 
-    internal SpriteOutline(TreeNodeRender background)
+    internal SpriteOutline(TreeNodeRender background, int extraGap = 0)
     {
         this.background = background;
+        this.extraGap = Mathf.Clamp(extraGap, 0, 24);
         CreateOutlineObject();
         Hide();
     }
@@ -55,6 +59,21 @@ internal sealed class SpriteOutline
     {
         color = value;
         width = Mathf.Clamp(valueWidth, 0.5f, 6f);
+        if (visible)
+        {
+            Apply();
+        }
+    }
+
+    internal void SetExtraGap(int value)
+    {
+        value = Mathf.Clamp(value, 0, 24);
+        if (extraGap == value)
+        {
+            return;
+        }
+
+        extraGap = value;
         if (visible)
         {
             Apply();
@@ -81,13 +100,15 @@ internal sealed class SpriteOutline
         }
 
         int thickness = Mathf.Clamp(Mathf.RoundToInt(width), 1, 6);
-        if (cachedSprite != background.image.sprite || cachedThickness != thickness)
+        if (cachedSprite != background.image.sprite || cachedThickness != thickness ||
+            cachedExtraGap != extraGap)
         {
             cachedSprite = background.image.sprite;
             cachedThickness = thickness;
+            cachedExtraGap = extraGap;
         }
 
-        Generated generated = GetGenerated(cachedSprite, thickness);
+        Generated generated = GetGenerated(cachedSprite, thickness, extraGap);
         if (generated.Sprite == null)
         {
             UseFallback();
@@ -200,6 +221,14 @@ internal sealed class SpriteOutline
         outlineRect.sizeDelta = sourceSize + new Vector2(margin * 2, margin * 2);
     }
 
+    internal void BringToFront()
+    {
+        if (outlineRect != null && outlineObject != null && outlineObject.activeSelf)
+        {
+            outlineRect.SetAsLastSibling();
+        }
+    }
+
     internal void Hide()
     {
         visible = false;
@@ -260,20 +289,21 @@ internal sealed class SpriteOutline
 
     internal static Sprite GetGeneratedPreview(Sprite source, int thickness, out int margin)
     {
-        Generated generated = GetGenerated(source, Mathf.Clamp(thickness, 1, 6));
+        Generated generated = GetGenerated(source, Mathf.Clamp(thickness, 1, 6), 0);
         margin = generated.Margin;
         return generated.Sprite;
     }
 
-    private static Generated GetGenerated(Sprite source, int thickness)
+    private static Generated GetGenerated(Sprite source, int thickness, int extraGap)
     {
         if (source == null || source.texture == null)
         {
             return default;
         }
 
-        if (Cache.TryGetValue(source, out Dictionary<int, Generated> byThickness) &&
-            byThickness.TryGetValue(thickness, out Generated cached))
+        int cacheKey = (extraGap << 8) | thickness;
+        if (Cache.TryGetValue(source, out Dictionary<int, Generated> byKey) &&
+            byKey.TryGetValue(cacheKey, out Generated cached))
         {
             return cached;
         }
@@ -284,7 +314,7 @@ internal sealed class SpriteOutline
             return default;
         }
 
-        int margin = GapPixels + thickness + 2;
+        int margin = GapPixels + extraGap + thickness + 2;
         int textureWidth = width + (margin * 2);
         int textureHeight = height + (margin * 2);
         if (textureWidth > 2048 || textureHeight > 2048)
@@ -304,17 +334,18 @@ internal sealed class SpriteOutline
             }
         }
 
+        int ringStart = GapPixels + extraGap;
         int[] distance = ComputeDistance(
             opaque,
             textureWidth,
             textureHeight,
-            GapPixels + thickness + 1);
+            ringStart + thickness + 1);
 
         Color32[] output = new Color32[textureWidth * textureHeight];
         Color32 white = new Color32(255, 255, 255, 255);
         for (int i = 0; i < distance.Length; i++)
         {
-            if (distance[i] > GapPixels && distance[i] <= GapPixels + thickness)
+            if (distance[i] > ringStart && distance[i] <= ringStart + thickness)
             {
                 output[i] = white;
             }
@@ -345,13 +376,13 @@ internal sealed class SpriteOutline
             Margin = margin
         };
 
-        if (!Cache.TryGetValue(source, out byThickness))
+        if (!Cache.TryGetValue(source, out byKey))
         {
-            byThickness = new Dictionary<int, Generated>();
-            Cache.Add(source, byThickness);
+            byKey = new Dictionary<int, Generated>();
+            Cache.Add(source, byKey);
         }
 
-        byThickness[thickness] = generated;
+        byKey[cacheKey] = generated;
         return generated;
     }
 
