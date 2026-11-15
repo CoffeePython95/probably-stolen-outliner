@@ -44,7 +44,6 @@ public sealed class ModEntry : IMod
         CustomerOutlineController.Clear();
         WarningStyle.ClearCache();
         SpriteOutline.ClearCache();
-        SearchFrame.ClearCache();
         Log.Log("Outliner disabled.");
     }
 

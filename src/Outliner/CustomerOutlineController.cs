@@ -427,10 +427,7 @@ internal static class CustomerOutlineController
             {
                 HighlightController.SetSearchFrameGap(
                     element,
-                    ModSettings.CustomerWidth + Mathf.Clamp(
-                        Mathf.RoundToInt(ModSettings.BorderWidth),
-                        1,
-                        3) + 2f);
+                    ModSettings.CustomerWidth + 1);
                 HighlightController.BringMatchedFrameToFront(element);
             }
         }

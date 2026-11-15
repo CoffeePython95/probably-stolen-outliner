@@ -379,17 +379,23 @@ internal static class WarningPreviewUI
 
         float scale = PreviewUI.ItemScaleFor(preview.ItemSize);
         Vector2 baseSize = preview.ItemSize * scale;
-        float gap = SearchFrame.DefaultGap * scale;
         preview.Base.rectTransform.sizeDelta = baseSize;
         preview.Base.rectTransform.anchoredPosition = Vector2.zero;
-        preview.Frame.sizeDelta = baseSize + new Vector2(gap * 2f, gap * 2f);
+
+        int width = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3);
+        Sprite outline = SpriteOutline.GetGeneratedPreview(
+            preview.ItemSprite,
+            width,
+            out int margin);
+        preview.Frame.sizeDelta = new Vector2(
+            preview.ItemSize.x + (margin * 2f),
+            preview.ItemSize.y + (margin * 2f)) * scale;
         if (preview.FrameImage != null)
         {
-            int width = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3);
-            preview.FrameImage.sprite = SearchFrame.GetRoundedSprite(width);
+            preview.FrameImage.sprite = outline;
             preview.FrameImage.color = ModSettings.BorderColor;
-            preview.FrameImage.type = Image.Type.Sliced;
-            preview.FrameImage.enabled = true;
+            preview.FrameImage.type = Image.Type.Simple;
+            preview.FrameImage.enabled = outline != null;
         }
     }
 
