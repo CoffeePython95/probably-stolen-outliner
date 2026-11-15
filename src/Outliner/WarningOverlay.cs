@@ -80,7 +80,6 @@ internal sealed class WarningOverlay
 
     internal void Hide()
     {
-        currentFlags = WarningKind.None;
         foreach (SpriteOutline outline in outlines.Values)
         {
             outline.Hide();
