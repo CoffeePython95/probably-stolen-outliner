@@ -11,6 +11,7 @@ internal static class HighlightController
 
     private static readonly HashSet<GameItemElement> Matched = new HashSet<GameItemElement>();
     private static readonly List<GameItemElement> Stale = new List<GameItemElement>();
+    private static readonly List<GameItemElement> OrderBuffer = new List<GameItemElement>();
 
     internal static void Refresh(string query)
     {
@@ -186,6 +187,34 @@ internal static class HighlightController
             frame.SetGap(gap);
             frame.BringToFront();
         }
+    }
+
+    /// <summary>
+    /// Raises every search frame above the warning/customer layers in a stable
+    /// spatial order. Called after warning refreshes so touching frames cannot
+    /// alternate their draw order and flicker.
+    /// </summary>
+    internal static void BringAllMatchedFramesToFront()
+    {
+        OrderBuffer.Clear();
+        foreach (GameItemElement element in Matched)
+        {
+            if (element != null && Frames.ContainsKey(element))
+            {
+                OrderBuffer.Add(element);
+            }
+        }
+
+        OrderBuffer.Sort(OutlineOrder.Compare);
+        for (int i = 0; i < OrderBuffer.Count; i++)
+        {
+            if (Frames.TryGetValue(OrderBuffer[i], out SearchFrame frame))
+            {
+                frame.BringToFront();
+            }
+        }
+
+        OrderBuffer.Clear();
     }
 
     internal static void ItemDestroyed(GameItemElement element)

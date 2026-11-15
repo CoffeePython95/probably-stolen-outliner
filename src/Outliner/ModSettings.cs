@@ -8,7 +8,7 @@ namespace Outliner;
 internal static class ModSettings
 {
     private const string AppearanceSection = "Search box";
-    private const string HighlightSection = "Highlights";
+    private const string HighlightSection = "Search highlight";
     private const string CustomerSection = "Customer wants";
     private const string HotkeySection = "Hotkey";
 

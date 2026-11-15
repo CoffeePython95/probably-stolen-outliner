@@ -8,8 +8,9 @@ using UnityEngine.UI;
 namespace Outliner;
 
 /// <summary>
-/// Replaces the auto-generated rows for Outliner's settings so every setting
-/// can have its own reset button and richer previews.
+/// Replaces the auto-generated rows for Outliner's settings so the rows can
+/// show richer previews. Each section header carries one reset button; the
+/// individual rows no longer do.
 /// </summary>
 internal static class SettingsUI
 {
@@ -29,13 +30,115 @@ internal static class SettingsUI
 
     private static readonly Dictionary<WarningKind, WarningUiState> WarningStates =
         new Dictionary<WarningKind, WarningUiState>();
+    private static readonly Dictionary<string, List<Action>> SectionResets =
+        new Dictionary<string, List<Action>>();
+
+    private static ModConfig currentConfig;
+    private static string currentSection;
+
+    /// <summary>
+    /// Called when the Outliner settings window starts building. The section
+    /// callbacks reference the previous window's widgets, so drop them before a
+    /// reopened window registers the new ones.
+    /// </summary>
+    internal static void BeginWindow()
+    {
+        SectionResets.Clear();
+        currentConfig = null;
+        currentSection = null;
+    }
+
+    internal static void BeginSection(string section)
+    {
+        if (string.IsNullOrEmpty(section))
+        {
+            return;
+        }
+
+        SectionResets[section] = new List<Action>();
+    }
+
+    /// <summary>
+    /// Resets one whole section. Entries are reset first so rows without a
+    /// custom widget (for example the hidden search-box position) are covered,
+    /// then the registered row callbacks refresh labels, previews, swatches and
+    /// the priority list.
+    /// </summary>
+    internal static void ResetSection(string section)
+    {
+        if (string.IsNullOrEmpty(section))
+        {
+            return;
+        }
+
+        ModConfig config = currentConfig;
+        if (config == null)
+        {
+            try
+            {
+                config = ModHelper.GetConfig(ModEntry.ModId);
+            }
+            catch
+            {
+                config = null;
+            }
+        }
+
+        if (config != null)
+        {
+            foreach (ConfigEntry entry in config.Entries)
+            {
+                if (entry != null && entry.Section == section)
+                {
+                    ResetEntry(entry);
+                }
+            }
+        }
+
+        if (SectionResets.TryGetValue(section, out List<Action> callbacks))
+        {
+            for (int i = 0; i < callbacks.Count; i++)
+            {
+                try
+                {
+                    callbacks[i]?.Invoke();
+                }
+                catch (Exception ex)
+                {
+                    ModEntry.Error(ex, "Could not reset settings section '" + section + "'");
+                }
+            }
+        }
+
+        PreviewUI.SetColor(ModSettings.BorderColor);
+        PreviewUI.SetWidth(ModSettings.BorderWidth);
+        WarningPreviewUI.RefreshAll();
+
+        // Apply the reset to the live inventory immediately instead of waiting
+        // for the next periodic warning/search refresh.
+        try
+        {
+            SearchController.OnStorageTabChanged();
+        }
+        catch (Exception ex)
+        {
+            ModEntry.Error(ex, "Could not refresh outlines after resetting '" + section + "'");
+        }
+    }
 
     internal static void Build(CustomUIBuilder builder, ModConfig config, ConfigEntry entry)
     {
+        currentConfig = config;
+        currentSection = entry.Section;
+
         switch (entry.Key)
         {
             case "border_color":
                 ColorPickerUI.Build(builder, entry);
+                AddResetButton(builder, entry, delegate
+                {
+                    ColorPickerUI.ResetColor((ConfigEntry<string>)entry);
+                });
                 break;
             case "panel_width":
                 BuildWidth(builder, entry);
@@ -135,29 +238,26 @@ internal static class SettingsUI
         CustomUIElement valueLabel = b.Last;
         valueLabel.SetFixedWidth(48f);
 
-        if (entry.Key != "border_width")
+        AddResetButton(b, entry, delegate
         {
-            AddResetButton(b, entry, delegate
+            ResetEntry(entry);
+            int fallback = Mathf.Clamp(
+                Mathf.RoundToInt(Convert.ToSingle(entry.BoxedValue, CultureInfo.InvariantCulture)),
+                1,
+                6);
+            slider.SetFloat(fallback);
+            valueLabel.SetText(fallback.ToString(CultureInfo.InvariantCulture) + " px");
+            changed?.Invoke(fallback);
+            WarningKind resetKind = WarningKindForKey(entry.Key);
+            if (resetKind != WarningKind.None)
             {
-                ResetEntry(entry);
-                int fallback = Mathf.Clamp(
-                    Mathf.RoundToInt(Convert.ToSingle(entry.BoxedValue, CultureInfo.InvariantCulture)),
-                    1,
-                    6);
-                slider.SetFloat(fallback);
-                valueLabel.SetText(fallback.ToString(CultureInfo.InvariantCulture) + " px");
-                changed?.Invoke(fallback);
-                WarningKind resetKind = WarningKindForKey(entry.Key);
-                if (resetKind != WarningKind.None)
-                {
-                    WarningPreviewUI.Refresh(resetKind);
-                }
-                else if (entry.Key == "customer_width")
-                {
-                    WarningPreviewUI.RefreshCustomer();
-                }
-            });
-        }
+                WarningPreviewUI.Refresh(resetKind);
+            }
+            else if (entry.Key == "customer_width")
+            {
+                WarningPreviewUI.RefreshCustomer();
+            }
+        });
 
         b.End();
 
@@ -908,10 +1008,21 @@ internal static class SettingsUI
 
     private static void AddResetButton(CustomUIBuilder b, ConfigEntry entry, Action callback)
     {
-        b.AddIconButton(ResetIcon.Sprite, 26f, callback, null, "reset_" + entry.Key);
-        b.Last.SetFixedWidth(26f);
-        b.Last.SetPreferredSize(26f, 26f);
-        b.Last.SetImageColor(Color.white);
+        // The visible reset button lives on the section header. Keep the
+        // per-row reset delegate so the header reset refreshes every custom
+        // widget without adding another row of icons.
+        if (callback == null || string.IsNullOrEmpty(currentSection))
+        {
+            return;
+        }
+
+        if (!SectionResets.TryGetValue(currentSection, out List<Action> callbacks))
+        {
+            callbacks = new List<Action>();
+            SectionResets[currentSection] = callbacks;
+        }
+
+        callbacks.Add(callback);
     }
     private static void ResizePreview(CustomUIElement preview, float value)
     {

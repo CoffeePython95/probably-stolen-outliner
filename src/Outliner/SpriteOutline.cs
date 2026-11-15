@@ -87,8 +87,17 @@ internal sealed class SpriteOutline
             return;
         }
 
+        bool wasVisible = visible;
         Apply();
         visible = true;
+        if (!wasVisible && outlineObject != null && outlineObject.activeSelf &&
+            outlineRect != null)
+        {
+            // Bring a newly shown ring above item art, but do not reorder it on
+            // every refresh; repeated reordering is what made touching rings
+            // flip their draw order.
+            outlineRect.SetAsLastSibling();
+        }
     }
 
     private void Apply()
@@ -162,7 +171,7 @@ internal sealed class SpriteOutline
         outlineObject = new GameObject("OutlinerOutline", typeof(RectTransform), typeof(Image));
         outlineRect = outlineObject.GetComponent<RectTransform>();
         outlineRect.SetParent(background.rectTransform.parent, false);
-        outlineRect.SetAsFirstSibling();
+        outlineRect.SetAsLastSibling();
 
         outlineImage = outlineObject.GetComponent<Image>();
         outlineImage.raycastTarget = false;
@@ -205,7 +214,12 @@ internal sealed class SpriteOutline
         // Keep the outline inside its own window, above that window's items
         // but below other windows. This makes overlapping windows clip/hide
         // the outline naturally and makes the outline follow window drags.
-        outlineRect.SetParent(target, false);
+        if (outlineRect.parent != target)
+        {
+            outlineRect.SetParent(target, false);
+            outlineRect.SetAsLastSibling();
+        }
+
         outlineRect.pivot = new Vector2(0.5f, 0.5f);
         outlineRect.position = center;
         outlineRect.rotation = source.rotation;
@@ -215,7 +229,6 @@ internal sealed class SpriteOutline
             targetScale.x != 0f ? sourceScale.x / targetScale.x : 1f,
             targetScale.y != 0f ? sourceScale.y / targetScale.y : 1f,
             targetScale.z != 0f ? sourceScale.z / targetScale.z : 1f);
-        outlineRect.SetAsLastSibling();
 
         Vector2 sourceSize = source.rect.size;
         outlineRect.sizeDelta = sourceSize + new Vector2(margin * 2, margin * 2);

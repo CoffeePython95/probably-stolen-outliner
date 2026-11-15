@@ -11,7 +11,7 @@ namespace Outliner;
 /// </summary>
 internal sealed class SearchFrame
 {
-    private float gap;
+    private float gap = -1f;
 
     private readonly TreeNodeRender background;
     private readonly List<Image> edges = new List<Image>();
@@ -46,18 +46,25 @@ internal sealed class SearchFrame
             return;
         }
 
+        bool wasVisible = visible;
         CopyLayout();
         Apply();
         visible = true;
         if (rootObject != null)
         {
             rootObject.SetActive(true);
+            if (!wasVisible)
+            {
+                // Newly shown frames go above item art; existing frames keep
+                // their stable sibling order between refreshes.
+                rootRect.SetAsLastSibling();
+            }
         }
     }
 
     internal void SetGap(float value)
     {
-        value = Mathf.Clamp(value, 0f, 16f);
+        value = Mathf.Clamp(value, -1f, 16f);
         if (Mathf.Abs(gap - value) < 0.01f)
         {
             return;
@@ -105,6 +112,7 @@ internal sealed class SearchFrame
         rootObject = new GameObject("OutlinerSearchFrame", typeof(RectTransform));
         rootRect = rootObject.GetComponent<RectTransform>();
         rootRect.SetParent(background != null ? background.rectTransform.parent : null, false);
+        rootRect.SetAsLastSibling();
 
         AddEdge("Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f));
         AddEdge("Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f));
@@ -156,7 +164,12 @@ internal sealed class SearchFrame
             return;
         }
 
-        rootRect.SetParent(target, false);
+        if (rootRect.parent != target)
+        {
+            rootRect.SetParent(target, false);
+            rootRect.SetAsLastSibling();
+        }
+
         rootRect.pivot = new Vector2(0.5f, 0.5f);
         rootRect.position = center;
         rootRect.rotation = source.rotation;
@@ -167,7 +180,6 @@ internal sealed class SearchFrame
             targetScale.y != 0f ? sourceScale.y / targetScale.y : 1f,
             targetScale.z != 0f ? sourceScale.z / targetScale.z : 1f);
         rootRect.sizeDelta = source.rect.size + new Vector2(gap * 2f, gap * 2f);
-        rootRect.SetAsLastSibling();
     }
 
     private void Apply()

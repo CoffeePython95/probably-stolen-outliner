@@ -162,8 +162,8 @@ internal static class WarningPreviewUI
             return;
         }
 
-        // HIGHLIGHTS is the first preview subsection, so this starts a fresh
-        // random set for the whole settings window.
+        // Search highlight is the first preview subsection, so this starts a
+        // fresh random set for the whole settings window.
         UsedItems.Clear();
         builder.AddFlexibleSpace();
         if (!TryChooseItem(out ItemChoice choice))
@@ -375,7 +375,7 @@ internal static class WarningPreviewUI
 
         float scale = PreviewUI.ItemScaleFor(preview.ItemSize);
         Vector2 baseSize = preview.ItemSize * scale;
-        float gap = 1f * scale;
+        float gap = -1f * scale;
         float thickness = Mathf.Clamp(ModSettings.BorderWidth, 1f, 6f) * scale;
         preview.Base.rectTransform.sizeDelta = baseSize;
         preview.Base.rectTransform.anchoredPosition = Vector2.zero;

@@ -162,27 +162,63 @@ internal static class CustomUIWarningHeaderPatch
     [HarmonyPostfix]
     internal static void Postfix(CustomUIBuilder __instance, string text)
     {
-        if (!string.IsNullOrEmpty(text) &&
+        if (__instance == null || __instance.Handle == null ||
+            !string.Equals(
+                __instance.Handle.id,
+                "mod_config:" + ModEntry.ModId,
+                StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        // The game builds sections in config order, with the search-box
+        // section first. Start a fresh reset registry for this window.
+        if (text.Equals("Search box", StringComparison.OrdinalIgnoreCase))
+        {
+            SettingsUI.BeginWindow();
+        }
+
+        SettingsUI.BeginSection(text);
+
+        bool hasPreview = false;
+        if (text.Equals("SEARCH HIGHLIGHT", StringComparison.OrdinalIgnoreCase) ||
             text.Equals("HIGHLIGHTS", StringComparison.OrdinalIgnoreCase))
         {
             WarningPreviewUI.AddHighlightHeaderPreview(__instance);
-            return;
+            hasPreview = true;
         }
-
-        if (!string.IsNullOrEmpty(text) &&
-            text.Equals("CUSTOMER WANTS", StringComparison.OrdinalIgnoreCase))
+        else if (text.Equals("CUSTOMER WANTS", StringComparison.OrdinalIgnoreCase))
         {
             WarningPreviewUI.AddCustomerHeaderPreview(__instance);
-            return;
+            hasPreview = true;
         }
-
-        WarningKind kind = WarningKindForHeader(text);
-        if (kind == WarningKind.None)
+        else
         {
-            return;
+            WarningKind kind = WarningKindForHeader(text);
+            if (kind != WarningKind.None)
+            {
+                WarningPreviewUI.AddHeaderPreview(__instance, kind);
+                hasPreview = true;
+            }
         }
 
-        WarningPreviewUI.AddHeaderPreview(__instance, kind);
+        if (!hasPreview)
+        {
+            __instance.AddFlexibleSpace();
+        }
+
+        // One reset button for the whole section, always at the far right of
+        // its header. The preview, when present, sits immediately before it.
+        __instance.AddIconButton(
+            ResetIcon.Sprite,
+            20f,
+            delegate { SettingsUI.ResetSection(text); },
+            null,
+            "reset_section_" + text);
+        __instance.Last.SetFixedWidth(20f);
+        __instance.Last.SetPreferredSize(20f, 20f);
+        __instance.Last.SetImageColor(Color.white);
     }
 
     private static WarningKind WarningKindForHeader(string text)

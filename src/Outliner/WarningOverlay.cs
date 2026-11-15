@@ -80,7 +80,7 @@ internal sealed class WarningOverlay
                 int searchWidth = Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 6);
                 HighlightController.SetSearchFrameGap(
                     element,
-                    customerWidth > 0 ? customerWidth + searchWidth + 2f : 0f);
+                    customerWidth > 0 ? customerWidth + searchWidth + 2f : -1f);
             }
         }
         else
@@ -141,6 +141,14 @@ internal sealed class WarningOverlay
             {
                 badges[i].enabled = false;
             }
+        }
+    }
+
+    internal void BringOutlineToFront()
+    {
+        if (outline != null)
+        {
+            outline.BringToFront();
         }
     }
 

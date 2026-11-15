@@ -16,6 +16,7 @@ internal static class CustomerOutlineController
     private static readonly Dictionary<GameItemElement, int> WantedColors =
         new Dictionary<GameItemElement, int>();
     private static readonly List<GameItemElement> Stale = new List<GameItemElement>();
+    private static readonly List<GameItemElement> OrderBuffer = new List<GameItemElement>();
 
     internal static void Refresh()
     {
@@ -89,22 +90,22 @@ internal static class CustomerOutlineController
 
                 Mark(element, variant);
 
-                // Customer intent ignores security container boundaries:
-                // mark enclosing containers all the way up so a wanted item
-                // inside a closed bag is still discoverable.
+                // Customer intent ignores security container boundaries, but
+                // only the immediate container gets a contour. If a wanted
+                // item is in a toolbox inside a crate, the toolbox is marked
+                // and the crate above it is not. The immediate parent is also
+                // the machine when a wanted item sits in a machine output, so
+                // the machine itself is highlighted there.
                 try
                 {
-                    List<GameItem> parents = GraphUtils.FindParentsType<GameItem>(
-                        item,
-                        null,
-                        _ => true);
-                    for (int p = 0; p < parents.Count; p++)
+                    GameItem parentItem = item.parentInventory != null
+                        ? item.parentInventory.GetParentItem()
+                        : null;
+                    if (parentItem is GameItemElement parentElement &&
+                        !ReferenceEquals(parentItem, item) &&
+                        !parentElement.IsDestroyed())
                     {
-                        if (parents[p] is GameItemElement parentElement &&
-                            !IsMachineItem(parents[p]))
-                        {
-                            Mark(parentElement, variant);
-                        }
+                        Mark(parentElement, variant);
                     }
                 }
                 catch
@@ -132,7 +133,7 @@ internal static class CustomerOutlineController
         {
             if (element != null && !Wanted.Contains(element))
             {
-                HighlightController.SetSearchFrameGap(element, 0f);
+                HighlightController.SetSearchFrameGap(element, -1f);
             }
         }
 
@@ -246,7 +247,7 @@ internal static class CustomerOutlineController
         {
             if (element != null)
             {
-                HighlightController.SetSearchFrameGap(element, 0f);
+                HighlightController.SetSearchFrameGap(element, -1f);
             }
         }
 
@@ -433,5 +434,34 @@ internal static class CustomerOutlineController
                 HighlightController.BringMatchedFrameToFront(element);
             }
         }
+    }
+
+    /// <summary>
+    /// Puts the customer rings above warning rings with a stable spatial sort.
+    /// WarningController calls this after redrawing warnings, then raises the
+    /// search frames and icons above both. Without the stable order, rings that
+    /// touch or cross can swap draw order between refreshes.
+    /// </summary>
+    internal static void BringToFront()
+    {
+        OrderBuffer.Clear();
+        foreach (GameItemElement element in Wanted)
+        {
+            if (element != null && Outlines.ContainsKey(element))
+            {
+                OrderBuffer.Add(element);
+            }
+        }
+
+        OrderBuffer.Sort(OutlineOrder.Compare);
+        for (int i = 0; i < OrderBuffer.Count; i++)
+        {
+            if (Outlines.TryGetValue(OrderBuffer[i], out SpriteOutline outline))
+            {
+                outline.BringToFront();
+            }
+        }
+
+        OrderBuffer.Clear();
     }
 }
