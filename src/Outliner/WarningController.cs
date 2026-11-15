@@ -313,15 +313,24 @@ internal static class WarningController
             GameItemElement element = Stale[i];
             if (element != null && Overlays.TryGetValue(element, out WarningOverlay overlay))
             {
-                // The search contour may still be visible. Keep it outside a
-                // customer ring if one remains, otherwise return it to the
-                // normal silhouette gap.
+                // The search frame may still be visible. Shrink it back to the
+                // normal inset, or keep room for a customer contour if one
+                // remains on the item.
                 int customerWidth = CustomerOutlineController.WantedWidth(element);
-                HighlightController.SetSearchFrameGap(
-                    element,
-                    customerWidth > 0
-                        ? customerWidth + 1
-                        : SearchFrame.DefaultGap);
+                if (customerWidth > 0)
+                {
+                    int searchWidth = Mathf.Clamp(
+                        Mathf.RoundToInt(ModSettings.BorderWidth),
+                        1,
+                        3);
+                    HighlightController.SetSearchFrameGap(
+                        element,
+                        customerWidth + searchWidth + 2f);
+                }
+                else
+                {
+                    HighlightController.SetSearchFrameGap(element, SearchFrame.DefaultGap);
+                }
 
                 overlay.Dispose();
                 Overlays.Remove(element);
