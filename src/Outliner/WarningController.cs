@@ -395,7 +395,7 @@ internal static class WarningController
         }
     }
 
-    private static bool IsStolenRisk(GameItem item)
+    internal static bool IsStolenRisk(GameItem item)
     {
         if (item == null || !item.IsTag("STOLEN_TAG"))
         {
@@ -412,7 +412,7 @@ internal static class WarningController
         }
     }
 
-    private static bool IsContrabandRisk(GameItem item)
+    internal static bool IsContrabandRisk(GameItem item)
     {
         if (item == null || !item.IsTag("CONTRABAND_ITEM_TAG"))
         {

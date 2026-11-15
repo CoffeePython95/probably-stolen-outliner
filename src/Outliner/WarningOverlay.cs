@@ -41,6 +41,31 @@ internal sealed class WarningOverlay
         }
 
         bool searchMatched = HighlightController.IsMatched(element);
+        if (CustomerOutlineController.IsWanted(element))
+        {
+            // The customer contour is the item's only outline. Warning priority
+            // and warning colours do not add a second ring; icons remain.
+            if (outline != null)
+            {
+                outline.Hide();
+            }
+
+            if (searchMatched)
+            {
+                int searchWidth = Mathf.Clamp(
+                    Mathf.RoundToInt(ModSettings.BorderWidth),
+                    1,
+                    6);
+                HighlightController.SetSearchFrameGap(
+                    element,
+                    ModSettings.CustomerWidth + searchWidth + 2f);
+            }
+
+            HighlightController.BringMatchedFrameToFront(element);
+            UpdateBadges(flags, window);
+            return;
+        }
+
         WarningKind top = TopPriorityKind(flags);
         if (top == WarningKind.None)
         {

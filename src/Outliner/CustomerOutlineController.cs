@@ -13,6 +13,8 @@ internal static class CustomerOutlineController
     private static readonly Dictionary<GameItemElement, SpriteOutline> Outlines =
         new Dictionary<GameItemElement, SpriteOutline>();
     private static readonly HashSet<GameItemElement> Wanted = new HashSet<GameItemElement>();
+    private static readonly Dictionary<GameItemElement, int> WantedColors =
+        new Dictionary<GameItemElement, int>();
     private static readonly List<GameItemElement> Stale = new List<GameItemElement>();
 
     internal static void Refresh()
@@ -45,6 +47,7 @@ internal static class CustomerOutlineController
         HashSet<GameItemElement> previousWanted = new HashSet<GameItemElement>(Wanted);
         HashSet<GameItemElement> active = new HashSet<GameItemElement>();
         Wanted.Clear();
+        WantedColors.Clear();
         try
         {
             List<GameItem> items = PlayerStore.Instance.FindAllItem();
@@ -68,14 +71,23 @@ internal static class CustomerOutlineController
                     wanted = false;
                 }
 
-                if (!wanted || !CanShow(element))
+                if (!wanted)
                 {
                     continue;
                 }
 
-                Show(element);
-                Wanted.Add(element);
-                active.Add(element);
+                int variant = 0;
+                if (WarningController.IsStolenRisk(item))
+                {
+                    variant = 1;
+                }
+
+                if (WarningController.IsContrabandRisk(item))
+                {
+                    variant = 2;
+                }
+
+                Mark(element, variant);
 
                 // Customer intent ignores security container boundaries:
                 // mark enclosing containers all the way up so a wanted item
@@ -88,18 +100,24 @@ internal static class CustomerOutlineController
                         _ => true);
                     for (int p = 0; p < parents.Count; p++)
                     {
-                        if (parents[p] is GameItemElement parentElement &&
-                            CanShow(parentElement))
+                        if (parents[p] is GameItemElement parentElement)
                         {
-                            Show(parentElement);
-                            Wanted.Add(parentElement);
-                            active.Add(parentElement);
+                            Mark(parentElement, variant);
                         }
                     }
                 }
                 catch
                 {
                     // Keep the item outline if a container chain is broken.
+                }
+            }
+
+            foreach (KeyValuePair<GameItemElement, int> pair in WantedColors)
+            {
+                if (CanShow(pair.Key))
+                {
+                    Show(pair.Key, pair.Value);
+                    active.Add(pair.Key);
                 }
             }
         }
@@ -130,6 +148,41 @@ internal static class CustomerOutlineController
         return ModSettings.CustomerWidth;
     }
 
+    internal static bool IsWanted(GameItemElement element)
+    {
+        return element != null &&
+               ModSettings.CustomerOutlineEnabled &&
+               Wanted.Contains(element);
+    }
+
+    private static void Mark(GameItemElement element, int variant)
+    {
+        if (element == null)
+        {
+            return;
+        }
+
+        if (!WantedColors.TryGetValue(element, out int current) || variant > current)
+        {
+            WantedColors[element] = variant;
+        }
+
+        Wanted.Add(element);
+    }
+
+    private static Color ColorFor(int variant)
+    {
+        switch (variant)
+        {
+            case 2:
+                return ModSettings.CustomerContrabandColor;
+            case 1:
+                return ModSettings.CustomerStolenColor;
+            default:
+                return ModSettings.CustomerColor;
+        }
+    }
+
     internal static void GeometryChanged(GameItemElement element)
     {
         if (element == null || !Outlines.TryGetValue(element, out SpriteOutline outline))
@@ -143,8 +196,9 @@ internal static class CustomerOutlineController
             return;
         }
 
+        int variant = WantedColors.TryGetValue(element, out int value) ? value : 0;
         outline.SetExtraGap(0);
-        outline.SetStyle(ModSettings.CustomerColor, ModSettings.CustomerWidth);
+        outline.SetStyle(ColorFor(variant), ModSettings.CustomerWidth);
         outline.Draw();
         HighlightController.BringMatchedFrameToFront(element);
     }
@@ -197,10 +251,11 @@ internal static class CustomerOutlineController
 
         Outlines.Clear();
         Wanted.Clear();
+        WantedColors.Clear();
         Stale.Clear();
     }
 
-    private static void Show(GameItemElement element)
+    private static void Show(GameItemElement element, int variant)
     {
         if (!Outlines.TryGetValue(element, out SpriteOutline outline))
         {
@@ -209,7 +264,7 @@ internal static class CustomerOutlineController
         }
 
         outline.SetExtraGap(0);
-        outline.SetStyle(ModSettings.CustomerColor, ModSettings.CustomerWidth);
+        outline.SetStyle(ColorFor(variant), ModSettings.CustomerWidth);
         outline.Draw();
     }
 

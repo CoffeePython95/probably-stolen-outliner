@@ -50,6 +50,22 @@ internal static class SettingsUI
             case "customer_color":
                 BuildWarningColor(builder, entry, indent: false);
                 break;
+            case "customer_stolen_color":
+                BuildWarningColor(
+                    builder,
+                    entry,
+                    indent: false,
+                    colorLabel: "Stolen color",
+                    hexLabel: "Stolen hex");
+                break;
+            case "customer_contraband_color":
+                BuildWarningColor(
+                    builder,
+                    entry,
+                    indent: false,
+                    colorLabel: "Contraband color",
+                    hexLabel: "Contraband hex");
+                break;
             case "customer_width":
                 BuildPixelWidth(builder, entry, null);
                 break;
@@ -179,7 +195,12 @@ internal static class SettingsUI
         }
     }
 
-    private static void BuildWarningColor(CustomUIBuilder b, ConfigEntry entry, bool indent = true)
+    private static void BuildWarningColor(
+        CustomUIBuilder b,
+        ConfigEntry entry,
+        bool indent = true,
+        string colorLabel = "Color",
+        string hexLabel = "Custom hex")
     {
         if (!(entry is ConfigEntry<string> colorEntry))
         {
@@ -201,7 +222,7 @@ internal static class SettingsUI
             b.AddSpace(24f);
         }
 
-        b.AddLabel("Color", "label_color_" + entry.Key);
+        b.AddLabel(colorLabel, "label_color_" + entry.Key);
         b.AddFlexibleSpace();
         for (int i = 0; i < ModSettings.Palette.Length; i++)
         {
@@ -240,7 +261,7 @@ internal static class SettingsUI
             {
                 WarningPreviewUI.Refresh(kind);
             }
-            else if (entry.Key == "customer_color")
+            else if (IsCustomerColorKey(entry.Key))
             {
                 WarningPreviewUI.RefreshCustomer();
             }
@@ -254,7 +275,7 @@ internal static class SettingsUI
             b.AddSpace(24f);
         }
 
-        b.AddLabel("Custom hex", "label_custom_hex_" + entry.Key);
+        b.AddLabel(hexLabel, "label_custom_hex_" + entry.Key);
         b.AddFlexibleSpace();
         b.AddInput("", currentHex, null, entry.Key);
         input = b.Last;
@@ -279,7 +300,7 @@ internal static class SettingsUI
                 {
                     WarningPreviewUI.Refresh(kind);
                 }
-                else if (entry.Key == "customer_color")
+                else if (IsCustomerColorKey(entry.Key))
                 {
                     WarningPreviewUI.RefreshCustomer();
                 }
@@ -314,7 +335,7 @@ internal static class SettingsUI
             {
                 WarningPreviewUI.Refresh(kind);
             }
-            else if (entry.Key == "customer_color")
+            else if (IsCustomerColorKey(entry.Key))
             {
                 WarningPreviewUI.RefreshCustomer();
             }
@@ -426,6 +447,13 @@ internal static class SettingsUI
             state.IconRows.Add(row);
             ApplyWarningState(kind);
         }
+    }
+
+    private static bool IsCustomerColorKey(string key)
+    {
+        return key == "customer_color" ||
+               key == "customer_stolen_color" ||
+               key == "customer_contraband_color";
     }
 
     private static WarningKind WarningKindForKey(string key)
@@ -621,7 +649,7 @@ internal static class SettingsUI
             layout.minHeight = 30f;
             layout.preferredHeight = 30f;
 
-            b.AddLabel("≡", "priority_handle_" + kind);
+            b.AddLabel("â‰ˇ", "priority_handle_" + kind);
             CustomUIElement handle = b.Last;
             handle.SetFixedWidth(20f);
             if (handle.text != null)

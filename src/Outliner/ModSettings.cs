@@ -57,6 +57,8 @@ internal static class ModSettings
     private static ConfigEntry<string> borderColor;
     private static ConfigEntry<float> borderWidth;
     private static ConfigEntry<string> customerColor;
+    private static ConfigEntry<string> customerStolenColor;
+    private static ConfigEntry<string> customerContrabandColor;
     private static ConfigEntry<int> customerWidth;
     private static ConfigEntry<bool> customerOutline;
     private static ConfigEntry<int> panelX;
@@ -124,11 +126,27 @@ internal static class ModSettings
 
         customerColor = config.Define(
             "customer_color",
-            "#44DD77",
+            "#62A85B",
             CustomerSection,
             () => "Color",
             null,
             () => "Colour of the contour on items the current customer wants to buy.");
+
+        customerStolenColor = config.Define(
+            "customer_stolen_color",
+            "#B58A43",
+            CustomerSection,
+            () => "Stolen color",
+            null,
+            () => "Colour of the customer-wanted contour when the wanted item is stolen.");
+
+        customerContrabandColor = config.Define(
+            "customer_contraband_color",
+            "#BA70A9",
+            CustomerSection,
+            () => "Contraband color",
+            null,
+            () => "Colour of the customer-wanted contour when the wanted item is contraband.");
 
         customerWidth = config.Define(
             "customer_width",
@@ -152,22 +170,22 @@ internal static class ModSettings
                 WarningKind.Power,
                 "Warnings: No energy",
                 "warning_power",
-                "#FF9E3D"),
+                "#5289C7"),
             new WarningConfig(
                 WarningKind.Stolen,
                 "Warnings: Stolen",
                 "warning_stolen",
-                "#FF4F9A"),
+                "#399C9A"),
             new WarningConfig(
                 WarningKind.Contraband,
                 "Warnings: Contraband",
                 "warning_contraband",
-                "#F03E3E"),
+                "#9563C5"),
             new WarningConfig(
                 WarningKind.Broken,
                 "Warnings: Broken / empty",
                 "warning_broken",
-                "#FF7A45")
+                "#C5AD48")
         };
 
         for (int i = 0; i < warningConfigs.Length; i++)
@@ -213,6 +231,12 @@ internal static class ModSettings
                 () => "Show on containers",
                 () => "Also mark enclosing containers that contain an item with this warning.");
         }
+
+        // Move untouched old palette values to the new outline/icon palette.
+        MigrateWarningColor(WarningKind.Power, "#FF9E3D", "#5289C7");
+        MigrateWarningColor(WarningKind.Stolen, "#FF4F9A", "#399C9A");
+        MigrateWarningColor(WarningKind.Contraband, "#F03E3E", "#9563C5");
+        MigrateWarningColor(WarningKind.Broken, "#FF7A45", "#C5AD48");
 
         warningPriority = config.Define(
             "warning_priority",
@@ -285,7 +309,17 @@ internal static class ModSettings
 
     internal static Color CustomerColor
     {
-        get { return ParseColor(customerColor != null ? customerColor.Value : "#44DD77", new Color32(68, 221, 119, 255)); }
+        get { return ParseColor(customerColor != null ? customerColor.Value : "#62A85B", new Color32(98, 168, 91, 255)); }
+    }
+
+    internal static Color CustomerStolenColor
+    {
+        get { return ParseColor(customerStolenColor != null ? customerStolenColor.Value : "#B58A43", new Color32(181, 138, 67, 255)); }
+    }
+
+    internal static Color CustomerContrabandColor
+    {
+        get { return ParseColor(customerContrabandColor != null ? customerContrabandColor.Value : "#BA70A9", new Color32(186, 112, 169, 255)); }
     }
 
     internal static bool WarningOutlineEnabled(WarningKind kind)
@@ -391,6 +425,20 @@ internal static class ModSettings
         return TryParseColor(raw, out Color color)
             ? "#" + ColorUtility.ToHtmlStringRGB(color)
             : "#FFFFFF";
+    }
+
+    private static void MigrateWarningColor(WarningKind kind, string oldDefault, string newDefault)
+    {
+        WarningConfig warning = FindWarning(kind);
+        if (warning == null || warning.Color == null)
+        {
+            return;
+        }
+
+        if (string.Equals(warning.Color.Value, oldDefault, StringComparison.OrdinalIgnoreCase))
+        {
+            warning.Color.Set(newDefault);
+        }
     }
 
     private static WarningConfig FindWarning(WarningKind kind)
