@@ -257,7 +257,6 @@ internal sealed class SpriteOutline
             return source;
         }
 
-        ModEntry.WarnOnce("Contour outline icon cut-outs active.");
         int hash = HashHoles(holes);
         if (maskedSprite != null && maskedBase == texture && maskedHash == hash)
         {
