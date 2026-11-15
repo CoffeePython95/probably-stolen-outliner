@@ -122,9 +122,9 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Search box width | 320 | Slider range; a game-styled preview appears below at 1.5x scale and updates while dragging. |
 | Color | White | Click an actual color swatch. The hovered swatch grows most, nearby swatches grow progressively less, and the selected swatch is outlined. |
 | Custom hex color | `#FFFFFF` | Selecting a swatch writes its hex here; typing a valid hex updates the field preview. |
-| Outline width | 2 px | Whole-number width from 1 to 6. The value beside the slider shows the current width; the item preview below it updates with it. |
+| Outline width | 1 px | Whole-number width from 1 to 6. The value beside the slider shows the current width; the item preview below it updates with it. |
 | Warning outline | On | Per warning: enable or disable its outline ring. |
-| Warning width | 2 px | Per warning: whole-number outline width from 1 to 6. |
+| Warning width | 1 px | Per warning: whole-number outline width from 1 to 6. |
 | Warning color | Category colour | Per warning: hex colour used for both the outline and the icon. |
 | Warning icon | On | Per warning: enable or disable its top-right badge. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
@@ -140,7 +140,7 @@ The color row is a row of actual square color swatches. Pointer proximity is sam
 | Red police badge | Contraband, currently exposed | The item and all enclosing containers |
 | Coral cracked gear | Real durability is zero, or a small item package is empty | The item itself |
 
-An item can carry more than one icon. Up to two icons share a top-right row; three or four use a compact two-by-two cluster. Each icon uses only its warning colour, with a dark keyline for readability, and is inset from the outline so the outline never covers it. Search rings are always placed inside the warning rings and brought to the top. Switching storage tabs refreshes all rings and icons immediately, so nothing remains on the previous tab. The four warning styles can be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, and icon on/off. Width sliders snap to steps and show the current value as `1 px`, `2 px`, and so on.
+An item can carry more than one icon. Up to two icons share a top-right row; three or four use a compact two-by-two cluster. Each icon uses only its warning colour; negative details are transparent cut-outs, so there is no white or black in the icon itself. Icons are inset from the outline and drawn on top, so they stay recognizable even when the two are close. Search rings are always placed inside the warning rings and brought to the top. Switching storage tabs refreshes all rings and icons immediately, so nothing remains on the previous tab. The four warning styles can be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, and icon on/off. Width sliders snap to steps and show the current value as `1 px`, `2 px`, and so on. Outlines default to `1 px`.
 
 "Exposed" follows the game's security search rules. Items are not flagged while they are hidden (`ITEM_HIDDEN_TAG`), inside a smuggler bay / secret stash, behind a lock, in a locked container, or in the wallpaper hole while the poster is closed. Pulling the poster open makes the hole contents searchable, so their warnings appear.
 

@@ -272,7 +272,7 @@ internal sealed class WarningOverlay
         float padding = count == 1 ? 3f : 1.5f;
         float sizeByWidth = (width - (padding * 2f) - ((columns - 1) * gap)) / columns;
         float sizeByHeight = (height - (padding * 2f) - ((rows - 1) * gap)) / rows;
-        float badgeSize = Mathf.Clamp(Mathf.Min(sizeByWidth, sizeByHeight), 10f, 22f);
+        float badgeSize = Mathf.Clamp(Mathf.Min(sizeByWidth, sizeByHeight), 10f, 24f);
         float totalWidth = (columns * badgeSize) + ((columns - 1) * gap);
         float totalHeight = (rows * badgeSize) + ((rows - 1) * gap);
         float right = maxX - padding;

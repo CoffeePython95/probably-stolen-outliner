@@ -100,7 +100,7 @@ internal static class ModSettings
 
         borderWidth = config.Define(
             "border_width",
-            2f,
+            1f,
             HighlightSection,
             () => "Outline width",
             1f,
@@ -143,7 +143,7 @@ internal static class ModSettings
 
             warning.Width = config.Define(
                 warning.Prefix + "_width",
-                2,
+                1,
                 warning.Section,
                 () => "Outline width",
                 1,

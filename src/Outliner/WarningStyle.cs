@@ -16,8 +16,8 @@ internal enum WarningKind
 
 /// <summary>
 /// Single-colour warning symbols. Each icon is a 32x32 point-filtered silhouette
-/// filled with the same colour as its outline, with a dark keyline around the
-/// outside so it remains readable over item art.
+/// filled with the same colour as its outline; negative details are transparent
+/// cut-outs, so the icon contains no separate black or white accents.
 /// </summary>
 internal static class WarningStyle
 {
@@ -38,7 +38,7 @@ internal static class WarningStyle
     private static readonly List<Sprite> Sprites = new List<Sprite>();
     private static readonly List<Texture2D> Textures = new List<Texture2D>();
 
-    private static readonly Color32 Dark = new Color32(9, 12, 18, 255);
+
 
     internal static Color KindColor(WarningKind kind)
     {
@@ -176,63 +176,29 @@ internal static class WarningStyle
                 break;
         }
 
+        // Negative space is transparent, not black: the whole icon is one
+        // colour. The item window paints through the holes.
+        for (int i = 0; i < fill.Length; i++)
+        {
+            if (cut[i])
+            {
+                fill[i] = false;
+            }
+        }
+
         Color32[] pixels = new Color32[IconSize * IconSize];
         for (int y = 0; y < IconSize; y++)
         {
             for (int x = 0; x < IconSize; x++)
             {
-                int index = (y * IconSize) + x;
-                if (fill[index])
+                if (fill[(y * IconSize) + x])
                 {
                     pixels[((IconSize - 1 - y) * IconSize) + x] = color;
-                }
-                else if (HasFillNear(fill, x, y))
-                {
-                    pixels[((IconSize - 1 - y) * IconSize) + x] = Dark;
-                }
-            }
-        }
-
-        for (int y = 0; y < IconSize; y++)
-        {
-            for (int x = 0; x < IconSize; x++)
-            {
-                if (cut[(y * IconSize) + x])
-                {
-                    pixels[((IconSize - 1 - y) * IconSize) + x] = Dark;
                 }
             }
         }
 
         return pixels;
-    }
-
-    private static bool HasFillNear(bool[] fill, int x, int y)
-    {
-        for (int dy = -2; dy <= 2; dy++)
-        {
-            for (int dx = -2; dx <= 2; dx++)
-            {
-                if ((dx * dx) + (dy * dy) > 5)
-                {
-                    continue;
-                }
-
-                int nx = x + dx;
-                int ny = y + dy;
-                if (nx < 0 || ny < 0 || nx >= IconSize || ny >= IconSize)
-                {
-                    continue;
-                }
-
-                if (fill[(ny * IconSize) + nx])
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     private static void DrawPower(bool[] fill, bool[] cut)
@@ -260,8 +226,24 @@ internal static class WarningStyle
                 new Vector2(12f, 14f),
                 new Vector2(5f, 12f)
             });
-        FillEllipse(cut, 10f, 15f, 4.6f, 3.1f);
-        FillEllipse(cut, 22f, 15f, 4.6f, 3.1f);
+        FillPolygon(
+            cut,
+            new[]
+            {
+                new Vector2(5f, 13.5f),
+                new Vector2(13f, 14.5f),
+                new Vector2(13f, 17f),
+                new Vector2(6f, 17f)
+            });
+        FillPolygon(
+            cut,
+            new[]
+            {
+                new Vector2(27f, 13.5f),
+                new Vector2(19f, 14.5f),
+                new Vector2(19f, 17f),
+                new Vector2(26f, 17f)
+            });
     }
 
     private static void DrawContraband(bool[] fill, bool[] cut)
@@ -293,15 +275,22 @@ internal static class WarningStyle
 
     private static void DrawBroken(bool[] fill, bool[] cut)
     {
-        for (int i = 0; i < 6; i++)
+        // Eight-tooth gear with one tooth missing and a crack reaching the
+        // central hole. This reads as a damaged gear rather than a starburst.
+        for (int i = 0; i < 8; i++)
         {
-            float angle = i * 60f;
+            if (i == 1)
+            {
+                continue;
+            }
+
+            float angle = i * 45f;
             Vector2[] tooth =
             {
-                Rotate(new Vector2(-2.5f, -14f), angle),
-                Rotate(new Vector2(2.5f, -14f), angle),
-                Rotate(new Vector2(2.5f, -9f), angle),
-                Rotate(new Vector2(-2.5f, -9f), angle)
+                Rotate(new Vector2(-2.6f, -14f), angle),
+                Rotate(new Vector2(2.6f, -14f), angle),
+                Rotate(new Vector2(2.6f, -9f), angle),
+                Rotate(new Vector2(-2.6f, -9f), angle)
             };
 
             FillPolygon(
@@ -315,12 +304,11 @@ internal static class WarningStyle
                 });
         }
 
-        FillEllipse(fill, Center, Center, 10.2f, 10.2f);
-        FillEllipse(cut, Center, Center, 3.5f, 3.5f);
-        DrawThickLine(cut, 18f, 4f, 14f, 10f, 1.5f);
-        DrawThickLine(cut, 14f, 10f, 18f, 16f, 1.5f);
-        DrawThickLine(cut, 18f, 16f, 14f, 22f, 1.5f);
-        DrawThickLine(cut, 14f, 22f, 17f, 28f, 1.5f);
+        FillEllipse(fill, Center, Center, 10.5f, 10.5f);
+        FillEllipse(cut, Center, Center, 4.4f, 4.4f);
+        DrawThickLine(cut, 20f, 4f, 16f, 10f, 1.6f);
+        DrawThickLine(cut, 16f, 10f, 19f, 15f, 1.6f);
+        DrawThickLine(cut, 19f, 15f, 16f, 16f, 1.6f);
     }
 
     private static void FillRect(bool[] mask, int x, int y, int width, int height)
