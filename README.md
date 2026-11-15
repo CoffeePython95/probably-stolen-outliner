@@ -189,12 +189,15 @@ src\Outliner\
   HighlightController.cs outline lifecycle
   SpriteOutline.cs       solid sprite-silhouette outline
   TabHighlighter.cs      multi-tab storage tab highlighting
-  ColorPickerUI.cs       color swatches and custom hex field\n  ColorSwatchHover.cs    hover tracking for color swatches\n  SmoothSwatchSize.cs    smooth swatch resize animation
+  ColorPickerUI.cs       color swatches and custom hex field
+  ColorSwatchHover.cs    hover tracking for color swatches
+  SmoothSwatchSize.cs    smooth swatch resize animation
   SettingsUI.cs          custom settings rows with per-setting reset buttons
   PreviewUI.cs           1.5x game-sized outline preview
   KeyCaptureBehaviour.cs key rebinding capture
   ResetIcon.cs           generated square reset icon
-  ShortcutHintUI.cs      search key in the shortcut overlay\n  TabBorderBehaviour.cs  simple four-edge storage-tab border
+  ShortcutHintUI.cs      search key in the shortcut overlay
+  TabBorderBehaviour.cs  simple four-edge storage-tab border
 package\
   manifest.xml
   preview.png
