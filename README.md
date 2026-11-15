@@ -56,7 +56,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.1.1.zip`.
+1. Download or build `Outliner-2.1.2.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -115,7 +115,7 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Outline width | 2.0 | Width of the solid sprite outline. The item preview below it updates with the width. |
 | Toggle search | Enter | Click the key button, then press the key you want. The current mapping is shown on the button. |
 
-The color row is a row of actual color swatches, not color names. The selected swatch grows and pushes its neighbours aside, and gets a contrasting outline. Hovering no longer covers the swatch with a dark rectangle; the row has a fixed height and the hovered color expands smoothly while its neighbours spread by decreasing amounts. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5x and rotated clockwise when it is taller than wide, with the generated outline composited in. The preview reserves the maximum outline space, so changing outline width does not move the controls below, and it draws from a wider pool of small items. Each individual setting has its own square cycling-arrow reset button.
+The color row is a row of actual square color swatches. Pointer proximity is sampled continuously across the row, so moving between two colours does not flicker: the nearest swatch grows most, neighbours grow by decreasing amounts, and the row has a fixed height. Swatches stay bottom-aligned, expand only upward/sideways, keep a 1:1 ratio, and the selected colour has a contrasting outline. Clicking it writes the hex value into the custom field immediately; the field text and border use that color live. Below the outline-width slider there is an item preview based on the actual in-game item rectangle, enlarged 1.5x and rotated clockwise when it is taller than wide, with the generated outline composited in. The preview reserves the maximum outline space, so changing outline width does not move the controls below, and it draws from a wider pool of small items. Each individual setting has its own square cycling-arrow reset button.
 
 ### Hotkey notes
 
@@ -158,7 +158,7 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.1.1.zip
+dist\Outliner-2.1.2.zip
 ```
 
 ### Build and install locally
@@ -190,7 +190,7 @@ src\Outliner\
   SpriteOutline.cs       solid sprite-silhouette outline
   TabHighlighter.cs      multi-tab storage tab highlighting
   ColorPickerUI.cs       color swatches and custom hex field
-  ColorSwatchHover.cs    hover tracking for color swatches
+  ColorRowProximity.cs   continuous pointer-to-swatch proximity
   SmoothSwatchSize.cs    smooth swatch resize animation
   SettingsUI.cs          custom settings rows with per-setting reset buttons
   PreviewUI.cs           1.5x game-sized outline preview

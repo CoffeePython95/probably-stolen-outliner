@@ -26,7 +26,7 @@ internal static class ColorPickerUI
 
     private static CustomUIElement hexInputElement;
     private static List<Swatch> activeSwatches;
-    private static int hoveredIndex = -1;
+    private static float[] proximity;
     private static string selectedHex = "#FFFFFF";
 
     internal static void Build(CustomUIBuilder builder, ConfigEntry entry)
@@ -40,15 +40,15 @@ internal static class ColorPickerUI
         Color currentColor = ModSettings.ParseColor(currentHex, Color.white);
         List<Swatch> swatches = new List<Swatch>(ModSettings.Palette.Length);
         activeSwatches = swatches;
-        hoveredIndex = -1;
+        proximity = null;
 
-        builder.BeginRow(4f, TextAnchor.MiddleLeft);
+        builder.BeginRow(4f, TextAnchor.LowerLeft);
         builder.AddLabel("Color", "label_color_swatches");
         builder.AddFlexibleSpace();
-        builder.AddImage((Sprite)null, 1f, 36f, "color_row_height");
+        builder.AddImage((Sprite)null, 1f, 46f, "color_row_height");
         CustomUIElement heightSpacer = builder.Last;
         heightSpacer.SetFixedWidth(1f);
-        heightSpacer.SetPreferredSize(1f, 36f);
+        heightSpacer.SetPreferredSize(1f, 46f);
         if (heightSpacer.image != null)
         {
             heightSpacer.image.color = Color.clear;
@@ -66,8 +66,8 @@ internal static class ColorPickerUI
             }, "swatch_" + i);
 
             CustomUIElement element = builder.Last;
-            element.SetFixedWidth(26f);
-            element.SetPreferredSize(26f, 24f);
+            element.SetFixedWidth(28f);
+            element.SetPreferredSize(28f, 28f);
             if (element.image != null)
             {
                 element.image.sprite = null;
@@ -82,8 +82,7 @@ internal static class ColorPickerUI
 
             if (element.root != null)
             {
-                element.root.AddComponent<ColorSwatchHover>().Initialize(swatches.Count);
-                element.root.AddComponent<SmoothSwatchSize>().Initialize(26f, 24f);
+                element.root.AddComponent<SmoothSwatchSize>().Initialize(28f, 28f);
             }
 
             swatches.Add(new Swatch(hex, element, EnsureOutline(element, color, 2f, false)));
@@ -96,6 +95,25 @@ internal static class ColorPickerUI
         builder.Last.SetFixedWidth(26f);
         builder.Last.SetPreferredSize(26f, 26f);
         builder.Last.SetImageColor(Color.white);
+
+        if (heightSpacer.root != null)
+        {
+            Transform rowTransform = heightSpacer.root.transform.parent;
+            RectTransform row = rowTransform as RectTransform;
+            if (row != null)
+            {
+                RectTransform[] roots = new RectTransform[swatches.Count];
+                for (int i = 0; i < swatches.Count; i++)
+                {
+                    roots[i] = swatches[i].Element.root != null
+                        ? swatches[i].Element.root.GetComponent<RectTransform>()
+                        : null;
+                }
+
+                row.gameObject.AddComponent<ColorRowProximity>().Initialize(row, roots);
+            }
+        }
+
         builder.End();
 
         builder.BeginRow(4f, TextAnchor.MiddleLeft);
@@ -177,19 +195,10 @@ internal static class ColorPickerUI
         ApplySwatchSizes(swatches);
     }
 
-    internal static void SetHovered(int index)
+    internal static void SetProximity(float[] values)
     {
-        hoveredIndex = index;
+        proximity = values;
         ApplySwatchSizes(activeSwatches);
-    }
-
-    internal static void ClearHovered(int index)
-    {
-        if (hoveredIndex == index)
-        {
-            hoveredIndex = -1;
-            ApplySwatchSizes(activeSwatches);
-        }
     }
 
     private static void ApplySwatchSizes(List<Swatch> swatches)
@@ -208,26 +217,22 @@ internal static class ColorPickerUI
             }
 
             bool selected = string.Equals(swatch.Hex, selectedHex, System.StringComparison.OrdinalIgnoreCase);
-            float hover = 0f;
-            if (hoveredIndex >= 0)
-            {
-                int distance = Mathf.Abs(i - hoveredIndex);
-                hover = Mathf.Clamp01(1f - (distance / 3f));
-            }
+            float hover = proximity != null && i < proximity.Length
+                ? Mathf.Clamp01(proximity[i])
+                : 0f;
 
-            float width = 26f + (selected ? 4f : 0f) + (14f * hover);
-            float height = 24f + (selected ? 3f : 0f) + (8f * hover);
+            float size = 28f + (selected ? 4f : 0f) + (14f * hover);
             SmoothSwatchSize smooth = swatch.Element.root != null
                 ? swatch.Element.root.GetComponent<SmoothSwatchSize>()
                 : null;
             if (smooth != null)
             {
-                smooth.SetTarget(width, height);
+                smooth.SetTarget(size, size);
             }
             else
             {
-                swatch.Element.SetFixedWidth(width);
-                swatch.Element.SetPreferredSize(width, height);
+                swatch.Element.SetFixedWidth(size);
+                swatch.Element.SetPreferredSize(size, size);
             }
         }
     }
