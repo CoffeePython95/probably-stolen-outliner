@@ -204,25 +204,25 @@ internal static class ColorPickerUI
 
         private void UpdateDisplay(string hex, Color color, bool updateInput)
         {
-            Color fill = new Color(color.r, color.g, color.b, Mathf.Max(0.25f, color.a));
-            Color contrast = ContrastFor(fill);
+            Color fieldBackground = FieldBackgroundFor(color);
+            Color textColor = new Color(color.r, color.g, color.b, 1f);
 
-            SetButtonFill(button, fill);
+            SetButtonFill(button, fieldBackground);
             if (buttonBackground != null)
             {
-                buttonBackground.color = fill;
+                buttonBackground.color = fieldBackground;
             }
 
             if (buttonBorder != null)
             {
-                buttonBorder.effectColor = contrast;
+                buttonBorder.effectColor = color;
                 buttonBorder.effectDistance = new Vector2(1f, -1f);
             }
 
             if (button != null && button.text != null)
             {
                 button.text.text = hex;
-                button.text.color = contrast;
+                button.text.color = textColor;
                 button.text.alignment = TMPro.TextAlignmentOptions.Center;
                 button.text.margin = new Vector4(4f, 0f, 4f, 0f);
                 button.text.raycastTarget = false;
@@ -236,7 +236,7 @@ internal static class ColorPickerUI
             if (headerHex != null)
             {
                 headerHex.SetText(hex);
-                headerHex.SetTextColor(ContrastFor(fill));
+                headerHex.SetTextColor(textColor);
             }
 
             RefreshSwatches(hex);
@@ -528,12 +528,12 @@ internal static class ColorPickerUI
 
         if (element.image != null)
         {
-            element.image.color = DarkBackground;
+            element.image.color = FieldBackgroundFor(color);
         }
 
         if (element.input != null && element.input.textComponent != null)
         {
-            element.input.textComponent.color = LightText;
+            element.input.textComponent.color = new Color(color.r, color.g, color.b, 1f);
         }
 
         Outline border = EnsureOutline(element, color, 1.5f, true);
@@ -541,6 +541,14 @@ internal static class ColorPickerUI
         {
             border.effectColor = color;
         }
+    }
+
+    private static Color FieldBackgroundFor(Color color)
+    {
+        return Color.Lerp(
+            DarkBackground,
+            new Color(color.r, color.g, color.b, 1f),
+            0.12f);
     }
 
     internal static string NormalizeHex(string raw)

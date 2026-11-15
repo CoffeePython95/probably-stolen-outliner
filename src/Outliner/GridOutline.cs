@@ -24,6 +24,8 @@ internal sealed class GridOutline
     private readonly TreeNodeRender background;
     private readonly List<Vector2> pathBuffer = new List<Vector2>();
     private readonly List<List<Vector2>> localPaths = new List<List<Vector2>>();
+    private readonly List<Rect> exclusions = new List<Rect>();
+    private readonly List<RectTransform> badgeRects = new List<RectTransform>();
 
     private GameObject rootObject;
     private RectTransform rootRect;
@@ -55,6 +57,23 @@ internal sealed class GridOutline
 
     internal void Draw()
     {
+        Draw(null);
+    }
+
+    internal void Draw(List<RectTransform> badges)
+    {
+        badgeRects.Clear();
+        if (badges != null)
+        {
+            for (int i = 0; i < badges.Count; i++)
+            {
+                if (badges[i] != null)
+                {
+                    badgeRects.Add(badges[i]);
+                }
+            }
+        }
+
         if (element == null || element.IsDestroyed() || element.middle == null ||
             background == null || background.rectTransform == null)
         {
@@ -262,21 +281,75 @@ internal sealed class GridOutline
     {
         pathBuffer.Clear();
         localPaths.Clear();
+        exclusions.Clear();
         if (graphic == null || !ConfigureTarget())
         {
             Hide();
             return;
         }
 
+        BuildExclusions();
         if (!BuildPath() || localPaths.Count == 0)
         {
             Hide();
             return;
         }
 
-        graphic.SetOutline(localPaths, width, color);
+        graphic.SetOutline(localPaths, width, color, exclusions);
         graphic.enabled = true;
         visible = true;
+    }
+
+    private void BuildExclusions()
+    {
+        if (badgeRects.Count == 0 || rootRect == null)
+        {
+            return;
+        }
+
+        Vector3[] corners = new Vector3[4];
+        for (int i = 0; i < badgeRects.Count; i++)
+        {
+            RectTransform badge = badgeRects[i];
+            if (badge == null || !badge.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            badge.GetWorldCorners(corners);
+            float minX = float.MaxValue;
+            float minY = float.MaxValue;
+            float maxX = float.MinValue;
+            float maxY = float.MinValue;
+            for (int c = 0; c < corners.Length; c++)
+            {
+                Vector3 local = rootRect.InverseTransformPoint(corners[c]);
+                if (local.x < minX)
+                {
+                    minX = local.x;
+                }
+
+                if (local.y < minY)
+                {
+                    minY = local.y;
+                }
+
+                if (local.x > maxX)
+                {
+                    maxX = local.x;
+                }
+
+                if (local.y > maxY)
+                {
+                    maxY = local.y;
+                }
+            }
+
+            if (maxX > minX && maxY > minY)
+            {
+                exclusions.Add(Rect.MinMaxRect(minX, minY, maxX, maxY));
+            }
+        }
     }
 
     private bool ConfigureTarget()

@@ -205,6 +205,21 @@ internal static class WarningController
         return false;
     }
 
+    internal static void CopyBadgeRectsTo(
+        GameItemElement element,
+        List<RectTransform> target)
+    {
+        if (target == null || element == null)
+        {
+            return;
+        }
+
+        if (Overlays.TryGetValue(element, out WarningOverlay overlay))
+        {
+            overlay.CopyBadgeRectsTo(target);
+        }
+    }
+
     internal static void BringBadgesToFront()
     {
         foreach (WarningOverlay overlay in Overlays.Values)

@@ -23,6 +23,8 @@ internal static class OutlineController
         new List<GameItemElement>();
     private static readonly List<GameItemElement> OrderBuffer =
         new List<GameItemElement>();
+    private static readonly List<RectTransform> BadgeBuffer =
+        new List<RectTransform>();
 
     internal static void RefreshAll()
     {
@@ -152,6 +154,7 @@ internal static class OutlineController
         Seen.Clear();
         Stale.Clear();
         OrderBuffer.Clear();
+        BadgeBuffer.Clear();
     }
 
     internal static void BringAllToFront()
@@ -200,11 +203,14 @@ internal static class OutlineController
             Outlines.Add(element, outline);
         }
 
+        BadgeBuffer.Clear();
+        WarningController.CopyBadgeRectsTo(element, BadgeBuffer);
         outline.Draw(
             kind,
             OutlineKinds.ColorFor(kind, element),
             OutlineKinds.WidthFor(kind),
-            ModSettings.GridOutlines);
+            ModSettings.GridOutlines,
+            BadgeBuffer);
         return outline.Visible;
     }
 

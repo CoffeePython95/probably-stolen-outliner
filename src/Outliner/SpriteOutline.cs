@@ -39,9 +39,14 @@ internal sealed class SpriteOutline
     private Image outlineImage;
     private Outline fallback;
 
+    private readonly List<RectTransform> badgeRects = new List<RectTransform>();
     private Sprite cachedSprite;
     private int cachedThickness = -1;
     private int cachedExtraGap = -1;
+    private Texture2D maskedTexture;
+    private Sprite maskedSprite;
+    private Texture2D maskedBase;
+    private int maskedHash;
     private int extraGap;
     private bool visible;
     private Color color = Color.white;
@@ -84,6 +89,23 @@ internal sealed class SpriteOutline
 
     internal void Draw()
     {
+        Draw(null);
+    }
+
+    internal void Draw(List<RectTransform> badges)
+    {
+        badgeRects.Clear();
+        if (badges != null)
+        {
+            for (int i = 0; i < badges.Count; i++)
+            {
+                if (badges[i] != null)
+                {
+                    badgeRects.Add(badges[i]);
+                }
+            }
+        }
+
         if (background == null || background.image == null)
         {
             return;
@@ -133,10 +155,191 @@ internal sealed class SpriteOutline
         }
 
         CopyLayout(generated.Margin);
-        outlineImage.sprite = generated.Sprite;
+        outlineImage.sprite = GetDisplaySprite(generated.Sprite);
         outlineImage.color = color;
         outlineImage.enabled = true;
         outlineObject.SetActive(true);
+    }
+
+    private Sprite GetDisplaySprite(Sprite source)
+    {
+        if (source == null || source.texture == null || badgeRects.Count == 0 ||
+            outlineRect == null)
+        {
+            DestroyMaskedSprite();
+            return source;
+        }
+
+        Texture2D texture = source.texture;
+        int textureWidth = texture.width;
+        int textureHeight = texture.height;
+        Rect localRect = outlineRect.rect;
+        if (textureWidth <= 0 || textureHeight <= 0 ||
+            localRect.width <= 0.01f || localRect.height <= 0.01f)
+        {
+            DestroyMaskedSprite();
+            return source;
+        }
+
+        List<Rect> holes = new List<Rect>(badgeRects.Count);
+        Vector3[] corners = new Vector3[4];
+        float scaleX = textureWidth / localRect.width;
+        float scaleY = textureHeight / localRect.height;
+        for (int i = 0; i < badgeRects.Count; i++)
+        {
+            RectTransform badge = badgeRects[i];
+            if (badge == null || !badge.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            badge.GetWorldCorners(corners);
+            float minX = float.MaxValue;
+            float minY = float.MaxValue;
+            float maxX = float.MinValue;
+            float maxY = float.MinValue;
+            for (int c = 0; c < corners.Length; c++)
+            {
+                Vector3 local = outlineRect.InverseTransformPoint(corners[c]);
+                if (local.x < minX)
+                {
+                    minX = local.x;
+                }
+
+                if (local.y < minY)
+                {
+                    minY = local.y;
+                }
+
+                if (local.x > maxX)
+                {
+                    maxX = local.x;
+                }
+
+                if (local.y > maxY)
+                {
+                    maxY = local.y;
+                }
+            }
+
+            if (maxX <= minX || maxY <= minY)
+            {
+                continue;
+            }
+
+            int xMin = Mathf.Clamp(
+                Mathf.FloorToInt((minX - localRect.xMin - 1f) * scaleX),
+                0,
+                textureWidth - 1);
+            int xMax = Mathf.Clamp(
+                Mathf.CeilToInt((maxX - localRect.xMin + 1f) * scaleX),
+                0,
+                textureWidth - 1);
+            int yMin = Mathf.Clamp(
+                Mathf.FloorToInt((minY - localRect.yMin - 1f) * scaleY),
+                0,
+                textureHeight - 1);
+            int yMax = Mathf.Clamp(
+                Mathf.CeilToInt((maxY - localRect.yMin + 1f) * scaleY),
+                0,
+                textureHeight - 1);
+            if (xMax >= xMin && yMax >= yMin)
+            {
+                holes.Add(Rect.MinMaxRect(xMin, yMin, xMax, yMax));
+            }
+        }
+
+        if (holes.Count == 0)
+        {
+            DestroyMaskedSprite();
+            return source;
+        }
+
+        int hash = HashHoles(holes);
+        if (maskedSprite != null && maskedBase == texture && maskedHash == hash)
+        {
+            return maskedSprite;
+        }
+
+        DestroyMaskedSprite();
+        Color32[] pixels = texture.GetPixels32();
+        for (int h = 0; h < holes.Count; h++)
+        {
+            Rect hole = holes[h];
+            int left = Mathf.Clamp(Mathf.FloorToInt(hole.xMin), 0, textureWidth - 1);
+            int right = Mathf.Clamp(Mathf.CeilToInt(hole.xMax), 0, textureWidth - 1);
+            int bottom = Mathf.Clamp(Mathf.FloorToInt(hole.yMin), 0, textureHeight - 1);
+            int top = Mathf.Clamp(Mathf.CeilToInt(hole.yMax), 0, textureHeight - 1);
+            for (int y = bottom; y <= top; y++)
+            {
+                int row = y * textureWidth;
+                for (int x = left; x <= right; x++)
+                {
+                    pixels[row + x] = new Color32(0, 0, 0, 0);
+                }
+            }
+        }
+
+        maskedTexture = new Texture2D(
+            textureWidth,
+            textureHeight,
+            TextureFormat.RGBA32,
+            false)
+        {
+            name = "OutlinerMaskedOutline",
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        maskedTexture.SetPixels32(pixels);
+        maskedTexture.Apply(false, false);
+
+        maskedSprite = Sprite.Create(
+            maskedTexture,
+            new Rect(0f, 0f, textureWidth, textureHeight),
+            new Vector2(0.5f, 0.5f),
+            source.pixelsPerUnit > 0f ? source.pixelsPerUnit : 100f,
+            0,
+            SpriteMeshType.FullRect);
+        maskedSprite.name = "OutlinerMaskedOutlineSprite";
+        maskedBase = texture;
+        maskedHash = hash;
+        return maskedSprite;
+    }
+
+    private static int HashHoles(List<Rect> holes)
+    {
+        unchecked
+        {
+            int hash = 17;
+            for (int i = 0; i < holes.Count; i++)
+            {
+                Rect hole = holes[i];
+                hash = (hash * 31) + Mathf.RoundToInt(hole.xMin * 10f);
+                hash = (hash * 31) + Mathf.RoundToInt(hole.yMin * 10f);
+                hash = (hash * 31) + Mathf.RoundToInt(hole.width * 10f);
+                hash = (hash * 31) + Mathf.RoundToInt(hole.height * 10f);
+            }
+
+            return hash;
+        }
+    }
+
+    private void DestroyMaskedSprite()
+    {
+        if (maskedSprite != null)
+        {
+            UnityEngine.Object.Destroy(maskedSprite);
+            maskedSprite = null;
+        }
+
+        if (maskedTexture != null)
+        {
+            UnityEngine.Object.Destroy(maskedTexture);
+            maskedTexture = null;
+        }
+
+        maskedBase = null;
+        maskedHash = 0;
     }
 
     private void UseFallback()
@@ -266,6 +469,7 @@ internal sealed class SpriteOutline
     internal void Dispose()
     {
         Hide();
+        DestroyMaskedSprite();
         if (outlineObject != null)
         {
             UnityEngine.Object.Destroy(outlineObject);

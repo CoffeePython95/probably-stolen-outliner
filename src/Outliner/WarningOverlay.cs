@@ -61,6 +61,23 @@ internal sealed class WarningOverlay
         }
     }
 
+    internal void CopyBadgeRectsTo(List<RectTransform> target)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < badges.Count; i++)
+        {
+            Image badge = badges[i];
+            if (badge != null && badge.enabled && badge.rectTransform != null)
+            {
+                target.Add(badge.rectTransform);
+            }
+        }
+    }
+
     internal void Dispose()
     {
         for (int i = 0; i < badges.Count; i++)
