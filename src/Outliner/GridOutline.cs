@@ -353,7 +353,7 @@ internal sealed class GridOutline
 
         if (exclusions.Count > 0)
         {
-            ModEntry.WarnOnce("Grid outline icon cut-outs: " + exclusions.Count);
+            ModEntry.WarnOnce("Grid outline icon cut-outs active.");
         }
     }
 

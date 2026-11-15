@@ -28,9 +28,11 @@ internal static class ColorPickerUI
 
     internal sealed class SwatchState
     {
+        internal CustomUIElement Element;
         internal string Hex;
         internal Color Color;
         internal Outline Border;
+        internal bool Hovered;
     }
 
     internal sealed class ColorField
@@ -48,6 +50,9 @@ internal static class ColorPickerUI
         private readonly Action<string> changed;
         private readonly RectTransform row;
 
+        private string currentHex = "#FFFFFF";
+        private Color currentColor = Color.white;
+        private bool hovered;
         private bool updating;
 
         internal ColorField(
@@ -160,6 +165,23 @@ internal static class ColorPickerUI
             Close();
         }
 
+        internal void SetHovered(bool value)
+        {
+            hovered = value;
+            ApplyVisuals();
+        }
+
+        internal void SetSwatchHovered(SwatchState swatch, bool value)
+        {
+            if (swatch == null)
+            {
+                return;
+            }
+
+            swatch.Hovered = value;
+            ApplySwatchVisual(swatch);
+        }
+
         internal void OnTyped(string raw)
         {
             if (updating || !ModSettings.TryParseColor(raw, out Color color))
@@ -208,28 +230,13 @@ internal static class ColorPickerUI
 
         private void UpdateDisplay(string hex, Color color, bool updateInput)
         {
-            Color fieldBackground = FieldBackgroundFor(color);
-            Color textColor = new Color(color.r, color.g, color.b, 1f);
-
-            if (buttonBackground != null)
-            {
-                buttonBackground.color = fieldBackground;
-            }
-
-            if (outerBorder != null)
-            {
-                outerBorder.color = color;
-            }
-
-            if (innerBorder != null)
-            {
-                innerBorder.color = color;
-            }
+            currentHex = hex;
+            currentColor = color;
+            ApplyVisuals();
 
             if (buttonText != null)
             {
                 buttonText.text = hex;
-                buttonText.color = textColor;
             }
 
             if (popupBorder != null)
@@ -240,7 +247,7 @@ internal static class ColorPickerUI
             if (headerHex != null)
             {
                 headerHex.SetText(hex);
-                headerHex.SetTextColor(textColor);
+                headerHex.SetTextColor(new Color(color.r, color.g, color.b, 1f));
             }
 
             RefreshSwatches(hex);
@@ -252,30 +259,81 @@ internal static class ColorPickerUI
             }
         }
 
-        private void RefreshSwatches(string currentHex)
+        private void ApplyVisuals()
+        {
+            Color fieldBackground = FieldBackgroundFor(currentColor);
+            Color border = currentColor;
+            if (hovered)
+            {
+                fieldBackground = Color.Lerp(fieldBackground, currentColor, 0.16f);
+                border = Color.Lerp(currentColor, Color.white, 0.12f);
+            }
+
+            if (buttonBackground != null)
+            {
+                buttonBackground.color = fieldBackground;
+            }
+
+            if (outerBorder != null)
+            {
+                outerBorder.color = border;
+            }
+
+            if (innerBorder != null)
+            {
+                innerBorder.color = border;
+            }
+
+            if (buttonText != null)
+            {
+                buttonText.color = new Color(
+                    currentColor.r,
+                    currentColor.g,
+                    currentColor.b,
+                    1f);
+            }
+        }
+
+        private void ApplySwatchVisual(SwatchState swatch)
+        {
+            if (swatch == null)
+            {
+                return;
+            }
+
+            Color fill = swatch.Hovered
+                ? Color.Lerp(swatch.Color, Color.white, 0.22f)
+                : swatch.Color;
+            SetButtonFill(swatch.Element, fill);
+
+            if (swatch.Border == null)
+            {
+                return;
+            }
+
+            bool selected = string.Equals(
+                swatch.Hex,
+                currentHex,
+                StringComparison.OrdinalIgnoreCase);
+            bool active = selected || swatch.Hovered;
+            swatch.Border.effectColor = active
+                ? ContrastFor(fill)
+                : DarkBorder;
+            float distance = active ? 2f : 1f;
+            swatch.Border.effectDistance = new Vector2(distance, -distance);
+        }
+
+        private void RefreshSwatches(string hex)
         {
             if (swatches == null)
             {
                 return;
             }
 
+            currentHex = hex;
             for (int i = 0; i < swatches.Count; i++)
             {
-                SwatchState swatch = swatches[i];
-                if (swatch == null || swatch.Border == null)
-                {
-                    continue;
-                }
-
-                bool selected = string.Equals(
-                    swatch.Hex,
-                    currentHex,
-                    StringComparison.OrdinalIgnoreCase);
-                swatch.Border.effectColor = selected
-                    ? ContrastFor(swatch.Color)
-                    : DarkBorder;
-                float distance = selected ? 2f : 1f;
-                swatch.Border.effectDistance = new Vector2(distance, -distance);
+                ApplySwatchVisual(swatches[i]);
             }
         }
 
@@ -397,6 +455,12 @@ internal static class ColorPickerUI
             clickButton.onClick.AddListener(delegate { field?.Toggle(); });
         }
 
+        if (fieldRoot.root != null)
+        {
+            HoverTintBehaviour hover = fieldRoot.root.AddComponent<HoverTintBehaviour>();
+            hover.HoverChanged = delegate(bool value) { field?.SetHovered(value); };
+        }
+
         Image outerBorder = CreateFieldBorder(
             fieldRoot.root != null ? fieldRoot.root.transform : null,
             0f,
@@ -481,12 +545,22 @@ internal static class ColorPickerUI
                 }
 
                 Outline border = EnsureOutline(swatch, DarkBorder, 1f, true);
-                swatches.Add(new SwatchState
+                SwatchState state = new SwatchState
                 {
+                    Element = swatch,
                     Hex = hex,
                     Color = swatchColor,
                     Border = border
-                });
+                };
+                swatches.Add(state);
+                if (swatch.root != null)
+                {
+                    HoverTintBehaviour hover = swatch.root.AddComponent<HoverTintBehaviour>();
+                    hover.HoverChanged = delegate(bool value)
+                    {
+                        field?.SetSwatchHovered(state, value);
+                    };
+                }
             }
 
             builder.End();
