@@ -332,7 +332,8 @@ internal static class WarningController
             bool power = Underpowered.Contains(item);
             bool stolen = IsStolenRisk(item);
             bool contraband = IsContrabandRisk(item);
-            if (!available && !power && !stolen && !contraband)
+            bool outputReady = IsMachineOutputReady(item);
+            if (!available && !power && !stolen && !contraband && !outputReady)
             {
                 continue;
             }
@@ -341,6 +342,11 @@ internal static class WarningController
             if (power)
             {
                 own |= WarningKind.Power;
+            }
+
+            if (outputReady)
+            {
+                own |= WarningKind.OutputReady;
             }
 
             // Stolen and contraband items are always marked, even when they
@@ -370,6 +376,7 @@ internal static class WarningController
             AddKindWithContainerSetting(item, WarningKind.Contraband, own, flags);
             AddKindWithContainerSetting(item, WarningKind.Power, own, flags);
             AddKindWithContainerSetting(item, WarningKind.Broken, own, flags);
+            AddKindWithContainerSetting(item, WarningKind.OutputReady, own, flags);
             AddFlag(flags, item, own);
         }
 
@@ -439,6 +446,77 @@ internal static class WarningController
         else
         {
             flags[item] = value;
+        }
+    }
+
+    /// <summary>
+    /// Marks a machine when one of its output panels contains a finished item.
+    /// Input, module, battery, filter and processing panels are ignored.
+    /// </summary>
+    private static bool IsMachineOutputReady(GameItem item)
+    {
+        if (item == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (!(item.contentWindow?.childElement is MachineryPanelRow row))
+            {
+                return false;
+            }
+
+            IReadOnlyList<MachineryPanel> panels = row.Panels;
+            for (int i = 0; i < panels.Count; i++)
+            {
+                MachineryPanel panel = panels[i];
+                if (panel == null || !IsOutputRole(panel.role))
+                {
+                    continue;
+                }
+
+                List<GraphNodeStorage> storages = new List<GraphNodeStorage>();
+                panel.CollectStorage(storages);
+                for (int s = 0; s < storages.Count; s++)
+                {
+                    if (storages[s] is GameInventory inventory)
+                    {
+                        List<GameItem> children = inventory.childItems;
+                        if (children != null && children.Count > 0)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // A machine window can be mid-rebuild; retry on the next scan.
+        }
+
+        return false;
+    }
+
+    private static bool IsOutputRole(string role)
+    {
+        if (string.IsNullOrEmpty(role))
+        {
+            return false;
+        }
+
+        switch (role.ToLowerInvariant())
+        {
+            case "output":
+            case "output_disk":
+            case "eject":
+            case "dispenser":
+            case "distillate":
+            case "wine":
+                return true;
+            default:
+                return false;
         }
     }
 

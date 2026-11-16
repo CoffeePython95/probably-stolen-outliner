@@ -16,7 +16,8 @@ internal enum OutlineKind
     Power = 3,
     Stolen = 4,
     Contraband = 5,
-    Broken = 6
+    Broken = 6,
+    OutputReady = 7
 }
 
 internal static class OutlineKinds
@@ -28,7 +29,8 @@ internal static class OutlineKinds
         OutlineKind.Contraband,
         OutlineKind.Stolen,
         OutlineKind.Power,
-        OutlineKind.Broken
+        OutlineKind.Broken,
+        OutlineKind.OutputReady
     };
 
     internal static bool IsWarning(OutlineKind kind)
@@ -36,7 +38,8 @@ internal static class OutlineKinds
         return kind == OutlineKind.Power ||
                kind == OutlineKind.Stolen ||
                kind == OutlineKind.Contraband ||
-               kind == OutlineKind.Broken;
+               kind == OutlineKind.Broken ||
+               kind == OutlineKind.OutputReady;
     }
 
     internal static WarningKind ToWarning(OutlineKind kind)
@@ -51,6 +54,8 @@ internal static class OutlineKinds
                 return WarningKind.Contraband;
             case OutlineKind.Broken:
                 return WarningKind.Broken;
+            case OutlineKind.OutputReady:
+                return WarningKind.OutputReady;
             default:
                 return WarningKind.None;
         }
@@ -68,6 +73,8 @@ internal static class OutlineKinds
                 return OutlineKind.Contraband;
             case WarningKind.Broken:
                 return OutlineKind.Broken;
+            case WarningKind.OutputReady:
+                return OutlineKind.OutputReady;
             default:
                 return OutlineKind.None;
         }
@@ -89,6 +96,8 @@ internal static class OutlineKinds
                 return "contraband";
             case OutlineKind.Broken:
                 return "broken";
+            case OutlineKind.OutputReady:
+                return "output_ready";
             default:
                 return "";
         }
@@ -124,6 +133,9 @@ internal static class OutlineKinds
                 return OutlineKind.Contraband;
             case "broken":
                 return OutlineKind.Broken;
+            case "output_ready":
+            case "outputready":
+                return OutlineKind.OutputReady;
             default:
                 return OutlineKind.None;
         }

@@ -332,7 +332,8 @@ internal static class WarningPreviewUI
             WarningKind.Power,
             WarningKind.Stolen,
             WarningKind.Contraband,
-            WarningKind.Broken
+            WarningKind.Broken,
+            WarningKind.OutputReady
         };
         for (int i = 0; i < kinds.Length; i++)
         {

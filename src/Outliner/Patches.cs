@@ -227,6 +227,11 @@ internal static class CustomUIWarningHeaderPatch
             return WarningKind.Broken;
         }
 
+        if (text.IndexOf("OUTPUT", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return WarningKind.OutputReady;
+        }
+
         return WarningKind.None;
     }
 }

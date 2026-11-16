@@ -12,7 +12,8 @@ internal enum WarningKind
     Power = 1,
     Stolen = 2,
     Contraband = 4,
-    Broken = 8
+    Broken = 8,
+    OutputReady = 16
 }
 
 /// <summary>
@@ -25,6 +26,7 @@ internal static class WarningStyle
     internal static readonly WarningKind[] DisplayOrder =
     {
         WarningKind.Power,
+        WarningKind.OutputReady,
         WarningKind.Stolen,
         WarningKind.Contraband,
         WarningKind.Broken
@@ -54,6 +56,8 @@ internal static class WarningStyle
                 return new Color32(201, 76, 76, 255);
             case WarningKind.Broken:
                 return new Color32(217, 130, 54, 255);
+            case WarningKind.OutputReady:
+                return new Color32(255, 210, 74, 255);
             default:
                 return UnityEngine.Color.white;
         }
@@ -71,6 +75,8 @@ internal static class WarningStyle
                 return "Contraband";
             case WarningKind.Broken:
                 return "Broken / empty";
+            case WarningKind.OutputReady:
+                return "Output ready";
             default:
                 return "";
         }
@@ -314,6 +320,8 @@ internal static class WarningStyle
                 return "Outliner.icons.contraband.png";
             case WarningKind.Broken:
                 return "Outliner.icons.broken.png";
+            case WarningKind.OutputReady:
+                return "Outliner.icons.output_ready.png";
             default:
                 return null;
         }

@@ -207,7 +207,12 @@ internal static class ModSettings
                 WarningKind.Broken,
                 "Warnings: Broken / empty",
                 "warning_broken",
-                "#D98236")
+                "#D98236"),
+            new WarningConfig(
+                WarningKind.OutputReady,
+                "Warnings: Output ready",
+                "warning_output_ready",
+                "#FFD24A")
         };
 
         for (int i = 0; i < warningConfigs.Length; i++)
@@ -270,7 +275,7 @@ internal static class ModSettings
 
         outlinePriority = config.Define(
             "warning_priority",
-            "search,customer,contraband,stolen,power,broken",
+            "search,customer,contraband,stolen,power,broken,output_ready",
             "Outline priority",
             () => "Outline priority",
             null,

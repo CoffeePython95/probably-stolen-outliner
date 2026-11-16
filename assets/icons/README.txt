@@ -1,7 +1,7 @@
 Outliner warning icon source art
 ================================
 
-The four source icons are provided at native display size and at 32 px:
+The five source icons are provided at native display size and at 32 px:
 
   assets/icons/24/   exact 24x24 in-game PNGs, embedded into Outliner.dll
   assets/icons/32/   original 32x32 supplied art
@@ -9,8 +9,9 @@ The four source icons are provided at native display size and at 32 px:
 Files:
   power.png       No energy (empty battery)
   broken.png      Broken / empty (cracked gear)
-  stolen.png      Stolen (thief bust)
-  contraband.png  Contraband (shield with hollow star)
+  stolen.png       Stolen (thief bust)
+  contraband.png   Contraband (shield with hollow star)
+  output_ready.png Machine output ready (double chute)
 
 Each 24 px PNG uses exactly three pixel values:
   - transparent
