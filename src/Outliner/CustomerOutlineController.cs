@@ -43,6 +43,11 @@ internal static class CustomerOutlineController
 
         Wanted.Clear();
         WantedColors.Clear();
+        HashSet<GameItemElement> directWanted = new HashSet<GameItemElement>();
+        Dictionary<GameItemElement, int> parentMaxVariant =
+            new Dictionary<GameItemElement, int>();
+        HashSet<GameItemElement> parentHasLegal =
+            new HashSet<GameItemElement>();
         try
         {
             List<GameItem> items = PlayerStore.Instance.FindAllItem();
@@ -83,13 +88,13 @@ internal static class CustomerOutlineController
                 }
 
                 Mark(element, variant);
+                directWanted.Add(element);
 
                 // Customer intent ignores security container boundaries, but
-                // only the immediate container gets a contour. If a wanted
-                // item is in a toolbox inside a crate, the toolbox is marked
-                // and the crate above it is not. The immediate parent is also
-                // the machine when a wanted item sits in a machine output, so
-                // the machine itself is highlighted there.
+                // only the immediate container gets a contour. Parent colours
+                // are aggregated separately: legal wanted contents keep the
+                // container green even when illegal wanted items are also
+                // inside. The illegal items still keep their own colours.
                 try
                 {
                     GameItem parentItem = item.parentInventory != null
@@ -99,7 +104,18 @@ internal static class CustomerOutlineController
                         !ReferenceEquals(parentItem, item) &&
                         !parentElement.IsDestroyed())
                     {
-                        Mark(parentElement, variant);
+                        if (!parentMaxVariant.TryGetValue(
+                                parentElement,
+                                out int currentMax) ||
+                            variant > currentMax)
+                        {
+                            parentMaxVariant[parentElement] = variant;
+                        }
+
+                        if (variant == 0)
+                        {
+                            parentHasLegal.Add(parentElement);
+                        }
                     }
                 }
                 catch
@@ -108,6 +124,22 @@ internal static class CustomerOutlineController
                 }
             }
 
+            // A directly wanted container keeps its own colour. Otherwise the
+            // container is green when it holds at least one legal wanted item,
+            // even if stolen/contraband wanted items are also inside.
+            foreach (KeyValuePair<GameItemElement, int> pair in parentMaxVariant)
+            {
+                GameItemElement parent = pair.Key;
+                if (directWanted.Contains(parent))
+                {
+                    continue;
+                }
+
+                int variant = parentHasLegal.Contains(parent)
+                    ? 0
+                    : pair.Value;
+                Mark(parent, variant);
+            }
         }
         catch (Exception ex)
         {
