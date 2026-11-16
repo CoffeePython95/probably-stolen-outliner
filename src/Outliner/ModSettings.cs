@@ -56,6 +56,7 @@ internal static class ModSettings
     };
 
     private static ConfigEntry<bool> gridOutlines;
+    private static ConfigEntry<int> gridRounding;
     private static ConfigEntry<string> borderColor;
     private static ConfigEntry<float> borderWidth;
     private static ConfigEntry<string> customerColor;
@@ -84,6 +85,15 @@ internal static class ModSettings
             OutlineSection,
             () => "Grid-based outlines",
             () => "On: every outline follows the item's occupied grid cells with soft rounded corners. Off: every outline follows the item sprite as a contour. Only one outline is shown per item, selected by the outline-priority list.");
+
+        gridRounding = config.Define(
+            "grid_rounding",
+            2,
+            OutlineSection,
+            () => "Corner rounding",
+            0,
+            6,
+            () => "Corner radius for grid-based outlines. 0 gives square corners. Ignored when contour-based outlines are selected.");
 
         panelX = config.Define(
             "panel_x",
@@ -302,6 +312,15 @@ internal static class ModSettings
     internal static bool GridOutlines
     {
         get { return gridOutlines == null || gridOutlines.Value; }
+    }
+
+    internal static int GridRounding
+    {
+        get
+        {
+            int value = gridRounding != null ? gridRounding.Value : 2;
+            return Mathf.Clamp(value, 0, 6);
+        }
     }
 
     internal static float BorderWidth

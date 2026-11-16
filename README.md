@@ -12,7 +12,7 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match gets a simple four-edge border; the currently open tab keeps its normal styling.
-- **Single outline with two styles**: an item never gets more than one outline. Choose **Grid-based outlines** near the top of settings for a rounded mesh that follows the exact occupied grid cells, including L-shaped modules and irregular weapons, or turn it off for the older sprite-alpha contour. The outline stays inside the item's window, above item art, below overlapping windows, and moves with the window.
+- **Single outline with two styles**: an item never gets more than one outline. Choose **Grid-based outlines** near the top of settings for a rounded mesh that follows the exact occupied grid cells, including L-shaped modules and irregular weapons, or turn it off for the older sprite-alpha contour. Grid outlines sit just outside the footprint for better visibility, and **Corner rounding** controls their radius from square to soft. The outline stays inside the item's window, above item art, below overlapping windows, and moves with the window.
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
@@ -123,6 +123,7 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | Search box position | Bottom left | Drag the search box background or magnifier to move it. The position is saved automatically. |
 | Search box width | 320 | Slider range; a game-styled preview appears below at 1.5x scale and updates while dragging. |
 | Grid-based outlines | On | On: rounded outline follows occupied grid cells, including L-shaped modules. Off: contour follows the item sprite alpha. |
+| Corner rounding | 2 px | Radius from 0 to 6 for grid-based outlines. Disabled and grayed out when contour outlines are selected. |
 | Outline priority | Search, Customer want, contraband, stolen, no-power, broken | One outline per item; drag the rows to change which state wins. |
 | Color | White | One compact dark-tinted button uses the chosen color for its hex text and two nested borders. Click it to open the styled preset palette and hex input. |
 | Hex color | `#FFFFFF` | Enter a valid hex in the opened picker; the picker closes and applies the color. |

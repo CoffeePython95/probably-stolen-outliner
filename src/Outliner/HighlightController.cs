@@ -44,7 +44,6 @@ internal static class HighlightController
                 }
             }
 
-            TabHighlighter.Update(Results);
             OutlineController.RefreshAll();
         }
         catch (Exception ex)
@@ -100,7 +99,6 @@ internal static class HighlightController
     {
         Matched.Clear();
         Results.Clear();
-        TabHighlighter.Clear();
         OutlineController.RefreshAll();
     }
 }

@@ -12,8 +12,8 @@ namespace Outliner;
 /// </summary>
 internal sealed class GridOutline
 {
-    internal const float DefaultGap = -2f;
-    private const int CornerRadius = 3;
+    internal const float DefaultGap = 1f;
+    private const int PreviewCornerRadius = 3;
     private const int SpriteSize = 32;
 
     private static readonly Dictionary<int, Sprite> RoundedSprites =
@@ -154,13 +154,20 @@ internal sealed class GridOutline
     /// </summary>
     internal static Sprite GetRoundedSprite(int thickness)
     {
+        return GetRoundedSprite(thickness, PreviewCornerRadius);
+    }
+
+    internal static Sprite GetRoundedSprite(int thickness, int cornerRadius)
+    {
         thickness = Mathf.Clamp(thickness, 1, 3);
-        if (RoundedSprites.TryGetValue(thickness, out Sprite cached) && cached != null)
+        cornerRadius = Mathf.Clamp(cornerRadius, 0, 8);
+        int key = (cornerRadius << 8) | thickness;
+        if (RoundedSprites.TryGetValue(key, out Sprite cached) && cached != null)
         {
             return cached;
         }
 
-        int border = CornerRadius + thickness;
+        int border = cornerRadius + thickness;
         Color32[] pixels = new Color32[SpriteSize * SpriteSize];
         Color32 white = new Color32(255, 255, 255, 255);
         float innerLeft = thickness;
@@ -181,7 +188,7 @@ internal sealed class GridOutline
                     0f,
                     SpriteSize,
                     SpriteSize,
-                    CornerRadius);
+                    cornerRadius);
                 if (!insideOuter)
                 {
                     continue;
@@ -194,7 +201,7 @@ internal sealed class GridOutline
                     innerTop,
                     innerRight,
                     innerBottom,
-                    Mathf.Max(1, CornerRadius - thickness));
+                    Mathf.Max(0, cornerRadius - thickness));
                 if (!insideInner)
                 {
                     pixels[(y * SpriteSize) + x] = white;
@@ -221,7 +228,7 @@ internal sealed class GridOutline
             SpriteMeshType.FullRect,
             new Vector4(border, border, border, border));
         sprite.name = "OutlinerGridOutlineSprite";
-        RoundedSprites[thickness] = sprite;
+        RoundedSprites[key] = sprite;
         return sprite;
     }
 
@@ -683,7 +690,8 @@ internal sealed class GridOutline
         bool[] rounded = new bool[count];
 
         float offset = gap - (width * 0.5f);
-        float radius = Mathf.Clamp(CornerRadius - (width * 0.5f), 1f, CornerRadius);
+        float cornerRadius = Mathf.Clamp(ModSettings.GridRounding, 0, 6);
+        float radius = Mathf.Clamp(cornerRadius - (width * 0.5f), 0f, cornerRadius);
 
         for (int i = 0; i < count; i++)
         {
@@ -704,7 +712,7 @@ internal sealed class GridOutline
             Vector2 intersection = LineIntersection(lineIn, directionIn, lineOut, directionOut);
             float cross = (directionIn.x * directionOut.y) -
                           (directionIn.y * directionOut.x);
-            bool convex = cross > 0.01f;
+            bool convex = cross > 0.01f && radius > 0.01f;
             rounded[i] = convex;
             entries[i] = convex ? intersection - (directionIn * radius) : intersection;
             exits[i] = convex ? intersection + (directionOut * radius) : intersection;

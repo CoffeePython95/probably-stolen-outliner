@@ -67,6 +67,7 @@ internal static class OutlineController
             }
 
             RemoveStale();
+            TabHighlighter.Update(Active);
             BringAllToFront();
         }
         catch (Exception ex)
@@ -155,6 +156,7 @@ internal static class OutlineController
         Stale.Clear();
         OrderBuffer.Clear();
         BadgeBuffer.Clear();
+        TabHighlighter.Clear();
     }
 
     internal static void BringAllToFront()

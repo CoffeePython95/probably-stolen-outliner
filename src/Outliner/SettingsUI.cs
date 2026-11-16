@@ -29,6 +29,7 @@ internal static class SettingsUI
 
     private static ModConfig currentConfig;
     private static string currentSection;
+    private static RectTransform gridRoundingRow;
 
     internal static string CurrentSection => currentSection;
 
@@ -43,6 +44,7 @@ internal static class SettingsUI
         ColorPickerUI.BeginWindow();
         currentConfig = null;
         currentSection = null;
+        gridRoundingRow = null;
     }
 
     internal static void BeginSection(string section)
@@ -133,6 +135,9 @@ internal static class SettingsUI
         {
             case "grid_outlines":
                 BuildOutlineStyle(builder, entry);
+                break;
+            case "grid_rounding":
+                BuildGridRounding(builder, entry);
                 break;
             case "border_color":
                 ColorPickerUI.ColorField colorField = ColorPickerUI.Build(
@@ -242,10 +247,70 @@ internal static class SettingsUI
             RefreshOutlineStyle();
         });
         b.End();
+        ApplyOutlineStyleRows();
+    }
+
+    private static void BuildGridRounding(CustomUIBuilder b, ConfigEntry entry)
+    {
+        int value = Mathf.Clamp(
+            entry.BoxedValue is int current ? current : 2,
+            0,
+            6);
+
+        b.BeginRow(4f, TextAnchor.MiddleLeft);
+        RectTransform row = b.CurrentContainer;
+        gridRoundingRow = row;
+        AddLabel(b, null, entry);
+        b.AddFlexibleSpace();
+        b.AddSlider(0f, 6f, value, null, wholeNumbers: true, entry.Key);
+        b.Last.SetFixedWidth(185f);
+        CustomUIElement slider = b.Last;
+
+        b.AddLabel(value.ToString(CultureInfo.InvariantCulture) + " px", "value_" + entry.Key);
+        CustomUIElement valueLabel = b.Last;
+        valueLabel.SetFixedWidth(48f);
+
+        AddResetButton(b, entry, delegate
+        {
+            ResetEntry(entry);
+            int fallback = entry.BoxedValue is int resetValue
+                ? Mathf.Clamp(resetValue, 0, 6)
+                : 2;
+            slider.SetFloat(fallback);
+            valueLabel.SetText(fallback.ToString(CultureInfo.InvariantCulture) + " px");
+            WarningPreviewUI.RefreshAll();
+            OutlineController.RefreshAll();
+            ApplyOutlineStyleRows();
+        });
+        b.End();
+
+        slider.OnSlider(delegate(float raw)
+        {
+            int px = Mathf.Clamp(Mathf.RoundToInt(raw), 0, 6);
+            valueLabel.SetText(px.ToString(CultureInfo.InvariantCulture) + " px");
+            if (entry is ConfigEntry<int> roundingEntry)
+            {
+                roundingEntry.Set(px);
+            }
+
+            WarningPreviewUI.RefreshAll();
+            OutlineController.RefreshAll();
+        });
+
+        ApplyOutlineStyleRows();
+    }
+
+    private static void ApplyOutlineStyleRows()
+    {
+        if (gridRoundingRow != null)
+        {
+            SetWarningRowEnabled(gridRoundingRow, ModSettings.GridOutlines);
+        }
     }
 
     private static void RefreshOutlineStyle()
     {
+        ApplyOutlineStyleRows();
         WarningPreviewUI.RefreshAll();
         OutlineController.RefreshAll();
     }

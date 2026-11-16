@@ -410,7 +410,9 @@ internal static class WarningPreviewUI
         Vector2 fullSize;
         if (ModSettings.GridOutlines)
         {
-            outline.sprite = GridOutline.GetRoundedSprite(width);
+            outline.sprite = GridOutline.GetRoundedSprite(
+                width,
+                ModSettings.GridRounding);
             outline.type = Image.Type.Sliced;
             float gap = GridOutline.DefaultGap;
             fullSize = itemSize + new Vector2(gap * 2f, gap * 2f);

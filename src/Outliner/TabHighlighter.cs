@@ -7,25 +7,32 @@ namespace Outliner;
 
 /// <summary>
 /// Highlights the individual tab buttons of a multi-tab storage container
-/// when a search match is inside that tab.
+/// when an outlined item is inside that tab.
 /// </summary>
 internal static class TabHighlighter
 {
-    private static readonly Dictionary<MachineryTabs, HashSet<int>> Active =
-        new Dictionary<MachineryTabs, HashSet<int>>();
+    private sealed class TabHighlight
+    {
+        internal readonly HashSet<int> Indices = new HashSet<int>();
+        internal Color Color;
+        internal int Priority = int.MaxValue;
+    }
 
-    private static Color lastColor = new Color(-1f, -1f, -1f, -1f);
+    private static readonly Dictionary<MachineryTabs, TabHighlight> Active =
+        new Dictionary<MachineryTabs, TabHighlight>();
+
     private static bool hidden;
 
-    internal static void Update(HashSet<GameItem> results)
+    internal static void Update(IEnumerable<GameItem> results)
     {
-        if (results == null || results.Count == 0)
+        if (results == null)
         {
             Clear();
             return;
         }
 
-        Dictionary<MachineryTabs, HashSet<int>> next = new Dictionary<MachineryTabs, HashSet<int>>();
+        Dictionary<MachineryTabs, TabHighlight> next =
+            new Dictionary<MachineryTabs, TabHighlight>();
 
         foreach (GameItem item in results)
         {
@@ -33,6 +40,17 @@ internal static class TabHighlighter
             {
                 continue;
             }
+
+            WarningController.TryGetFlags(element, out WarningKind flags);
+            OutlineKind kind = OutlineKinds.Choose(element, flags);
+            if (kind == OutlineKind.None)
+            {
+                continue;
+            }
+
+            Color color = OutlineKinds.ColorFor(kind, element);
+            color.a = 1f;
+            int priority = PriorityOf(kind);
 
             MachineryTabs tabs;
             try
@@ -70,20 +88,26 @@ internal static class TabHighlighter
                     continue;
                 }
 
-                if (!next.TryGetValue(tabs, out HashSet<int> indices))
+                if (!next.TryGetValue(tabs, out TabHighlight state))
                 {
-                    indices = new HashSet<int>();
-                    next.Add(tabs, indices);
+                    state = new TabHighlight();
+                    state.Color = color;
+                    state.Priority = priority;
+                    next.Add(tabs, state);
                 }
 
-                indices.Add(i);
+                state.Indices.Add(i);
+                if (priority < state.Priority)
+                {
+                    state.Priority = priority;
+                    state.Color = color;
+                }
+
                 break;
             }
         }
 
-        Color currentColor = ModSettings.BorderColor;
-        bool changed = !SameMapping(Active, next) || currentColor != lastColor;
-        if (!changed)
+        if (SameMapping(Active, next))
         {
             return;
         }
@@ -103,12 +127,11 @@ internal static class TabHighlighter
         }
 
         Active.Clear();
-        foreach (KeyValuePair<MachineryTabs, HashSet<int>> pair in next)
+        foreach (KeyValuePair<MachineryTabs, TabHighlight> pair in next)
         {
             Active.Add(pair.Key, pair.Value);
         }
 
-        lastColor = currentColor;
         foreach (MachineryTabs tabs in refresh)
         {
             Refresh(tabs);
@@ -122,20 +145,22 @@ internal static class TabHighlighter
             return;
         }
 
-        Active.TryGetValue(tabs, out HashSet<int> highlighted);
+        Active.TryGetValue(tabs, out TabHighlight state);
         Transform strip = GetStrip(tabs);
         if (strip == null)
         {
             return;
         }
 
+        Color color = state != null ? state.Color : ModSettings.BorderColor;
+        color.a = 1f;
         int count = Mathf.Min(tabs.count, strip.childCount / 2);
         for (int i = 0; i < count; i++)
         {
             TreeNodeRender plate = GetNode(strip, i * 2);
             TreeNodeRender text = GetNode(strip, (i * 2) + 1);
-            bool on = !hidden && highlighted != null && highlighted.Contains(i);
-            ApplyTab(plate, text, on);
+            bool on = !hidden && state != null && state.Indices.Contains(i);
+            ApplyTab(plate, text, on, color);
         }
     }
 
@@ -203,7 +228,11 @@ internal static class TabHighlighter
         return strip.GetChild(index).GetComponent<TreeNodeRender>();
     }
 
-    private static void ApplyTab(TreeNodeRender plate, TreeNodeRender text, bool highlighted)
+    private static void ApplyTab(
+        TreeNodeRender plate,
+        TreeNodeRender text,
+        bool highlighted,
+        Color color)
     {
         if (plate == null || plate.image == null)
         {
@@ -224,24 +253,38 @@ internal static class TabHighlighter
 
         if (border != null)
         {
-            Color color = ModSettings.BorderColor;
-            color.a = 1f;
             border.SetHighlight(color, highlighted);
         }
     }
 
+    private static int PriorityOf(OutlineKind kind)
+    {
+        OutlineKind[] order = ModSettings.OutlinePriority;
+        for (int i = 0; i < order.Length; i++)
+        {
+            if (order[i] == kind)
+            {
+                return i;
+            }
+        }
+
+        return int.MaxValue;
+    }
+
     private static bool SameMapping(
-        Dictionary<MachineryTabs, HashSet<int>> first,
-        Dictionary<MachineryTabs, HashSet<int>> second)
+        Dictionary<MachineryTabs, TabHighlight> first,
+        Dictionary<MachineryTabs, TabHighlight> second)
     {
         if (first.Count != second.Count)
         {
             return false;
         }
 
-        foreach (KeyValuePair<MachineryTabs, HashSet<int>> pair in first)
+        foreach (KeyValuePair<MachineryTabs, TabHighlight> pair in first)
         {
-            if (!second.TryGetValue(pair.Key, out HashSet<int> other) || !pair.Value.SetEquals(other))
+            if (!second.TryGetValue(pair.Key, out TabHighlight other) ||
+                !pair.Value.Indices.SetEquals(other.Indices) ||
+                pair.Value.Color != other.Color)
             {
                 return false;
             }
