@@ -8,11 +8,11 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
 
 ## Features
 
-- **Word-prefix, case-insensitive search** over the visible item name and the type tags shown under it. Typing `bott` already finds **Bottle**.
+- **Word-prefix, case-insensitive search** over the visible item name and the type tags shown under it. Typing `bott` already finds **Bottle**. Tools equipped inside a toolbox are treated as equipped and are excluded.
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a match gets a simple four-edge border; the currently open tab keeps its normal styling.
-- **Single outline with two styles**: an item never gets more than one outline. Choose **Grid-based outlines** near the top of settings for a rounded mesh that follows the exact occupied grid cells, including L-shaped modules and irregular weapons, or turn it off for the older sprite-alpha contour. Grid outlines sit just outside the footprint for better visibility, and **Corner rounding** controls their radius from square to soft. The outline stays inside the item's window, above item art, below overlapping windows, and moves with the window.
+- **Single outline with two styles**: an item never gets more than one outline. Choose **Grid-based outlines** near the top of settings for a feathered edge-band mesh that follows the exact occupied grid cells, including L-shaped modules and irregular weapons, or turn it off for the older sprite-alpha contour. **Corner rounding** controls the convex corner radius from square to soft; concave corners are filled by the mesh. The outline stays inside the item's window, above item art, below overlapping windows, and moves with the window.
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
@@ -21,12 +21,12 @@ The mod uses the game's built-in mod loader and UI. It does not need BepInEx, Me
   - **Stolen** (rose masked-thief icon): a stolen item with heat. The item is always outlined; enclosing containers are outlined only when security can search them.
   - **Contraband** (red shield icon): contraband is always outlined on the item itself; enclosing containers are outlined only when security can search them.
   - **Broken / empty** (coral cracked-gear icon): an item whose real durability has reached zero, or a small item package such as a tablet bottle, seed packet, test-strip vial or beer case that has no contents left. By default it is shown only on the item; an option can extend it to containers.
-  - **Output ready** (gold chute icon): a machine whose output, eject, dispenser or output-disk panel contains a finished item ready to collect. Input, module, battery and processing panels are ignored.
-- **Customer wants**: a green outline on items the current customer is willing to buy. It has its own color, width and outline toggle, and always looks through containers. It occupies the second entry in the single outline-priority list. Only the wanted item and its immediate container get the outline: a wanted item in a toolbox is marked together with that toolbox, not with the crate that contains the toolbox. A machine whose output slot holds a wanted item is marked itself; the container holding the machine is not. If a container holds both legal and stolen/contraband wanted items, the container stays green because it also contains legal demanded goods; the illegal items keep their own stolen/contraband colours. Wanted items use one outline only: stolen or contraband variants have their own colours, while no-energy/broken warnings do not add a second outline over the wanted outline. Machine internals are excluded unless the item is in an output/dispenser/storage slot; batteries, installed modules, input materials and processing slots are not marked.
+  - **Output ready** (gold chute icon): a machine whose output, eject, dispenser, output-disk, distillate, wine or butcher panel contains a finished item ready to collect. Input, module, battery and processing panels are ignored.
+- **Customer wants**: a green outline on items the current customer is willing to buy. It has its own color, width and outline toggle, and always looks through containers. It occupies the second entry in the single outline-priority list. Only the wanted item and its nearest visible container get the outline: a wanted item in a crate is marked together with that crate, not with the outer storage bay that contains the crate. If that immediate container is itself hidden inside a closed stash or storage tab, the nearest visible outer container is marked instead. A machine whose output or result slot holds a wanted item is marked itself; the container holding the machine is not. If a container holds both legal and stolen/contraband wanted items, the container stays green because it also contains legal demanded goods; the illegal items keep their own stolen/contraband colours. Wanted items use one outline only: stolen or contraband variants have their own colours, while no-energy/broken warnings do not add a second outline over the wanted outline. Machine internals are excluded unless the item is in an output, dispenser, storage, butcher or result-container slot; batteries, installed modules, input materials and processing slots are not marked. Water purifiers and moisture farms count their water-container panel as the result slot. Tools inside a toolbox are treated as equipped and are not highlighted.
 - **Serving focus**: by default, while the store is open and a customer is present, warning outlines and storage-tab borders are hidden. Customer/search outlines remain visible, and warning icons stay visible. Hidden outlines return between customers, before opening the store and after closing it. This can be disabled in the Customer wants section.
-- **One outline per item**: the outline-priority list contains Search, Customer want, and the four warning categories. The highest-priority applicable state wins, so search/customer/warning outlines never stack. Warning icons stay above the outline in the item's top-right corner, separated by a black keyline; the outline is trimmed around each icon with a 1 px gap. Overlapping or touching outlines keep a stable draw order instead of flickering between refreshes.
+- **One outline per item**: the outline-priority list contains Search, Customer want, and the four warning categories. The highest-priority applicable state wins, so search/customer/warning outlines never stack. Warning icons stay above the outline in the item's top-right corner; the outline is not cut away around icons. Overlapping or touching outlines keep a stable draw order instead of flickering between refreshes.
 - **Per-warning appearance controls**: each warning has its own colour, whole-number width, outline toggle, and icon toggle in the Mods settings.
-- **Warning containers follow security reachability**: stolen and contraband **items** stay marked even when concealed, but containers inside secret stashes, behind locks, or in the closed wallpaper hole are not outlined. Customer-wanted detection ignores those container boundaries and always looks through them; only the wanted item and its immediate container are outlined.
+- **Warning containers follow security reachability**: stolen and contraband **items** stay marked even when concealed, but containers inside secret stashes, behind locks, or in the closed wallpaper hole are not outlined. Customer-wanted detection ignores those container boundaries and always looks through them; the wanted item and its nearest visible container are outlined, with a visible outer container used when the immediate container is hidden.
 - **Compact color fields**: each color setting is one dark-tinted button with its hex text and two nested borders in the chosen color. Hovering brightens only the text and borders, matching the Reset-button hover language; preset swatches gain a brighter border on hover. Clicking opens a styled preset palette with a selected-color border and hex input; choosing a preset or committing a valid hex closes the picker and saves the color.
 - **Configurable hotkey** with a safe default. Click the key button and press the key you want. The current search key is also shown in the game's load-time Keyboard Shortcuts overlay.
 
@@ -123,7 +123,7 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | --- | --- | --- |
 | Search box position | Bottom left | Drag the search box background or magnifier to move it. The position is saved automatically. |
 | Search box width | 320 | Slider range; a game-styled preview appears below at 1.5x scale and updates while dragging. |
-| Grid-based outlines | On | On: rounded outline follows occupied grid cells, including L-shaped modules. Off: contour follows the item sprite alpha. |
+| Grid-based outlines | On | On: feathered edge-band outline follows occupied grid cells, including L-shaped modules. Off: contour follows the item sprite alpha. |
 | Corner rounding | 2 px | Radius from 0 to 6 for grid-based outlines. Disabled and grayed out when contour outlines are selected. |
 | Outline priority | Search, Customer want, contraband, stolen, no-power, broken, output-ready | One outline per item; drag the rows to change which state wins. |
 | Color | White | One compact dark-tinted button uses the chosen color for its hex text and two nested borders. Click it to open the styled preset palette and hex input. |
@@ -153,7 +153,7 @@ Each color setting is a single compact dark-tinted button whose hex text and two
 | Coral cracked gear | Real durability is zero, or a small item package is empty | The item itself |
 | Gold output chute | A machine has a finished output ready to collect | The machine itself; containers only if enabled |
 
-An item can carry more than one icon. Up to two icons share a top-right row; three or four use a compact two-by-two cluster. Each icon is a 24 px PNG embedded in the DLL, with a fixed black outline and transparent holes. At runtime only the accent pixels are tinted with that category's configured outline colour. Icons are inset from the item edge so the warning outline and icon do not share the same space, and there is no filled backing circle. The power icon's hollow battery interior is filled so an outline can never show through it; other outlines are cut around each icon with a 1 px gap.
+Tools equipped inside a toolbox are treated as equipped and are skipped by search, customer and warning highlighting. An item can carry more than one icon. Up to two icons share a top-right row; three or four use a compact two-by-two cluster. Each icon is a 24 px PNG embedded in the DLL, with a fixed black outline and transparent holes. At runtime only the accent pixels are tinted with that category's configured outline colour. Icons are inset from the item edge so they remain readable over the outline, and there is no filled backing circle. The power icon's hollow battery interior is filled; outlines are no longer cut away around icons.
 
 Each item gets exactly **one outline**. The unified priority list defaults to **Search, Customer want, contraband, stolen, no-power, broken, output-ready**; drag the rows to change the winner. Search and Customer want are the first two defaults, followed by the warning categories in their previous order. Switching storage tabs refreshes all outlines and icons immediately, so nothing remains on the previous tab. The outline style is selected near the top of settings: grid-based follows occupied cells, while contour-based follows sprite alpha. The five warning styles can still be changed independently in **Mods -> Outliner**: colour, whole-number width, outline on/off, icon on/off, and container visibility. Outline-width sliders snap to 1-3 px and show the current value as `1 px`, `2 px`, or `3 px`. New outline/icon defaults are contraband `#C94C4C`, stolen `#D6B83F`, broken `#D98236`, no-energy `#5289C7`, output-ready `#FFD24A`, wanted `#55A65A`, wanted+stolen `#D6B83F`, and wanted+contraband `#C94C4C`. Outlines default to `1 px`.
 
@@ -230,8 +230,10 @@ src\Outliner\
   SearchMatcher.cs       word-prefix matcher and visible-tag extraction
   HighlightController.cs search match state
   OutlineController.cs   single outline selection and lifecycle
-  GridOutline.cs         grid-shape outline mesh, rounded corners
-  ShapeOutlineGraphic.cs rounded outline mesh renderer
+  GridOutline.cs         grid-shape outline lifecycle and placement
+  GridFrameGeometry.cs   feathered edge-band mesh and rounded/concave corners
+  MachineOutputRules.cs  machine result/output panel rules
+  EquippedTools.cs       ignores tools stored inside a toolbox
   OutlineKinds.cs        unified outline priority and style helpers
   ItemOutline.cs         one item's contour/grid renderer
   OutlineIcons.cs        priority-list icons
@@ -354,10 +356,11 @@ The mod's own settings labels are currently English-only; there is no separate m
 - References game assemblies at build time only. No game assemblies are redistributed.
 - Does not modify save data.
 - Settings are stored as ordinary mod config JSON.
-- Grid outlines are rounded UI meshes generated from the occupied cells of the item's grid shape, so they follow L-shaped modules and irregular weapon silhouettes rather than their bounding rectangle. Contour outlines are generated from sprite alpha at runtime, with a GPU readback fallback for non-readable textures. An earlier contour-based implementation was inspired by the workshop mod **CustomerHighlight**.
+- Grid outlines are feathered UI meshes generated from the occupied cells of the item's grid shape, so they follow L-shaped modules and irregular weapon silhouettes rather than their bounding rectangle. Contour outlines are generated from sprite alpha at runtime, with a GPU readback fallback for non-readable textures. The earlier contour implementation was inspired by **CustomerHighlight**; the live grid border uses the edge-band construction from **Client Demand Highlight**.
 
 ## Credits
 
 - Game: **Probably Stolen** by Questing Goose Studio.
 - Contour/highlight reference: **CustomerHighlight** workshop mod.
+- Grid-frame edge-band reference: **Client Demand Highlight** workshop mod.
 - Built for the game's native mod loader and UI.

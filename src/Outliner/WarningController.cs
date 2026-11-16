@@ -205,34 +205,6 @@ internal static class WarningController
         return false;
     }
 
-    internal static void CopyBadgeRectsTo(
-        GameItemElement element,
-        List<RectTransform> target)
-    {
-        if (target == null || element == null)
-        {
-            return;
-        }
-
-        if (Overlays.TryGetValue(element, out WarningOverlay overlay))
-        {
-            overlay.CopyBadgeRectsTo(target);
-        }
-    }
-
-    internal static void CopyAllBadgeRectsTo(List<RectTransform> target)
-    {
-        if (target == null)
-        {
-            return;
-        }
-
-        foreach (WarningOverlay overlay in Overlays.Values)
-        {
-            overlay.CopyBadgeRectsTo(target);
-        }
-    }
-
     internal static void BringBadgesToFront()
     {
         foreach (WarningOverlay overlay in Overlays.Values)
@@ -284,6 +256,11 @@ internal static class WarningController
 
     private static bool CanShow(GameItemElement element)
     {
+        if (EquippedTools.IsInsideToolbox(element))
+        {
+            return false;
+        }
+
         if (element == null || element.IsDestroyed() || element.middle == null ||
             element.background == null || element.background.image == null ||
             !element.middle.gameObject.activeInHierarchy || !element.background.image.enabled)
@@ -328,6 +305,11 @@ internal static class WarningController
         for (int i = 0; i < items.Count; i++)
         {
             GameItem item = items[i];
+            if (EquippedTools.IsInsideToolbox(item))
+            {
+                continue;
+            }
+
             bool available = SearchMatcher.IsAvailable(item);
             bool power = Underpowered.Contains(item);
             bool stolen = IsStolenRisk(item);
@@ -471,7 +453,7 @@ internal static class WarningController
             for (int i = 0; i < panels.Count; i++)
             {
                 MachineryPanel panel = panels[i];
-                if (panel == null || !IsOutputRole(panel.role))
+                if (panel == null || !MachineOutputRules.IsOutputRole(panel.role))
                 {
                     continue;
                 }
@@ -497,27 +479,6 @@ internal static class WarningController
         }
 
         return false;
-    }
-
-    private static bool IsOutputRole(string role)
-    {
-        if (string.IsNullOrEmpty(role))
-        {
-            return false;
-        }
-
-        switch (role.ToLowerInvariant())
-        {
-            case "output":
-            case "output_disk":
-            case "eject":
-            case "dispenser":
-            case "distillate":
-            case "wine":
-                return true;
-            default:
-                return false;
-        }
     }
 
     internal static bool IsStolenRisk(GameItem item)

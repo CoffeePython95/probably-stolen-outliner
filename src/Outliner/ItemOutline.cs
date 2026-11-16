@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Outliner;
@@ -26,8 +25,7 @@ internal sealed class ItemOutline
         OutlineKind kind,
         Color color,
         int width,
-        bool gridStyle,
-        List<RectTransform> badgeRects)
+        bool gridStyle)
     {
         if (element == null || element.IsDestroyed())
         {
@@ -48,9 +46,8 @@ internal sealed class ItemOutline
                 contour.Hide();
             }
 
-            grid.SetGap(GridOutline.DefaultGap);
             grid.SetStyle(color, width);
-            grid.Draw(badgeRects);
+            grid.Draw();
             Visible = grid.Visible;
         }
         else
@@ -67,7 +64,7 @@ internal sealed class ItemOutline
 
             contour.SetExtraGap(0);
             contour.SetStyle(color, width);
-            contour.Draw(badgeRects);
+            contour.Draw();
             Visible = contour.Visible;
         }
     }

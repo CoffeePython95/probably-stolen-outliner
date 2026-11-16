@@ -23,8 +23,6 @@ internal static class OutlineController
         new List<GameItemElement>();
     private static readonly List<GameItemElement> OrderBuffer =
         new List<GameItemElement>();
-    private static readonly List<RectTransform> BadgeBuffer =
-        new List<RectTransform>();
 
     internal static void RefreshAll()
     {
@@ -155,7 +153,6 @@ internal static class OutlineController
         Seen.Clear();
         Stale.Clear();
         OrderBuffer.Clear();
-        BadgeBuffer.Clear();
         TabHighlighter.Clear();
     }
 
@@ -185,6 +182,12 @@ internal static class OutlineController
 
     private static bool DrawElement(GameItemElement element)
     {
+        if (EquippedTools.IsInsideToolbox(element))
+        {
+            Hide(element);
+            return false;
+        }
+
         if (!CanShow(element))
         {
             Hide(element);
@@ -205,14 +208,11 @@ internal static class OutlineController
             Outlines.Add(element, outline);
         }
 
-        BadgeBuffer.Clear();
-        WarningController.CopyBadgeRectsTo(element, BadgeBuffer);
         outline.Draw(
             kind,
             OutlineKinds.ColorFor(kind, element),
             OutlineKinds.WidthFor(kind),
-            ModSettings.GridOutlines,
-            BadgeBuffer);
+            ModSettings.GridOutlines);
         return outline.Visible;
     }
 
@@ -224,7 +224,7 @@ internal static class OutlineController
         }
     }
 
-    private static bool CanShow(GameItemElement element)
+    internal static bool CanShow(GameItemElement element)
     {
         if (element == null || element.IsDestroyed() || element.middle == null ||
             element.background == null || element.background.image == null ||

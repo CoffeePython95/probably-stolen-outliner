@@ -47,7 +47,8 @@ internal static class SearchMatcher
             return false;
         }
 
-        if (!GeneralHelper.IsItemOwned(item))
+        if (!GeneralHelper.IsItemOwned(item) ||
+            EquippedTools.IsInsideToolbox(item))
         {
             return false;
         }

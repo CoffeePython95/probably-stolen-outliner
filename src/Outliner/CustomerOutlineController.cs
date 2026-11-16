@@ -71,7 +71,9 @@ internal static class CustomerOutlineController
                     wanted = false;
                 }
 
-                if (!wanted || IsBlockedMachineContent(item))
+                if (!wanted ||
+                    EquippedTools.IsInsideToolbox(item) ||
+                    IsBlockedMachineContent(item))
                 {
                     continue;
                 }
@@ -90,37 +92,32 @@ internal static class CustomerOutlineController
                 Mark(element, variant);
                 directWanted.Add(element);
 
-                // Customer intent ignores security container boundaries, but
-                // only the immediate container gets a contour. Parent colours
-                // are aggregated separately: legal wanted contents keep the
-                // container green even when illegal wanted items are also
-                // inside. The illegal items still keep their own colours.
-                try
+                // Customer intent ignores security container boundaries.
+                // Normally only the immediate container gets a contour, but
+                // when that container is inside a closed stash (for example
+                // a crate inside a smuggler bay or a closed storage tab),
+                // fall back to the nearest container that is actually on
+                // screen. This keeps deeper stashed wants discoverable
+                // without outlining every ancestor of every wanted item.
+                // Parent colours are aggregated separately: legal wanted
+                // contents keep the container green even when illegal wanted
+                // items are also inside. The illegal items still keep their
+                // own colours.
+                GameItemElement container = FindNearestVisibleContainer(item);
+                if (container != null && !ReferenceEquals(container, item))
                 {
-                    GameItem parentItem = item.parentInventory != null
-                        ? item.parentInventory.GetParentItem()
-                        : null;
-                    if (parentItem is GameItemElement parentElement &&
-                        !ReferenceEquals(parentItem, item) &&
-                        !parentElement.IsDestroyed())
+                    if (!parentMaxVariant.TryGetValue(
+                            container,
+                            out int currentMax) ||
+                        variant > currentMax)
                     {
-                        if (!parentMaxVariant.TryGetValue(
-                                parentElement,
-                                out int currentMax) ||
-                            variant > currentMax)
-                        {
-                            parentMaxVariant[parentElement] = variant;
-                        }
-
-                        if (variant == 0)
-                        {
-                            parentHasLegal.Add(parentElement);
-                        }
+                        parentMaxVariant[container] = variant;
                     }
-                }
-                catch
-                {
-                    // Keep the item outline if a container chain is broken.
+
+                    if (variant == 0)
+                    {
+                        parentHasLegal.Add(container);
+                    }
                 }
             }
 
@@ -233,6 +230,45 @@ internal static class CustomerOutlineController
         OutlineController.RefreshAll();
     }
 
+    private static GameItemElement FindNearestVisibleContainer(GameItem item)
+    {
+        GameItem parent;
+        try
+        {
+            parent = item != null && item.parentInventory != null
+                ? item.parentInventory.GetParentItem()
+                : null;
+        }
+        catch
+        {
+            return null;
+        }
+
+        for (int depth = 0; depth < 16 && parent != null; depth++)
+        {
+            try
+            {
+                if (parent is GameItemElement element &&
+                    !ReferenceEquals(parent, item) &&
+                    !element.IsDestroyed() &&
+                    OutlineController.CanShow(element))
+                {
+                    return element;
+                }
+
+                parent = parent.parentInventory != null
+                    ? parent.parentInventory.GetParentItem()
+                    : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
     private static bool IsBlockedMachineContent(GameItem item)
     {
         GameInventory inventory = item != null ? item.parentInventory : null;
@@ -242,7 +278,27 @@ internal static class CustomerOutlineController
             if (IsMachineItem(parent))
             {
                 string role = FindMachinePanelRole(parent, inventory);
-                return role == null || IsBlockedMachineRole(role);
+                if (string.IsNullOrEmpty(role))
+                {
+                    return true;
+                }
+
+                string normalized = role.ToLowerInvariant();
+                if (MachineOutputRules.IsOutputRole(normalized))
+                {
+                    return false;
+                }
+
+                // Water purifiers, moisture farms, blenders and heating
+                // plates keep their product in the "container" panel and
+                // have no separate output panel. Machines with a dedicated
+                // output panel use "container" as an input and stay blocked.
+                if (normalized == "container")
+                {
+                    return MachineOutputRules.HasDedicatedOutput(parent);
+                }
+
+                return IsBlockedMachineRole(normalized);
             }
 
             inventory = parent != null ? parent.parentInventory : null;
@@ -326,14 +382,11 @@ internal static class CustomerOutlineController
             case "note":
             case "batteries":
             case "battery":
-            case "container":
             case "water":
             case "base_water":
             case "hq_water":
             case "pure_water":
-            case "distillate":
             case "filters":
-            case "butcher":
             case "core":
             case "tank":
             case "temp":
