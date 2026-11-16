@@ -182,12 +182,6 @@ internal static class OutlineController
 
     private static bool DrawElement(GameItemElement element)
     {
-        if (EquippedTools.IsInsideToolbox(element))
-        {
-            Hide(element);
-            return false;
-        }
-
         if (!CanShow(element))
         {
             Hide(element);

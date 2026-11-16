@@ -256,11 +256,6 @@ internal static class WarningController
 
     private static bool CanShow(GameItemElement element)
     {
-        if (EquippedTools.IsInsideToolbox(element))
-        {
-            return false;
-        }
-
         if (element == null || element.IsDestroyed() || element.middle == null ||
             element.background == null || element.background.image == null ||
             !element.middle.gameObject.activeInHierarchy || !element.background.image.enabled)
@@ -305,11 +300,6 @@ internal static class WarningController
         for (int i = 0; i < items.Count; i++)
         {
             GameItem item = items[i];
-            if (EquippedTools.IsInsideToolbox(item))
-            {
-                continue;
-            }
-
             bool available = SearchMatcher.IsAvailable(item);
             bool power = Underpowered.Contains(item);
             bool stolen = IsStolenRisk(item);

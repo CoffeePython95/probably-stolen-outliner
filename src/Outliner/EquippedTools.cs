@@ -4,8 +4,9 @@ namespace Outliner;
 
 /// <summary>
 /// Tools stored in a toolbox are equipped hotbar items rather than ordinary
-/// store stock. Outliner keeps them out of search, customer and warning
-/// highlighting, matching the way the game treats equipped tools.
+/// store stock. Outliner keeps them out of search and customer highlighting,
+/// but warning detection still runs so stolen or contraband tools remain
+/// visible when the customer layer is not involved.
 /// </summary>
 internal static class EquippedTools
 {
