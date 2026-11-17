@@ -330,6 +330,7 @@ internal static class WarningPreviewUI
         WarningKind[] kinds =
         {
             WarningKind.Power,
+            WarningKind.MachineBlocked,
             WarningKind.Stolen,
             WarningKind.Contraband,
             WarningKind.Broken,

@@ -194,6 +194,11 @@ internal static class ModSettings
                 "warning_power",
                 "#5289C7"),
             new WarningConfig(
+                WarningKind.MachineBlocked,
+                "Warnings: Machine blocked",
+                "warning_machine_blocked",
+                "#5AB0A5"),
+            new WarningConfig(
                 WarningKind.Stolen,
                 "Warnings: Stolen",
                 "warning_stolen",
@@ -275,7 +280,7 @@ internal static class ModSettings
 
         outlinePriority = config.Define(
             "warning_priority",
-            "search,customer,contraband,stolen,power,broken,output_ready",
+            "search,customer,contraband,stolen,power,machine_blocked,broken,output_ready",
             "Outline priority",
             () => "Outline priority",
             null,

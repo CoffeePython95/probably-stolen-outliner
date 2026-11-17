@@ -302,10 +302,12 @@ internal static class WarningController
             GameItem item = items[i];
             bool available = SearchMatcher.IsAvailable(item);
             bool power = Underpowered.Contains(item);
+            bool machineBlocked = !power && MachineBlocker.IsBlocked(item);
             bool stolen = IsStolenRisk(item);
             bool contraband = IsContrabandRisk(item);
             bool outputReady = IsMachineOutputReady(item);
-            if (!available && !power && !stolen && !contraband && !outputReady)
+            if (!available && !power && !machineBlocked &&
+                !stolen && !contraband && !outputReady)
             {
                 continue;
             }
@@ -319,6 +321,11 @@ internal static class WarningController
             if (outputReady)
             {
                 own |= WarningKind.OutputReady;
+            }
+
+            if (machineBlocked)
+            {
+                own |= WarningKind.MachineBlocked;
             }
 
             // Stolen and contraband items are always marked, even when they
@@ -347,6 +354,7 @@ internal static class WarningController
             AddKindWithContainerSetting(item, WarningKind.Stolen, own, flags);
             AddKindWithContainerSetting(item, WarningKind.Contraband, own, flags);
             AddKindWithContainerSetting(item, WarningKind.Power, own, flags);
+            AddKindWithContainerSetting(item, WarningKind.MachineBlocked, own, flags);
             AddKindWithContainerSetting(item, WarningKind.Broken, own, flags);
             AddKindWithContainerSetting(item, WarningKind.OutputReady, own, flags);
             AddFlag(flags, item, own);

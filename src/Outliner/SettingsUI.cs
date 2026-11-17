@@ -188,6 +188,7 @@ internal static class SettingsUI
                 BuildCustomerOutline(builder, config, entry);
                 break;
             case "warning_power_color":
+            case "warning_machine_blocked_color":
             case "warning_stolen_color":
             case "warning_contraband_color":
             case "warning_broken_color":
@@ -195,6 +196,7 @@ internal static class SettingsUI
                 BuildWarningColor(builder, entry);
                 break;
             case "warning_power_width":
+            case "warning_machine_blocked_width":
             case "warning_stolen_width":
             case "warning_contraband_width":
             case "warning_broken_width":
@@ -202,16 +204,19 @@ internal static class SettingsUI
                 BuildPixelWidth(builder, entry, null, indent: true);
                 break;
             case "warning_power_outline":
+            case "warning_machine_blocked_outline":
             case "warning_stolen_outline":
             case "warning_contraband_outline":
             case "warning_broken_outline":
             case "warning_output_ready_outline":
             case "warning_power_icon":
+            case "warning_machine_blocked_icon":
             case "warning_stolen_icon":
             case "warning_contraband_icon":
             case "warning_broken_icon":
             case "warning_output_ready_icon":
             case "warning_power_containers":
+            case "warning_machine_blocked_containers":
             case "warning_stolen_containers":
             case "warning_contraband_containers":
             case "warning_broken_containers":
@@ -572,6 +577,11 @@ internal static class SettingsUI
         if (key.StartsWith("warning_power_"))
         {
             return WarningKind.Power;
+        }
+
+        if (key.StartsWith("warning_machine_blocked_"))
+        {
+            return WarningKind.MachineBlocked;
         }
 
         if (key.StartsWith("warning_stolen_"))

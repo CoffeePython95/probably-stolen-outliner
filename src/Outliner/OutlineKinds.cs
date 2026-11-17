@@ -17,7 +17,8 @@ internal enum OutlineKind
     Stolen = 4,
     Contraband = 5,
     Broken = 6,
-    OutputReady = 7
+    OutputReady = 7,
+    MachineBlocked = 8
 }
 
 internal static class OutlineKinds
@@ -29,6 +30,7 @@ internal static class OutlineKinds
         OutlineKind.Contraband,
         OutlineKind.Stolen,
         OutlineKind.Power,
+        OutlineKind.MachineBlocked,
         OutlineKind.Broken,
         OutlineKind.OutputReady
     };
@@ -39,7 +41,8 @@ internal static class OutlineKinds
                kind == OutlineKind.Stolen ||
                kind == OutlineKind.Contraband ||
                kind == OutlineKind.Broken ||
-               kind == OutlineKind.OutputReady;
+               kind == OutlineKind.OutputReady ||
+               kind == OutlineKind.MachineBlocked;
     }
 
     internal static WarningKind ToWarning(OutlineKind kind)
@@ -56,6 +59,8 @@ internal static class OutlineKinds
                 return WarningKind.Broken;
             case OutlineKind.OutputReady:
                 return WarningKind.OutputReady;
+            case OutlineKind.MachineBlocked:
+                return WarningKind.MachineBlocked;
             default:
                 return WarningKind.None;
         }
@@ -75,6 +80,8 @@ internal static class OutlineKinds
                 return OutlineKind.Broken;
             case WarningKind.OutputReady:
                 return OutlineKind.OutputReady;
+            case WarningKind.MachineBlocked:
+                return OutlineKind.MachineBlocked;
             default:
                 return OutlineKind.None;
         }
@@ -98,6 +105,8 @@ internal static class OutlineKinds
                 return "broken";
             case OutlineKind.OutputReady:
                 return "output_ready";
+            case OutlineKind.MachineBlocked:
+                return "machine_blocked";
             default:
                 return "";
         }
@@ -136,6 +145,9 @@ internal static class OutlineKinds
             case "output_ready":
             case "outputready":
                 return OutlineKind.OutputReady;
+            case "machine_blocked":
+            case "machineblocked":
+                return OutlineKind.MachineBlocked;
             default:
                 return OutlineKind.None;
         }
@@ -249,6 +261,14 @@ internal static class OutlineKinds
         if (!order.Contains(OutlineKind.Customer))
         {
             order.Insert(Mathf.Min(1, order.Count), OutlineKind.Customer);
+        }
+
+        if (!order.Contains(OutlineKind.MachineBlocked))
+        {
+            int powerIndex = order.IndexOf(OutlineKind.Power);
+            order.Insert(
+                powerIndex >= 0 ? powerIndex + 1 : order.Count,
+                OutlineKind.MachineBlocked);
         }
 
         for (int i = 0; i < DefaultPriority.Length; i++)
