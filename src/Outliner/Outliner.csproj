@@ -26,7 +26,6 @@
     <EmbeddedResource Include="..\..\assets\icons\24\stolen.png" LogicalName="Outliner.icons.stolen.png" />
     <EmbeddedResource Include="..\..\assets\icons\24\contraband.png" LogicalName="Outliner.icons.contraband.png" />
     <EmbeddedResource Include="..\..\assets\icons\24\output_ready.png" LogicalName="Outliner.icons.output_ready.png" />
-    <EmbeddedResource Include="..\..\assets\icons\24\blocked.png" LogicalName="Outliner.icons.blocked.png" />
   </ItemGroup>
 
   <ItemGroup>

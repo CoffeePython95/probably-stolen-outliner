@@ -212,11 +212,6 @@ internal static class CustomUIWarningHeaderPatch
             return WarningKind.Power;
         }
 
-        if (text.IndexOf("MACHINE BLOCKED", StringComparison.OrdinalIgnoreCase) >= 0)
-        {
-            return WarningKind.MachineBlocked;
-        }
-
         if (text.IndexOf("STOLEN", StringComparison.OrdinalIgnoreCase) >= 0)
         {
             return WarningKind.Stolen;
