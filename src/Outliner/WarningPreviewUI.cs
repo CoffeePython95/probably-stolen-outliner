@@ -36,6 +36,7 @@ internal static class WarningPreviewUI
         internal RectTransform Root;
         internal Image Base;
         internal Image Outline;
+        internal PreviewGridFrame GridFrame;
         internal Image Icon;
         internal Vector2 ItemSize;
         internal Sprite ItemSprite;
@@ -48,6 +49,7 @@ internal static class WarningPreviewUI
         internal RectTransform Root;
         internal Image Base;
         internal Image Outline;
+        internal PreviewGridFrame GridFrame;
         internal Vector2 ItemSize;
         internal Sprite ItemSprite;
         internal float TokenWidth;
@@ -60,6 +62,7 @@ internal static class WarningPreviewUI
         internal Image Base;
         internal RectTransform Frame;
         internal Image FrameImage;
+        internal PreviewGridFrame GridFrame;
         internal Vector2 ItemSize;
         internal Sprite ItemSprite;
         internal float TokenWidth;
@@ -147,6 +150,7 @@ internal static class WarningPreviewUI
         preview.Base.sprite = choice.Sprite;
         preview.Base.preserveAspect = false;
         preview.Outline = CreateImage("Outline", rootRect, ModSettings.WarningColor(kind));
+        preview.GridFrame = new PreviewGridFrame(rootRect);
         preview.Icon = CreateImage("Icon", rootRect, Color.white);
         preview.Icon.sprite = WarningStyle.Icon(kind, ModSettings.WarningColor(kind));
         preview.Icon.preserveAspect = true;
@@ -225,6 +229,7 @@ internal static class WarningPreviewUI
         preview.FrameImage.preserveAspect = false;
         preview.FrameImage.raycastTarget = false;
         preview.FrameImage.enabled = true;
+        preview.GridFrame = new PreviewGridFrame(rootRect);
 
         highlightPreview = preview;
         RefreshHighlight();
@@ -284,6 +289,7 @@ internal static class WarningPreviewUI
             "Outline",
             rootRect,
             ModSettings.CustomerColor);
+        customerPreview.GridFrame = new PreviewGridFrame(rootRect);
         RefreshCustomer();
     }
 
@@ -369,6 +375,7 @@ internal static class WarningPreviewUI
         ApplyPreviewOutline(
             customerPreview.Base,
             customerPreview.Outline,
+            customerPreview.GridFrame,
             customerPreview.ItemSize,
             customerPreview.ItemSprite,
             ModSettings.CustomerColor,
@@ -387,6 +394,7 @@ internal static class WarningPreviewUI
         ApplyPreviewOutline(
             preview.Base,
             preview.FrameImage,
+            preview.GridFrame,
             preview.ItemSize,
             preview.ItemSprite,
             ModSettings.BorderColor,
@@ -398,6 +406,7 @@ internal static class WarningPreviewUI
     private static void ApplyPreviewOutline(
         Image baseImage,
         Image outline,
+        PreviewGridFrame gridFrame,
         Vector2 itemSize,
         Sprite itemSprite,
         Color color,
@@ -409,34 +418,49 @@ internal static class WarningPreviewUI
             return;
         }
 
-        Vector2 fullSize;
-        if (ModSettings.GridOutlines)
-        {
-            outline.sprite = GridOutline.GetRoundedSprite(
-                width,
-                ModSettings.GridRounding);
-            outline.type = Image.Type.Sliced;
-            float gap = GridOutline.DefaultGap;
-            fullSize = itemSize + new Vector2(gap * 2f, gap * 2f);
-        }
-        else
-        {
-            Sprite generated = SpriteOutline.GetGeneratedPreview(
-                itemSprite,
-                width,
-                out int margin);
-            outline.sprite = generated;
-            outline.type = Image.Type.Simple;
-            fullSize = itemSize + new Vector2(margin * 2f, margin * 2f);
-        }
-
         float scale = PreviewUI.ItemScaleFor(itemSize);
         baseImage.rectTransform.sizeDelta = itemSize * scale;
         baseImage.rectTransform.anchoredPosition = Vector2.zero;
+
+        if (ModSettings.GridOutlines)
+        {
+            outline.enabled = false;
+            if (gridFrame != null)
+            {
+                if (enabled)
+                {
+                    gridFrame.Apply(
+                        itemSize,
+                        scale,
+                        width,
+                        color,
+                        ModSettings.GridRounding);
+                }
+                else
+                {
+                    gridFrame.Hide();
+                }
+            }
+
+            return;
+        }
+
+        if (gridFrame != null)
+        {
+            gridFrame.Hide();
+        }
+
+        Sprite generated = SpriteOutline.GetGeneratedPreview(
+            itemSprite,
+            width,
+            out int margin);
+        Vector2 fullSize = itemSize + new Vector2(margin * 2f, margin * 2f);
+        outline.sprite = generated;
+        outline.type = Image.Type.Simple;
         outline.rectTransform.sizeDelta = fullSize * scale;
         outline.rectTransform.anchoredPosition = Vector2.zero;
         outline.color = color;
-        outline.enabled = enabled && outline.sprite != null;
+        outline.enabled = enabled && generated != null;
     }
 
     private static void RefreshHeader(HeaderPreview preview)
@@ -454,6 +478,7 @@ internal static class WarningPreviewUI
         ApplyPreviewOutline(
             preview.Base,
             preview.Outline,
+            preview.GridFrame,
             preview.ItemSize,
             preview.ItemSprite,
             ModSettings.WarningColor(preview.Kind),
