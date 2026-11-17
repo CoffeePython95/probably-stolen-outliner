@@ -297,6 +297,7 @@ internal static class WarningController
         FindUnderpoweredMachines();
 
         List<GameItem> items = PlayerStore.Instance.FindAllItem();
+        PurifierSpriteController.Refresh(items);
         for (int i = 0; i < items.Count; i++)
         {
             GameItem item = items[i];
