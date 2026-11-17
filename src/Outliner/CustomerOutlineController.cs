@@ -73,6 +73,7 @@ internal static class CustomerOutlineController
 
                 if (!wanted ||
                     EquippedTools.IsInsideToolbox(item) ||
+                    IsEmptyBottleInMachine(item) ||
                     IsBlockedMachineContent(item))
                 {
                     continue;
@@ -267,6 +268,54 @@ internal static class CustomerOutlineController
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Liquid containers inside a machine are demand candidates only when
+    /// they actually hold water. Empty bottles (and non-water liquids) should
+    /// not light up just because the customer buys water.
+    /// </summary>
+    private static bool IsEmptyBottleInMachine(GameItem item)
+    {
+        if (item == null || !item.IsTag("LIQUID_CONTAINER_TAG"))
+        {
+            return false;
+        }
+
+        bool insideMachine = false;
+        try
+        {
+            GameInventory inventory = item.parentInventory;
+            while (inventory != null)
+            {
+                GameItem parent = inventory.GetParentItem();
+                if (IsMachineItem(parent))
+                {
+                    insideMachine = true;
+                    break;
+                }
+
+                inventory = parent != null ? parent.parentInventory : null;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+
+        if (!insideMachine)
+        {
+            return false;
+        }
+
+        try
+        {
+            return WaterHelper.GetWaterPurity(item) <= 0;
+        }
+        catch
+        {
+            return WaterHelper.IsEmpty(item);
+        }
     }
 
     private static bool IsBlockedMachineContent(GameItem item)
