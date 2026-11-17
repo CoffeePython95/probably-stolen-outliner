@@ -168,6 +168,7 @@ internal static class WarningController
         Stale.Clear();
         Underpowered.Clear();
         lastUnderpoweredCount = -1;
+        PurifierSpriteController.Clear();
         CustomerOutlineController.Clear();
         OutlineController.Clear();
     }
