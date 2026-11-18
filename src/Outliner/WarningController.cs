@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Outliner;
 
 /// <summary>
-/// Scans the store's item graph for actionable problems and drives warning
-/// overlays:
+/// Scans the store's item graph for actionable problems and supplies their
+/// outline flags:
 ///  - powered-on machines that cannot draw the energy for their next cycle
 ///  - visible stolen items (heat) and their enclosing containers
 ///  - visible contraband and its enclosing containers
@@ -14,10 +14,9 @@ namespace Outliner;
 /// </summary>
 internal static class WarningController
 {
-    private static readonly Dictionary<GameItemElement, WarningOverlay> Overlays =
-        new Dictionary<GameItemElement, WarningOverlay>();
+    private static readonly Dictionary<GameItemElement, WarningKind> Flagged =
+        new Dictionary<GameItemElement, WarningKind>();
 
-    private static readonly List<GameItemElement> Stale = new List<GameItemElement>();
     private static readonly HashSet<GameItem> Underpowered = new HashSet<GameItem>();
     private static float nextRefresh;
     private static bool failureLogged;
@@ -73,7 +72,7 @@ internal static class WarningController
         {
             CustomerOutlineController.Refresh();
             Dictionary<GameItem, WarningKind> flags = BuildFlags();
-            HashSet<GameItemElement> active = new HashSet<GameItemElement>();
+            Flagged.Clear();
             foreach (KeyValuePair<GameItem, WarningKind> pair in flags)
             {
                 if (!(pair.Key is GameItemElement element) || !CanShow(element))
@@ -81,13 +80,10 @@ internal static class WarningController
                     continue;
                 }
 
-                Show(element, pair.Value);
-                active.Add(element);
+                Flagged[element] = pair.Value;
             }
 
-            RemoveStale(active);
             OutlineController.RefreshAll();
-            BringBadgesToFront();
         }
         catch (Exception ex)
         {
@@ -99,48 +95,6 @@ internal static class WarningController
         }
     }
 
-    internal static void GeometryChanged(GameItemElement element)
-    {
-        if (element == null || !Overlays.TryGetValue(element, out WarningOverlay overlay))
-        {
-            return;
-        }
-
-        try
-        {
-            if (!CanShow(element))
-            {
-                overlay.Hide();
-                return;
-            }
-
-            PixelWindow window = element.middle.FindParentWindow();
-            overlay.Draw(overlay.Flags, window);
-            BringBadgesToFront();
-        }
-        catch (Exception ex)
-        {
-            overlay.Hide();
-            ModEntry.Error(ex, "Could not update item warning geometry");
-        }
-    }
-
-    internal static void BackgroundChanged(GameItemElement element, bool visible)
-    {
-        if (element == null || !Overlays.TryGetValue(element, out WarningOverlay overlay))
-        {
-            return;
-        }
-
-        if (!visible || !CanShow(element))
-        {
-            overlay.Hide();
-            return;
-        }
-
-        GeometryChanged(element);
-    }
-
     internal static void ItemDestroyed(GameItemElement element)
     {
         if (element == null)
@@ -148,24 +102,13 @@ internal static class WarningController
             return;
         }
 
-        if (Overlays.TryGetValue(element, out WarningOverlay overlay))
-        {
-            overlay.Dispose();
-            Overlays.Remove(element);
-        }
-
+        Flagged.Remove(element);
         OutlineController.ItemDestroyed(element);
     }
 
     internal static void Clear()
     {
-        foreach (WarningOverlay overlay in Overlays.Values)
-        {
-            overlay.Dispose();
-        }
-
-        Overlays.Clear();
-        Stale.Clear();
+        Flagged.Clear();
         Underpowered.Clear();
         lastUnderpoweredCount = -1;
         PurifierSpriteController.Clear();
@@ -185,7 +128,7 @@ internal static class WarningController
             return;
         }
 
-        foreach (GameItemElement element in Overlays.Keys)
+        foreach (GameItemElement element in Flagged.Keys)
         {
             if (element != null)
             {
@@ -196,9 +139,8 @@ internal static class WarningController
 
     internal static bool TryGetFlags(GameItemElement element, out WarningKind flags)
     {
-        if (element != null && Overlays.TryGetValue(element, out WarningOverlay overlay))
+        if (element != null && Flagged.TryGetValue(element, out flags))
         {
-            flags = overlay.Flags;
             return true;
         }
 
@@ -206,53 +148,20 @@ internal static class WarningController
         return false;
     }
 
-    internal static void BringBadgesToFront()
-    {
-        foreach (WarningOverlay overlay in Overlays.Values)
-        {
-            overlay.BringBadgesToFront();
-        }
-    }
-
     /// <summary>
     /// Search can start or stop between warning scans. Re-evaluate the single
-    /// outline immediately; warning icons do not need to be rebuilt.
+    /// outline immediately.
     /// </summary>
     internal static void SearchStateChanged()
     {
         try
         {
             OutlineController.RefreshAll();
-            BringBadgesToFront();
         }
         catch (Exception ex)
         {
             ModEntry.Error(ex, "Could not update warning outlines");
         }
-    }
-
-    private static void Show(GameItemElement element, WarningKind flags)
-    {
-        if (element == null || element.IsDestroyed() || element.middle == null ||
-            element.background == null || element.background.image == null ||
-            !element.middle.gameObject.activeInHierarchy || !element.background.image.enabled)
-        {
-            return;
-        }
-
-        PixelWindow window = element.middle.FindParentWindow();
-        if (window == null || window.handler == null || !window.IsVisible())
-        {
-            return;
-        }
-
-        if (!Overlays.TryGetValue(element, out WarningOverlay overlay))
-        {
-            overlay = new WarningOverlay(element);
-            Overlays.Add(element, overlay);
-        }
-
-        overlay.Draw(flags, window);
     }
 
     private static bool CanShow(GameItemElement element)
@@ -266,30 +175,6 @@ internal static class WarningController
 
         PixelWindow window = element.middle.FindParentWindow();
         return window != null && window.handler != null && window.IsVisible();
-    }
-
-    private static void RemoveStale(HashSet<GameItemElement> active)
-    {
-        Stale.Clear();
-        foreach (KeyValuePair<GameItemElement, WarningOverlay> pair in Overlays)
-        {
-            if (pair.Key == null || !active.Contains(pair.Key) || pair.Value == null)
-            {
-                Stale.Add(pair.Key);
-            }
-        }
-
-        for (int i = 0; i < Stale.Count; i++)
-        {
-            GameItemElement element = Stale[i];
-            if (element != null && Overlays.TryGetValue(element, out WarningOverlay overlay))
-            {
-                overlay.Dispose();
-                Overlays.Remove(element);
-            }
-        }
-
-        Stale.Clear();
     }
 
     private static Dictionary<GameItem, WarningKind> BuildFlags()

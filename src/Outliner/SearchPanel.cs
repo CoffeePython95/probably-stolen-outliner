@@ -16,13 +16,11 @@ internal static class SearchPanel
     private const float PanelHeight = 42f;
     private const float InputPaddingX = 8f;
     private const float InputPaddingY = 7f;
-    private const float IconSize = 16f;
 
     private static GameObject root;
     private static RectTransform rootRect;
     private static TMP_InputField input;
     private static RectTransform inputRect;
-    private static Image iconImage;
     private static Outline panelOutline;
     private static RectTransform gridRect;
     private static int focusTries;
@@ -137,7 +135,6 @@ internal static class SearchPanel
         rootRect = null;
         input = null;
         inputRect = null;
-        iconImage = null;
         panelOutline = null;
         gridRect = null;
         focusTries = 0;
@@ -199,23 +196,6 @@ internal static class SearchPanel
         panelOutline.effectColor = new Color(0.78f, 0.72f, 0.55f, 0.9f);
         panelOutline.effectDistance = new Vector2(1f, -1f);
         panelOutline.useGraphicAlpha = true;
-
-        GameObject iconObject = new GameObject("SearchIcon", typeof(RectTransform), typeof(Image));
-        RectTransform iconRect = iconObject.GetComponent<RectTransform>();
-        iconRect.SetParent(root.transform, false);
-        iconRect.anchorMin = new Vector2(0f, 0.5f);
-        iconRect.anchorMax = new Vector2(0f, 0.5f);
-        iconRect.pivot = new Vector2(0f, 0.5f);
-        iconRect.sizeDelta = new Vector2(IconSize, IconSize);
-        iconRect.anchoredPosition = new Vector2(10f, 0f);
-
-        iconImage = iconObject.GetComponent<Image>();
-        iconImage.sprite = manager.spriteMagnifier;
-        iconImage.preserveAspect = true;
-        iconImage.raycastTarget = true;
-        iconImage.color = new Color(1f, 1f, 1f, 0.85f);
-        iconObject.AddComponent<SearchDragHandle>().Initialize(rootRect, SavePosition);
-        iconObject.SetActive(iconImage.sprite != null);
 
         GameObject inputObject = manager.SpawnElement(
             CustomUIManager.ElementKind.Input,
@@ -314,12 +294,10 @@ internal static class SearchPanel
 
         if (inputRect != null)
         {
-            bool hasIcon = iconImage != null && iconImage.sprite != null;
-            float left = InputPaddingX + (hasIcon ? IconSize + 6f : 0f);
             inputRect.anchorMin = Vector2.zero;
             inputRect.anchorMax = Vector2.one;
             inputRect.pivot = new Vector2(0.5f, 0.5f);
-            inputRect.offsetMin = new Vector2(left, InputPaddingY);
+            inputRect.offsetMin = new Vector2(InputPaddingX, InputPaddingY);
             inputRect.offsetMax = new Vector2(-InputPaddingX, -InputPaddingY);
         }
     }

@@ -23,7 +23,6 @@ internal static class ModSettings
         internal ConfigEntry<bool> Outline;
         internal ConfigEntry<int> Width;
         internal ConfigEntry<string> Color;
-        internal ConfigEntry<bool> Icon;
         internal ConfigEntry<bool> Containers;
 
         internal WarningConfig(WarningKind kind, string section, string prefix, string defaultColor)
@@ -184,7 +183,7 @@ internal static class ModSettings
             true,
             CustomerSection,
             () => "Hide other outlines while serving",
-            () => "While a customer is being served, hide warning outlines and storage-tab borders. Customer/search outlines and warning icons stay visible.");
+            () => "While a customer is being served, hide warning outlines and storage-tab borders. Customer/search outlines stay visible.");
 
         warningConfigs = new[]
         {
@@ -240,14 +239,7 @@ internal static class ModSettings
                 warning.Section,
                 () => "Outline color",
                 null,
-                () => "Accepts #RRGGBB or #RRGGBBAA. This colour is used for the outline and the badge rim.");
-
-            warning.Icon = config.Define(
-                warning.Prefix + "_icon",
-                true,
-                warning.Section,
-                () => "Show icon",
-                () => "Show the warning icon in the item's top-right corner.");
+                () => "Accepts #RRGGBB or #RRGGBBAA. This colour is used for the outline.");
 
             bool containersDefault = warning.Kind == WarningKind.Stolen ||
                                      warning.Kind == WarningKind.Contraband;
@@ -259,7 +251,7 @@ internal static class ModSettings
                 () => "Also mark enclosing containers that contain an item with this warning.");
         }
 
-        // Move untouched old palette values to the new outline/icon palette.
+        // Move untouched old palette values to the current outline palette.
         MigrateWarningColor(WarningKind.Power, "#FF9E3D", "#5289C7");
         MigrateWarningColor(WarningKind.Stolen, "#FF4F9A", "#D6B83F");
         MigrateWarningColor(WarningKind.Stolen, "#399C9A", "#D6B83F");
@@ -380,12 +372,6 @@ internal static class ModSettings
     {
         WarningConfig warning = FindWarning(kind);
         return warning == null || warning.Outline == null || warning.Outline.Value;
-    }
-
-    internal static bool WarningIconEnabled(WarningKind kind)
-    {
-        WarningConfig warning = FindWarning(kind);
-        return warning == null || warning.Icon == null || warning.Icon.Value;
     }
 
     internal static int WarningWidth(WarningKind kind)

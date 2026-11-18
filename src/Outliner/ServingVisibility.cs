@@ -23,7 +23,6 @@ internal static class ServingVisibility
         WarningController.SetOtherOutlinesHidden(hidden);
         TabHighlighter.SetHidden(hidden);
         OutlineController.BringAllToFront();
-        WarningController.BringBadgesToFront();
     }
 
     internal static void Reset()

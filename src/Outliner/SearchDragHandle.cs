@@ -5,8 +5,8 @@ using UnityEngine.EventSystems;
 namespace Outliner;
 
 /// <summary>
-/// Lets the player grab the search box background (or its magnifier) and drag
-/// the box around the inventory grid. The final position is persisted.
+/// Lets the player grab the search box background and drag the box around the
+/// inventory grid. The final position is persisted.
 /// </summary>
 public sealed class SearchDragHandle : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {

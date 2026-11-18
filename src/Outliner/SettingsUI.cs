@@ -17,9 +17,7 @@ internal static class SettingsUI
     private sealed class WarningUiState
     {
         internal bool OutlineEnabled;
-        internal bool IconEnabled;
         internal readonly List<RectTransform> OutlineRows = new List<RectTransform>();
-        internal readonly List<RectTransform> IconRows = new List<RectTransform>();
     }
 
     private static readonly Dictionary<WarningKind, WarningUiState> WarningStates =
@@ -206,11 +204,6 @@ internal static class SettingsUI
             case "warning_contraband_outline":
             case "warning_broken_outline":
             case "warning_output_ready_outline":
-            case "warning_power_icon":
-            case "warning_stolen_icon":
-            case "warning_contraband_icon":
-            case "warning_broken_icon":
-            case "warning_output_ready_icon":
             case "warning_power_containers":
             case "warning_stolen_containers":
             case "warning_contraband_containers":
@@ -470,7 +463,6 @@ internal static class SettingsUI
         }
 
         bool outlineToggle = entry.Key.EndsWith("_outline");
-        bool iconToggle = entry.Key.EndsWith("_icon");
         bool containersToggle = entry.Key.EndsWith("_containers");
         bool initial = entry.BoxedValue is bool value && value;
 
@@ -479,18 +471,13 @@ internal static class SettingsUI
         {
             state = new WarningUiState
             {
-                OutlineEnabled = initial,
-                IconEnabled = ModSettings.WarningIconEnabled(kind)
+                OutlineEnabled = initial
             };
             WarningStates[kind] = state;
         }
         else
         {
             state = GetWarningState(kind);
-            if (iconToggle)
-            {
-                state.IconEnabled = initial;
-            }
         }
 
         b.BeginRow(4f, TextAnchor.MiddleLeft);
@@ -514,14 +501,6 @@ internal static class SettingsUI
                     outlineEntry.Set(enabled);
                 }
             }
-            else if (iconToggle)
-            {
-                state.IconEnabled = enabled;
-                if (entry is ConfigEntry<bool> iconEntry)
-                {
-                    iconEntry.Set(enabled);
-                }
-            }
 
             ApplyWarningState(kind);
             WarningPreviewUI.Refresh(kind);
@@ -537,10 +516,6 @@ internal static class SettingsUI
             {
                 state.OutlineEnabled = resetValue;
             }
-            else if (iconToggle)
-            {
-                state.IconEnabled = resetValue;
-            }
 
             ApplyWarningState(kind);
             WarningPreviewUI.Refresh(kind);
@@ -550,7 +525,7 @@ internal static class SettingsUI
 
         if (containersToggle)
         {
-            state.IconRows.Add(row);
+            state.OutlineRows.Add(row);
             ApplyWarningState(kind);
         }
     }
@@ -603,8 +578,7 @@ internal static class SettingsUI
         {
             state = new WarningUiState
             {
-                OutlineEnabled = ModSettings.WarningOutlineEnabled(kind),
-                IconEnabled = ModSettings.WarningIconEnabled(kind)
+                OutlineEnabled = ModSettings.WarningOutlineEnabled(kind)
             };
             WarningStates[kind] = state;
         }
@@ -622,11 +596,6 @@ internal static class SettingsUI
         for (int i = 0; i < state.OutlineRows.Count; i++)
         {
             SetWarningRowEnabled(state.OutlineRows[i], state.OutlineEnabled);
-        }
-
-        for (int i = 0; i < state.IconRows.Count; i++)
-        {
-            SetWarningRowEnabled(state.IconRows[i], state.IconEnabled);
         }
     }
 
@@ -699,22 +668,6 @@ internal static class SettingsUI
             LayoutElement layout = rowRoot.gameObject.AddComponent<LayoutElement>();
             layout.minHeight = 30f;
             layout.preferredHeight = 30f;
-
-            b.AddImage(
-                OutlineIcons.SpriteFor(kind),
-                24f,
-                24f,
-                "priority_icon_" + kind);
-            CustomUIElement icon = b.Last;
-            icon.SetFixedWidth(24f);
-            icon.SetPreferredSize(24f, 24f);
-            if (icon.image != null)
-            {
-                icon.image.preserveAspect = true;
-                icon.image.raycastTarget = false;
-            }
-
-            WarningPreviewUI.RegisterPriorityIcon(kind, icon);
 
             b.AddLabel(OutlineKinds.Label(kind), "priority_label_" + kind);
             CustomUIElement label = b.Last;
@@ -953,7 +906,7 @@ internal static class SettingsUI
     {
         // The visible reset button lives on the section header. Keep the
         // per-row reset delegate so the header reset refreshes every custom
-        // widget without adding another row of icons.
+        // widget without adding another row of buttons.
         if (callback == null || string.IsNullOrEmpty(currentSection))
         {
             return;
@@ -991,22 +944,8 @@ internal static class SettingsUI
         fieldRect.anchorMin = Vector2.zero;
         fieldRect.anchorMax = Vector2.one;
         fieldRect.pivot = new Vector2(0.5f, 0.5f);
-        fieldRect.offsetMin = new Vector2(34f * scale, 7f * scale);
+        fieldRect.offsetMin = new Vector2(8f * scale, 7f * scale);
         fieldRect.offsetMax = new Vector2(-8f * scale, -7f * scale);
-
-        CustomUIManager manager = CustomUIManager.Instance;
-        if (manager != null && manager.spriteMagnifier != null)
-        {
-            Image icon = CreateImage("SearchPreviewIcon", parent, Color.white);
-            RectTransform iconRect = icon.rectTransform;
-            iconRect.anchorMin = new Vector2(0f, 0.5f);
-            iconRect.anchorMax = new Vector2(0f, 0.5f);
-            iconRect.pivot = new Vector2(0f, 0.5f);
-            iconRect.sizeDelta = new Vector2(16f * scale, 16f * scale);
-            iconRect.anchoredPosition = new Vector2(10f * scale, 0f);
-            icon.sprite = manager.spriteMagnifier;
-            icon.preserveAspect = true;
-        }
 
         if (TMP_Settings.defaultFontAsset != null)
         {

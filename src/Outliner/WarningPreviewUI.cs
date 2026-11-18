@@ -6,8 +6,7 @@ using UnityEngine.UI;
 namespace Outliner;
 
 /// <summary>
-/// Live previews for the highlight and warning settings plus the icon
-/// thumbnails in the outline-priority list.
+/// Live previews for the highlight and warning settings.
 /// </summary>
 internal static class WarningPreviewUI
 {
@@ -37,7 +36,6 @@ internal static class WarningPreviewUI
         internal Image Base;
         internal Image Outline;
         internal PreviewGridFrame GridFrame;
-        internal Image Icon;
         internal Vector2 ItemSize;
         internal Sprite ItemSprite;
         internal float TokenWidth;
@@ -81,8 +79,6 @@ internal static class WarningPreviewUI
 
     private static readonly Dictionary<WarningKind, HeaderPreview> Headers =
         new Dictionary<WarningKind, HeaderPreview>();
-    private static readonly Dictionary<OutlineKind, List<CustomUIElement>> PriorityIcons =
-        new Dictionary<OutlineKind, List<CustomUIElement>>();
     private static readonly HashSet<int> UsedItems = new HashSet<int>();
     private static readonly System.Random RandomSource = new System.Random();
 
@@ -99,15 +95,6 @@ internal static class WarningPreviewUI
         builder.AddFlexibleSpace();
         if (!TryChooseItem(out ItemChoice choice))
         {
-            builder.AddImage(
-                WarningStyle.Icon(kind, ModSettings.WarningColor(kind)),
-                18f,
-                18f,
-                "warning_header_fallback_" + kind);
-            CustomUIElement fallback = builder.Last;
-            fallback.SetFixedWidth(18f);
-            fallback.SetPreferredSize(18f, 18f);
-            fallback.SetImageColor(Color.white);
             return;
         }
 
@@ -151,9 +138,6 @@ internal static class WarningPreviewUI
         preview.Base.preserveAspect = false;
         preview.Outline = CreateImage("Outline", rootRect, ModSettings.WarningColor(kind));
         preview.GridFrame = new PreviewGridFrame(rootRect);
-        preview.Icon = CreateImage("Icon", rootRect, Color.white);
-        preview.Icon.sprite = WarningStyle.Icon(kind, ModSettings.WarningColor(kind));
-        preview.Icon.preserveAspect = true;
 
         Headers[kind] = preview;
         RefreshHeader(preview);
@@ -293,41 +277,11 @@ internal static class WarningPreviewUI
         RefreshCustomer();
     }
 
-    internal static void RegisterPriorityIcon(OutlineKind kind, CustomUIElement icon)
-    {
-        if (icon == null)
-        {
-            return;
-        }
-
-        if (!PriorityIcons.TryGetValue(kind, out List<CustomUIElement> icons))
-        {
-            icons = new List<CustomUIElement>();
-            PriorityIcons[kind] = icons;
-        }
-
-        icons.Add(icon);
-        RefreshPriorityIcon(kind, icon);
-    }
-
     internal static void Refresh(WarningKind kind)
     {
         if (Headers.TryGetValue(kind, out HeaderPreview preview))
         {
             RefreshHeader(preview);
-        }
-
-        RefreshPriorityIcon(OutlineKinds.FromWarning(kind));
-    }
-
-    internal static void RefreshPriorityIcon(OutlineKind kind)
-    {
-        if (PriorityIcons.TryGetValue(kind, out List<CustomUIElement> icons))
-        {
-            for (int i = 0; i < icons.Count; i++)
-            {
-                RefreshPriorityIcon(kind, icons[i]);
-            }
         }
     }
 
@@ -346,17 +300,8 @@ internal static class WarningPreviewUI
             Refresh(kinds[i]);
         }
 
-        RefreshPriorityIcons();
         RefreshHighlight();
         RefreshCustomer();
-    }
-
-    private static void RefreshPriorityIcons()
-    {
-        for (int i = 0; i < OutlineKinds.DefaultPriority.Length; i++)
-        {
-            RefreshPriorityIcon(OutlineKinds.DefaultPriority[i]);
-        }
     }
 
     internal static void RefreshHighlight()
@@ -380,7 +325,6 @@ internal static class WarningPreviewUI
             ModSettings.CustomerColor,
             ModSettings.CustomerWidth,
             ModSettings.CustomerOutlineEnabled);
-        RefreshPriorityIcon(OutlineKind.Customer);
     }
 
     private static void RefreshFramePreview(HighlightPreview preview)
@@ -399,7 +343,6 @@ internal static class WarningPreviewUI
             ModSettings.BorderColor,
             Mathf.Clamp(Mathf.RoundToInt(ModSettings.BorderWidth), 1, 3),
             true);
-        RefreshPriorityIcon(OutlineKind.Search);
     }
 
     private static void ApplyPreviewOutline(
@@ -483,31 +426,6 @@ internal static class WarningPreviewUI
             ModSettings.WarningColor(preview.Kind),
             ModSettings.WarningWidth(preview.Kind),
             ModSettings.WarningOutlineEnabled(preview.Kind));
-        RefreshPriorityIcon(OutlineKinds.FromWarning(preview.Kind));
-
-        if (preview.Icon != null)
-        {
-            preview.Icon.sprite = WarningStyle.Icon(
-                preview.Kind,
-                ModSettings.WarningColor(preview.Kind));
-            preview.Icon.enabled = ModSettings.WarningIconEnabled(preview.Kind);
-            float iconSize = 24f;
-            preview.Icon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
-            preview.Icon.rectTransform.anchoredPosition = new Vector2(
-                (preview.TokenWidth * 0.5f) - (iconSize * 0.5f) - 1f,
-                (preview.TokenHeight * 0.5f) - (iconSize * 0.5f) - 1f);
-        }
-    }
-
-    private static void RefreshPriorityIcon(OutlineKind kind, CustomUIElement icon)
-    {
-        if (icon == null || icon.root == null || kind == OutlineKind.None)
-        {
-            return;
-        }
-
-        icon.image.sprite = OutlineIcons.SpriteFor(kind);
-        icon.image.color = OutlineIcons.TintFor(kind);
     }
 
     private static Image CreateImage(string name, RectTransform parent, Color color)

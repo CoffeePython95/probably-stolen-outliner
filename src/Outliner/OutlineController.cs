@@ -177,7 +177,6 @@ internal static class OutlineController
         }
 
         OrderBuffer.Clear();
-        WarningController.BringBadgesToFront();
     }
 
     private static bool DrawElement(GameItemElement element)

@@ -32,7 +32,6 @@ internal static class GameItemElementGeometryPatch
     [HarmonyPostfix]
     internal static void Postfix(GameItemElement __instance)
     {
-        WarningController.GeometryChanged(__instance);
         OutlineController.GeometryChanged(__instance);
     }
 }
@@ -43,7 +42,6 @@ internal static class GameItemElementBackgroundPatch
     [HarmonyPostfix]
     internal static void Postfix(GameItemElement __instance, bool __0)
     {
-        WarningController.BackgroundChanged(__instance, __0);
         OutlineController.BackgroundChanged(__instance, __0);
     }
 }
