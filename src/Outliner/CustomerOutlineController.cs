@@ -43,7 +43,8 @@ internal static class CustomerOutlineController
 
         Wanted.Clear();
         WantedColors.Clear();
-        HashSet<string> counterVarietyIds = GetCounterVarietyIds(client);
+        Dictionary<string, GameItem> counterVarietyKeepers =
+            GetCounterVarietyKeepers(client);
         HashSet<GameItemElement> directWanted = new HashSet<GameItemElement>();
         Dictionary<GameItemElement, int> parentMaxVariant =
             new Dictionary<GameItemElement, int>();
@@ -81,13 +82,15 @@ internal static class CustomerOutlineController
                 }
 
                 // A variety buyer will not accept the same item identifier
-                // twice. Once one copy is on the negotiation counter, keep
-                // that copy visible but stop drawing customer outlines on
-                // the remaining copies in storage.
-                if (counterVarietyIds.Count > 0 &&
-                    !IsOnBackCounter(item) &&
-                    !string.IsNullOrEmpty(item.identifier) &&
-                    counterVarietyIds.Contains(item.identifier))
+                // twice. Once a copy is on the negotiation counter, keep
+                // exactly one counter copy as the representative and stop
+                // drawing customer outlines on every other copy, including
+                // additional copies on the counter.
+                if (!string.IsNullOrEmpty(item.identifier) &&
+                    counterVarietyKeepers.TryGetValue(
+                        item.identifier,
+                        out GameItem keeper) &&
+                    !ReferenceEquals(item, keeper))
                 {
                     continue;
                 }
@@ -170,15 +173,19 @@ internal static class CustomerOutlineController
     /// <summary>
     /// Variety buyers reject duplicate copies of an item identifier after
     /// one copy has been sold. The negotiation counter is the player's
-    /// intent signal before that sale, so treat its current contents as
-    /// already reserved variety slots for outline purposes only.
+    /// intent signal before that sale, so choose one counter copy per
+    /// identifier as the reserved variety slot for outline purposes only.
+    /// The currently negotiated item wins when several copies are present;
+    /// otherwise the first counter copy is used.
     /// </summary>
-    private static HashSet<string> GetCounterVarietyIds(StoreClient client)
+    private static Dictionary<string, GameItem> GetCounterVarietyKeepers(
+        StoreClient client)
     {
-        HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
+        Dictionary<string, GameItem> keepers =
+            new Dictionary<string, GameItem>(StringComparer.Ordinal);
         if (client == null || !client.isRequireVariety)
         {
-            return ids;
+            return keepers;
         }
 
         try
@@ -190,7 +197,20 @@ internal static class CustomerOutlineController
                 : null;
             if (counterItems == null)
             {
-                return ids;
+                return keepers;
+            }
+
+            GameItem current = null;
+            try
+            {
+                if (PlayerStore.HasInstance)
+                {
+                    current = PlayerStore.Instance.currentNegociatedItem;
+                }
+            }
+            catch
+            {
+                current = null;
             }
 
             for (int i = 0; i < counterItems.Count; i++)
@@ -205,9 +225,15 @@ internal static class CustomerOutlineController
 
                 try
                 {
-                    if (client.IsClientBuyingThisItem(item))
+                    if (!client.IsClientBuyingThisItem(item))
                     {
-                        ids.Add(item.identifier);
+                        continue;
+                    }
+
+                    if (!keepers.ContainsKey(item.identifier) ||
+                        ReferenceEquals(item, current))
+                    {
+                        keepers[item.identifier] = item;
                     }
                 }
                 catch
@@ -218,27 +244,10 @@ internal static class CustomerOutlineController
         }
         catch
         {
-            ids.Clear();
+            keepers.Clear();
         }
 
-        return ids;
-    }
-
-    private static bool IsOnBackCounter(GameItem item)
-    {
-        try
-        {
-            EmporiumEntry entry = EmporiumEntry.Instance;
-            return item != null &&
-                   entry != null &&
-                   ReferenceEquals(
-                       item.parentInventory,
-                       entry.backInvinvElement);
-        }
-        catch
-        {
-            return false;
-        }
+        return keepers;
     }
 
     private static void Mark(GameItemElement element, int variant)
