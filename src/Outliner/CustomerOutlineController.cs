@@ -43,6 +43,7 @@ internal static class CustomerOutlineController
 
         Wanted.Clear();
         WantedColors.Clear();
+        HashSet<string> counterVarietyIds = GetCounterVarietyIds(client);
         HashSet<GameItemElement> directWanted = new HashSet<GameItemElement>();
         Dictionary<GameItemElement, int> parentMaxVariant =
             new Dictionary<GameItemElement, int>();
@@ -75,6 +76,18 @@ internal static class CustomerOutlineController
                     EquippedTools.IsInsideToolbox(item) ||
                     IsEmptyBottleInMachine(item) ||
                     IsBlockedMachineContent(item))
+                {
+                    continue;
+                }
+
+                // A variety buyer will not accept the same item identifier
+                // twice. Once one copy is on the negotiation counter, keep
+                // that copy visible but stop drawing customer outlines on
+                // the remaining copies in storage.
+                if (counterVarietyIds.Count > 0 &&
+                    !IsOnBackCounter(item) &&
+                    !string.IsNullOrEmpty(item.identifier) &&
+                    counterVarietyIds.Contains(item.identifier))
                 {
                     continue;
                 }
@@ -152,6 +165,80 @@ internal static class CustomerOutlineController
         return element != null &&
                ModSettings.CustomerOutlineEnabled &&
                Wanted.Contains(element);
+    }
+
+    /// <summary>
+    /// Variety buyers reject duplicate copies of an item identifier after
+    /// one copy has been sold. The negotiation counter is the player's
+    /// intent signal before that sale, so treat its current contents as
+    /// already reserved variety slots for outline purposes only.
+    /// </summary>
+    private static HashSet<string> GetCounterVarietyIds(StoreClient client)
+    {
+        HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
+        if (client == null || !client.isRequireVariety)
+        {
+            return ids;
+        }
+
+        try
+        {
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            List<GameItem> counterItems = entry != null &&
+                                          entry.backInvinvElement != null
+                ? entry.backInvinvElement.childItems
+                : null;
+            if (counterItems == null)
+            {
+                return ids;
+            }
+
+            for (int i = 0; i < counterItems.Count; i++)
+            {
+                GameItem item = counterItems[i];
+                if (item == null ||
+                    string.IsNullOrEmpty(item.identifier) ||
+                    !GeneralHelper.IsItemOwned(item))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (client.IsClientBuyingThisItem(item))
+                    {
+                        ids.Add(item.identifier);
+                    }
+                }
+                catch
+                {
+                    // Ignore an item that is changing containers mid-scan.
+                }
+            }
+        }
+        catch
+        {
+            ids.Clear();
+        }
+
+        return ids;
+    }
+
+    private static bool IsOnBackCounter(GameItem item)
+    {
+        try
+        {
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            return item != null &&
+                   entry != null &&
+                   ReferenceEquals(
+                       item.parentInventory,
+                       entry.backInvinvElement);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static void Mark(GameItemElement element, int variant)
