@@ -75,6 +75,7 @@ internal static class CustomerOutlineController
 
                 if (!wanted ||
                     EquippedTools.IsInsideToolbox(item) ||
+                    LockedContainers.IsInsideLockedContainer(item) ||
                     IsEmptyBottleInMachine(item) ||
                     IsBlockedMachineContent(item))
                 {

@@ -268,6 +268,14 @@ internal static class WarningController
         WarningKind value,
         Dictionary<GameItem, WarningKind> flags)
     {
+        // Locked supply chests hide their contents. Do not leak that there is
+        // something worth flagging inside by marking the chest or any outer
+        // container it sits in.
+        if (LockedContainers.IsInsideLockedContainer(item))
+        {
+            return;
+        }
+
         AddFlag(flags, item, value);
         try
         {
@@ -492,6 +500,7 @@ internal static class WarningController
         return item.IsTag("ITEM_HIDDEN_TAG") ||
                item.IsTag("ITEM_BEHIND_LOCK_TAG") ||
                item.IsTag("LOCKED_TAG") ||
+               LockedContainers.IsLocked(item) ||
                ContrabandHelper.IsSmugglerBay(item);
     }
 

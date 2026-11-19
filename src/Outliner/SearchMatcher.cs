@@ -48,7 +48,8 @@ internal static class SearchMatcher
         }
 
         if (!GeneralHelper.IsItemOwned(item) ||
-            EquippedTools.IsInsideToolbox(item))
+            EquippedTools.IsInsideToolbox(item) ||
+            LockedContainers.IsInsideLockedContainer(item))
         {
             return false;
         }
