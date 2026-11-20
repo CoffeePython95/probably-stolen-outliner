@@ -35,7 +35,9 @@ internal static class CustomerOutlineController
             client = null;
         }
 
-        if (client == null || !client.IsClientBuying() || !ModSettings.CustomerOutlineEnabled)
+        if (client == null ||
+            !HasCustomerDemand(client) ||
+            !ModSettings.CustomerOutlineEnabled)
         {
             Clear();
             return;
@@ -66,7 +68,7 @@ internal static class CustomerOutlineController
                 bool wanted;
                 try
                 {
-                    wanted = client.IsClientBuyingThisItem(item);
+                    wanted = IsWantedByClient(client, item);
                 }
                 catch
                 {
@@ -169,6 +171,55 @@ internal static class CustomerOutlineController
         return element != null &&
                ModSettings.CustomerOutlineEnabled &&
                Wanted.Contains(element);
+    }
+
+    private static bool HasCustomerDemand(StoreClient client)
+    {
+        if (client == null)
+        {
+            return false;
+        }
+
+        if (client.IsClientBuying())
+        {
+            return true;
+        }
+
+        // Barter customers are not covered by IsClientBuying(): their
+        // required items live in BarterOffer.conditions instead.
+        return client.clientIntent == StoreClient.ClientIntent.BARTER &&
+               client.barterOffer != null;
+    }
+
+    private static bool IsWantedByClient(StoreClient client, GameItem item)
+    {
+        if (client == null || item == null)
+        {
+            return false;
+        }
+
+        if (client.clientIntent != StoreClient.ClientIntent.BARTER)
+        {
+            return client.IsClientBuyingThisItem(item);
+        }
+
+        BarterOffer offer = client.barterOffer;
+        if (offer == null || offer.conditions == null ||
+            offer.conditions.Count == 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < offer.conditions.Count; i++)
+        {
+            BarterCondition condition = offer.conditions[i];
+            if (condition != null && condition.IsItemValid(item))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
