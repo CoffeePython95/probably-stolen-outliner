@@ -6,6 +6,10 @@ A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory ite
 
 The mod uses the game's built-in mod loader and UI. It does not need BepInEx, MelonLoader, or any injected DLL.
 
+For starting another mod, see [`MODDING.md`](MODDING.md): it maps the game paths,
+loader contract, data/API locations, build/debug loop, and reusable Outliner
+code. A minimal starter project is in [`templates/BasicMod`](templates/BasicMod).
+
 ## Features
 
 - **Word-prefix, case-insensitive search** over the visible item name and the type tags shown under it. Typing `bott` already finds **Bottle**. Tools equipped inside a toolbox are treated as equipped and are excluded.
