@@ -319,12 +319,19 @@ internal static class WarningController
     /// <summary>
     /// Marks a machine when one of its output panels contains a finished item.
     /// Input, module, battery, filter and processing panels are ignored.
+    /// Water purifiers keep their bottle in the container panel, so they use
+    /// their own ready rule instead.
     /// </summary>
     private static bool IsMachineOutputReady(GameItem item)
     {
         if (item == null)
         {
             return false;
+        }
+
+        if (IsPurifierReady(item))
+        {
+            return true;
         }
 
         try
@@ -364,6 +371,56 @@ internal static class WarningController
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// A water purifier keeps its product in the container panel rather than a
+    /// dedicated output panel. It is ready when an empty bottle is loaded or
+    /// the water has reached the best purity this machine can produce.
+    /// </summary>
+    private static bool IsPurifierReady(GameItem item)
+    {
+        if (item == null ||
+            !string.Equals(
+                item.identifier,
+                "water_purifier",
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        try
+        {
+            GameInventory container =
+                MachineHelper.GetBodyStorage(item, 2) as GameInventory;
+            List<GameItem> children = container != null
+                ? container.childItems
+                : null;
+            if (children == null || children.Count == 0)
+            {
+                return false;
+            }
+
+            GameItem bottle = children[0];
+            if (bottle == null || !bottle.IsTag("LIQUID_CONTAINER_TAG"))
+            {
+                return false;
+            }
+
+            if (WaterHelper.IsEmpty(bottle))
+            {
+                return true;
+            }
+
+            int maxPurity = MachinePurifier.GetMaxPurityCap(
+                MachineryHelper.GetCurrentQualityBonus(item));
+            return WaterHelper.GetWaterPurity(bottle) >= maxPurity;
+        }
+        catch
+        {
+            // The machine window can be mid-rebuild; retry on the next scan.
+            return false;
+        }
     }
 
     internal static bool IsStolenRisk(GameItem item)
