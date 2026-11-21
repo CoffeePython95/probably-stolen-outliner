@@ -11,6 +11,7 @@ internal static class ModSettings
     private const string AppearanceSection = "Search box";
     private const string HighlightSection = "Search highlight";
     private const string CustomerSection = "Customer wants";
+    private const string PhoneCallsSection = "Phone calls";
     private const string HotkeySection = "Hotkey";
 
     private sealed class WarningConfig
@@ -63,6 +64,7 @@ internal static class ModSettings
     private static ConfigEntry<string> customerContrabandColor;
     private static ConfigEntry<int> customerWidth;
     private static ConfigEntry<bool> customerOutline;
+    private static ConfigEntry<bool> phoneCallsOutline;
     private static ConfigEntry<bool> hideOtherOutlinesWhileServing;
     private static ConfigEntry<int> panelX;
     private static ConfigEntry<int> panelY;
@@ -177,6 +179,13 @@ internal static class ModSettings
             CustomerSection,
             () => "Show outline",
             () => "Draw a green outline on items the current customer wants to buy.");
+
+        phoneCallsOutline = config.Define(
+            "phone_calls_outline",
+            true,
+            PhoneCallsSection,
+            () => "Show outline",
+            () => "Draw a contour outline on the wall phone while a supplier can be called. Uses the Output ready colour and width.");
 
         hideOtherOutlinesWhileServing = config.Define(
             "hide_other_outlines_while_serving",
@@ -337,6 +346,11 @@ internal static class ModSettings
     internal static bool CustomerOutlineEnabled
     {
         get { return customerOutline == null || customerOutline.Value; }
+    }
+
+    internal static bool PhoneCallsOutlineEnabled
+    {
+        get { return phoneCallsOutline == null || phoneCallsOutline.Value; }
     }
 
     internal static bool HideOtherOutlinesWhileServing

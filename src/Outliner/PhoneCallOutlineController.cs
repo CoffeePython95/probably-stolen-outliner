@@ -70,10 +70,16 @@ internal static class PhoneCallOutlineController
         failureLogged = false;
     }
 
+    internal static void SettingsChanged()
+    {
+        nextRefresh = 0f;
+        Tick();
+    }
+
     private static bool ShouldShow()
     {
         if (ServingVisibility.HideOtherOutlines ||
-            !ModSettings.WarningOutlineEnabled(WarningKind.OutputReady) ||
+            !ModSettings.PhoneCallsOutlineEnabled ||
             !PlayerStore.HasInstance ||
             PlayerStore.Instance.PhoneClientDict == null)
         {

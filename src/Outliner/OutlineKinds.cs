@@ -207,6 +207,19 @@ internal static class OutlineKinds
         }
     }
 
+    internal static Color PriorityColor(OutlineKind kind)
+    {
+        switch (kind)
+        {
+            case OutlineKind.Search:
+                return ModSettings.BorderColor;
+            case OutlineKind.Customer:
+                return ModSettings.CustomerColor;
+            default:
+                return ModSettings.WarningColor(ToWarning(kind));
+        }
+    }
+
     internal static int WidthFor(OutlineKind kind)
     {
         switch (kind)

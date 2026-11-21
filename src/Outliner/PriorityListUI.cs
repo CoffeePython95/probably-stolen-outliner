@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -9,6 +10,7 @@ internal sealed class PriorityRow
 {
     internal RectTransform Rect;
     internal Image Background;
+    internal TextMeshProUGUI Label;
     internal OutlineKind Kind;
 }
 
@@ -52,7 +54,25 @@ public sealed class PriorityDragList : MonoBehaviour
             rows[i].Background.color = NormalBackground;
         }
 
+        RefreshColors();
         Save();
+    }
+
+    internal void RefreshColors()
+    {
+        if (rows == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            PriorityRow row = rows[i];
+            if (row.Label != null)
+            {
+                row.Label.color = OutlineKinds.PriorityColor(row.Kind);
+            }
+        }
     }
 
     internal void BeginDrag(PriorityDragRow row)
@@ -167,6 +187,7 @@ public sealed class PriorityDragList : MonoBehaviour
         }
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(listRoot);
+        RefreshColors();
         Save();
     }
 

@@ -28,6 +28,7 @@ internal static class SettingsUI
     private static ModConfig currentConfig;
     private static string currentSection;
     private static RectTransform gridRoundingRow;
+    private static PriorityDragList priorityList;
 
     internal static string CurrentSection => currentSection;
 
@@ -43,6 +44,7 @@ internal static class SettingsUI
         currentConfig = null;
         currentSection = null;
         gridRoundingRow = null;
+        priorityList = null;
     }
 
     internal static void BeginSection(string section)
@@ -111,6 +113,7 @@ internal static class SettingsUI
         PreviewUI.SetColor(ModSettings.BorderColor);
         PreviewUI.SetWidth(ModSettings.BorderWidth);
         WarningPreviewUI.RefreshAll();
+        RefreshPriorityColors();
 
         // Apply the reset to the live inventory immediately instead of waiting
         // for the next periodic warning/search refresh.
@@ -144,6 +147,7 @@ internal static class SettingsUI
                     delegate(string hex)
                     {
                         PreviewUI.SetColor(ModSettings.ParseColor(hex, Color.white));
+                        RefreshPriorityColors();
                         OutlineController.RefreshAll();
                     });
                 AddResetButton(builder, entry, delegate
@@ -184,6 +188,9 @@ internal static class SettingsUI
                 break;
             case "customer_outline":
                 BuildCustomerOutline(builder, config, entry);
+                break;
+            case "phone_calls_outline":
+                BuildPhoneCallsOutline(builder, config, entry);
                 break;
             case "warning_power_color":
             case "warning_stolen_color":
@@ -313,6 +320,11 @@ internal static class SettingsUI
         OutlineController.RefreshAll();
     }
 
+    private static void RefreshPriorityColors()
+    {
+        priorityList?.RefreshColors();
+    }
+
     private static void BuildPixelWidth(
         CustomUIBuilder b,
         ConfigEntry entry,
@@ -428,6 +440,7 @@ internal static class SettingsUI
                     WarningPreviewUI.RefreshCustomer();
                 }
 
+                RefreshPriorityColors();
                 OutlineController.RefreshAll();
             });
 
@@ -683,6 +696,7 @@ internal static class SettingsUI
             {
                 Rect = rowRoot,
                 Background = background,
+                Label = label.text,
                 Kind = kind
             });
         }
@@ -702,6 +716,8 @@ internal static class SettingsUI
 
         list = listRoot.gameObject.AddComponent<PriorityDragList>();
         list.Initialize(listRoot, rows, textEntry, hiddenInput);
+        priorityList = list;
+        RefreshPriorityColors();
     }
 
     private static void BuildCustomerOutline(
@@ -732,6 +748,36 @@ internal static class SettingsUI
             WriteWidget(entry, toggle);
             WarningPreviewUI.RefreshCustomer();
             OutlineController.RefreshAll();
+        });
+        b.End();
+    }
+
+    private static void BuildPhoneCallsOutline(
+        CustomUIBuilder b,
+        ModConfig config,
+        ConfigEntry entry)
+    {
+        if (!(entry is ConfigEntry<bool> boolEntry))
+        {
+            return;
+        }
+
+        b.BeginRow(4f, TextAnchor.MiddleLeft);
+        AddLabel(b, config, entry);
+        b.AddFlexibleSpace();
+        b.AddToggle("", boolEntry.Value, null, entry.Key);
+        CustomUIElement toggle = b.Last;
+        toggle.OnToggle(delegate(bool value)
+        {
+            boolEntry.Set(value);
+            PhoneCallOutlineController.SettingsChanged();
+        });
+
+        AddResetButton(b, entry, delegate
+        {
+            ResetEntry(entry);
+            WriteWidget(entry, toggle);
+            PhoneCallOutlineController.SettingsChanged();
         });
         b.End();
     }
