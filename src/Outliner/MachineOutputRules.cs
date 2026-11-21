@@ -20,13 +20,18 @@ internal static class MachineOutputRules
         switch (role.ToLowerInvariant())
         {
             case "output":
-            case "output_disk":
             case "eject":
             case "dispenser":
             case "distillate":
             case "wine":
             case "butcher":
                 return true;
+
+            // The DNA manipulator calls its blank/target disk slot
+            // "output_disk", but that slot is an input. Its finished disks
+            // are ejected into the separate "eject" grid.
+            case "output_disk":
+                return false;
             default:
                 return false;
         }
