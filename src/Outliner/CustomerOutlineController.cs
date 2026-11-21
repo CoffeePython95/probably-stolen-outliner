@@ -528,6 +528,15 @@ internal static class CustomerOutlineController
             return true;
         }
 
+        // Expanded storage bays and similar containers also use a
+        // MachineryPanelRow for their tabbed window, but they are storage,
+        // not machines. Treating them as machines would suppress empty
+        // liquid containers that a household customer wants to buy.
+        if (item.IsGameItemType("STORAGE"))
+        {
+            return false;
+        }
+
         try
         {
             return item.contentWindow != null &&
