@@ -1,11 +1,12 @@
 namespace Outliner;
 
 /// <summary>
-/// Keeps warning outlines and storage-tab borders hidden while a customer is
-/// being served. Search and customer outlines remain visible. The store being
-/// open and a current client being present are both required, so outlines
-/// return before opening, after closing, and in the gap after one customer
-/// leaves but before the next one is called.
+/// Keeps warning outlines and non-customer storage-tab borders hidden while a
+/// customer is being served. Search/customer outlines and tabs containing a
+/// customer-wanted item remain visible. The store being open and a current
+/// client being present are both required, so outlines return before opening,
+/// after closing, and in the gap after one customer leaves but before the next
+/// one is called.
 /// </summary>
 internal static class ServingVisibility
 {

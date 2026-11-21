@@ -334,7 +334,9 @@ internal static class CustomerOutlineController
         }
     }
 
-    internal static void CopyWantedTo(List<GameItemElement> list)
+    internal static void CopyWantedTo(
+        List<GameItemElement> list,
+        ICollection<GameItemElement> exclude = null)
     {
         if (list == null)
         {
@@ -343,7 +345,8 @@ internal static class CustomerOutlineController
 
         foreach (GameItemElement element in Wanted)
         {
-            if (element != null)
+            if (element != null &&
+                (exclude == null || !exclude.Contains(element)))
             {
                 list.Add(element);
             }

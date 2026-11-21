@@ -192,7 +192,7 @@ internal static class ModSettings
             true,
             CustomerSection,
             () => "Hide other outlines while serving",
-            () => "While a customer is being served, hide warning outlines and storage-tab borders. Customer/search outlines stay visible.");
+            () => "While a customer is being served, hide warning outlines and storage-tab borders that do not contain customer-wanted items. Customer/search outlines and customer-wanted tab borders stay visible.");
 
         warningConfigs = new[]
         {

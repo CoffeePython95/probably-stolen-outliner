@@ -23,6 +23,8 @@ internal static class OutlineController
         new List<GameItemElement>();
     private static readonly List<GameItemElement> OrderBuffer =
         new List<GameItemElement>();
+    private static readonly List<GameItemElement> TabCandidates =
+        new List<GameItemElement>();
 
     internal static void RefreshAll()
     {
@@ -65,7 +67,15 @@ internal static class OutlineController
             }
 
             RemoveStale();
-            TabHighlighter.Update(Active);
+
+            // Active only contains items that can be drawn right now, so
+            // wanted items in a closed storage tab are missing from it.
+            // Include those hidden wanted items as well so their tab is
+            // marked even when its page is not the selected one.
+            TabCandidates.Clear();
+            TabCandidates.AddRange(Active);
+            CustomerOutlineController.CopyWantedTo(TabCandidates, Active);
+            TabHighlighter.Update(TabCandidates);
             BringAllToFront();
         }
         catch (Exception ex)
@@ -153,6 +163,7 @@ internal static class OutlineController
         Seen.Clear();
         Stale.Clear();
         OrderBuffer.Clear();
+        TabCandidates.Clear();
         TabHighlighter.Clear();
     }
 

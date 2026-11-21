@@ -7,14 +7,18 @@ namespace Outliner;
 
 /// <summary>
 /// Highlights the individual tab buttons of a multi-tab storage container
-/// when an outlined item is inside that tab.
+/// when an outlined item is inside that tab. Customer-wanted tabs are also
+/// marked when their page is closed, and stay visible while other tab borders
+/// are hidden during serving.
 /// </summary>
 internal static class TabHighlighter
 {
     private sealed class TabHighlight
     {
         internal readonly HashSet<int> Indices = new HashSet<int>();
+        internal readonly HashSet<int> CustomerIndices = new HashSet<int>();
         internal Color Color;
+        internal Color CustomerColor;
         internal int Priority = int.MaxValue;
     }
 
@@ -43,14 +47,23 @@ internal static class TabHighlighter
 
             WarningController.TryGetFlags(element, out WarningKind flags);
             OutlineKind kind = OutlineKinds.Choose(element, flags);
-            if (kind == OutlineKind.None)
+            bool customer = CustomerOutlineController.IsWanted(element);
+            if (kind == OutlineKind.None && !customer)
             {
                 continue;
             }
 
-            Color color = OutlineKinds.ColorFor(kind, element);
+            Color color = kind != OutlineKind.None
+                ? OutlineKinds.ColorFor(kind, element)
+                : CustomerOutlineController.WantedColor(element);
             color.a = 1f;
-            int priority = PriorityOf(kind);
+            int priority = kind != OutlineKind.None
+                ? PriorityOf(kind)
+                : PriorityOf(OutlineKind.Customer);
+            Color customerColor = customer
+                ? CustomerOutlineController.WantedColor(element)
+                : color;
+            customerColor.a = 1f;
 
             MachineryTabs tabs;
             try
@@ -97,6 +110,16 @@ internal static class TabHighlighter
                 }
 
                 state.Indices.Add(i);
+                if (customer)
+                {
+                    if (state.CustomerIndices.Count == 0)
+                    {
+                        state.CustomerColor = customerColor;
+                    }
+
+                    state.CustomerIndices.Add(i);
+                }
+
                 if (priority < state.Priority)
                 {
                     state.Priority = priority;
@@ -159,8 +182,13 @@ internal static class TabHighlighter
         {
             TreeNodeRender plate = GetNode(strip, i * 2);
             TreeNodeRender text = GetNode(strip, (i * 2) + 1);
-            bool on = !hidden && state != null && state.Indices.Contains(i);
-            ApplyTab(plate, text, on, color);
+            bool customer = state != null && state.CustomerIndices.Contains(i);
+            bool on = state != null && state.Indices.Contains(i) &&
+                      (!hidden || customer);
+            Color tabColor = hidden && customer
+                ? state.CustomerColor
+                : color;
+            ApplyTab(plate, text, on, tabColor);
         }
     }
 
@@ -284,7 +312,9 @@ internal static class TabHighlighter
         {
             if (!second.TryGetValue(pair.Key, out TabHighlight other) ||
                 !pair.Value.Indices.SetEquals(other.Indices) ||
-                pair.Value.Color != other.Color)
+                !pair.Value.CustomerIndices.SetEquals(other.CustomerIndices) ||
+                pair.Value.Color != other.Color ||
+                pair.Value.CustomerColor != other.CustomerColor)
             {
                 return false;
             }
