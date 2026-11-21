@@ -1,21 +1,27 @@
 using System;
 using System.Collections.Generic;
-using EPOOutline;
 using UnityEngine;
 
 namespace Outliner;
 
 /// <summary>
 /// Keeps the wall phone outlined while at least one supplier can be called.
-/// The phone uses the game's sprite-alpha outline, so the outline follows the
-/// handset shape instead of drawing the inventory grid silhouette.
+/// The outline is a world-space silhouette generated from the phone sprite,
+/// with an extra one-pixel gap so the game's own hover outline stays visible.
 /// </summary>
 internal static class PhoneCallOutlineController
 {
+    private const int ExtraGapPixels = 1;
+
     private static StorePhoneObject phone;
-    private static Outlinable outlinable;
+    private static SpriteRenderer phoneRenderer;
+    private static GameObject outlineObject;
+    private static SpriteRenderer outlineRenderer;
+    private static Sprite sourceSprite;
+    private static Sprite outlineSprite;
+    private static int outlineThickness = -1;
+    private static int outlineGap = -1;
     private static float nextRefresh;
-    private static bool visible;
     private static bool failureLogged;
 
     internal static void Tick()
@@ -58,14 +64,13 @@ internal static class PhoneCallOutlineController
 
     internal static void Clear()
     {
-        if (outlinable != null && visible)
-        {
-            outlinable.enabled = false;
-        }
-
+        DestroyOutline();
         phone = null;
-        outlinable = null;
-        visible = false;
+        phoneRenderer = null;
+        sourceSprite = null;
+        outlineSprite = null;
+        outlineThickness = -1;
+        outlineGap = -1;
         nextRefresh = 0f;
         failureLogged = false;
     }
@@ -118,140 +123,171 @@ internal static class PhoneCallOutlineController
     private static void Show()
     {
         EnsurePhone();
-        if (outlinable == null)
+        if (phoneRenderer == null || phoneRenderer.sprite == null)
         {
             return;
         }
 
-        Color color = ModSettings.WarningColor(WarningKind.OutputReady);
-        int width = ModSettings.WarningWidth(WarningKind.OutputReady);
-        float thickness = Mathf.Clamp(width * 2f, 2f, 6f);
-
-        outlinable.OutlineParameters.Color = color;
-        outlinable.OutlineParameters.Enabled = true;
-        outlinable.OutlineParameters.DilateShift = 1f;
-        outlinable.OutlineParameters.BlurShift = 0f;
-        ApplyThickness(thickness);
-
-        if (!outlinable.enabled)
+        EnsureOutlineObject();
+        if (outlineRenderer == null ||
+            outlineObject == null ||
+            !EnsureOutlineSprite(
+                ModSettings.WarningWidth(WarningKind.OutputReady),
+                ExtraGapPixels))
         {
-            outlinable.enabled = true;
+            return;
         }
 
-        visible = true;
+        ApplySorting();
+        outlineRenderer.color = ModSettings.WarningColor(WarningKind.OutputReady);
+        outlineRenderer.enabled = true;
+        outlineObject.SetActive(true);
     }
 
     private static void Hide()
     {
-        visible = false;
-        if (outlinable == null)
+        if (outlineRenderer != null)
         {
-            return;
+            outlineRenderer.enabled = false;
         }
 
-        // Leave the game's normal hover/selection outline alone. Otherwise
-        // moving the pointer off the phone would make the ring flicker while
-        // the controller tries to keep it hidden.
-        if (IsHoveredOrSelected())
+        if (outlineObject != null)
         {
-            return;
+            outlineObject.SetActive(false);
         }
-
-        outlinable.enabled = false;
     }
 
     private static void EnsurePhone()
     {
-        if (phone != null && outlinable != null)
+        if (phone != null && phoneRenderer != null)
         {
             return;
         }
 
-        phone = UnityEngine.Object.FindObjectOfType<StorePhoneObject>();
+        StorePhoneObject found = UnityEngine.Object.FindObjectOfType<StorePhoneObject>();
+        if (found != phone)
+        {
+            DestroyOutline();
+            phone = found;
+        }
+
         if (phone == null)
         {
-            outlinable = null;
+            phoneRenderer = null;
             return;
         }
 
-        outlinable = phone.GetComponent<Outlinable>();
-        if (outlinable == null)
-        {
-            outlinable = phone.gameObject.AddComponent<Outlinable>();
-        }
-
-        EnsureTarget();
-    }
-
-    private static void EnsureTarget()
-    {
-        if (outlinable == null)
-        {
-            return;
-        }
-
-        IReadOnlyList<OutlineTarget> targets = outlinable.OutlineTargets;
-        for (int i = 0; i < targets.Count; i++)
-        {
-            OutlineTarget target = targets[i];
-            if (target != null && target.Renderer != null)
-            {
-                return;
-            }
-        }
-
-        SpriteRenderer renderer = phone != null
-            ? phone.GetComponentInChildren<SpriteRenderer>(true)
-            : null;
+        SpriteRenderer renderer = phone.GetComponent<SpriteRenderer>();
         if (renderer == null)
         {
-            return;
+            renderer = phone.GetComponentInChildren<SpriteRenderer>(true);
         }
 
-        outlinable.TryAddTarget(new OutlineTarget(renderer));
+        if (renderer != phoneRenderer)
+        {
+            DestroyOutline();
+            phoneRenderer = renderer;
+        }
+
+        if (phoneRenderer != null)
+        {
+            EnsureOutlineObject();
+        }
     }
 
-    private static void ApplyThickness(float value)
+    private static void EnsureOutlineObject()
     {
-        IReadOnlyList<OutlineTarget> targets = outlinable != null
-            ? outlinable.OutlineTargets
-            : null;
-        if (targets == null)
+        if (outlineObject != null && outlineRenderer != null)
         {
             return;
         }
 
-        for (int i = 0; i < targets.Count; i++)
-        {
-            OutlineTarget target = targets[i];
-            if (target == null)
-            {
-                continue;
-            }
+        outlineObject = new GameObject("OutlinerPhoneOutline");
+        outlineObject.layer = phoneRenderer.gameObject.layer;
+        outlineObject.transform.SetParent(phoneRenderer.transform, false);
+        outlineObject.transform.localPosition = Vector3.zero;
+        outlineObject.transform.localRotation = Quaternion.identity;
+        outlineObject.transform.localScale = Vector3.one;
 
-            target.EdgeDilateAmount = value;
-            target.FrontEdgeDilateAmount = value;
-            target.BackEdgeDilateAmount = value;
-        }
+        outlineRenderer = outlineObject.AddComponent<SpriteRenderer>();
+        outlineRenderer.sharedMaterial = phoneRenderer.sharedMaterial;
+        outlineRenderer.flipX = phoneRenderer.flipX;
+        outlineRenderer.flipY = phoneRenderer.flipY;
+        outlineRenderer.enabled = false;
+        outlineObject.SetActive(false);
     }
 
-    private static bool IsHoveredOrSelected()
+    private static bool EnsureOutlineSprite(int thickness, int extraGap)
     {
-        if (phone == null)
+        Sprite source = phoneRenderer != null ? phoneRenderer.sprite : null;
+        if (source == null)
         {
             return false;
         }
 
-        Interactable interactable = phone.GetComponent<Interactable>();
-        if (interactable != null &&
-            ReferenceEquals(
-                Interactable.currentHoveringInteractable,
-                interactable))
+        if (outlineSprite != null &&
+            sourceSprite == source &&
+            outlineThickness == thickness &&
+            outlineGap == extraGap)
         {
             return true;
         }
 
-        List<GameObject> selected = RTSController.selectedObjects;
-        return selected != null && selected.Contains(phone.gameObject);
+        Sprite generated = SpriteOutline.GetGeneratedPreview(
+            source,
+            thickness,
+            extraGap,
+            out int margin);
+        if (generated == null)
+        {
+            return false;
+        }
+
+        sourceSprite = source;
+        outlineSprite = generated;
+        outlineThickness = thickness;
+        outlineGap = extraGap;
+        outlineRenderer.sprite = generated;
+
+        // The generated texture is centered on the source rect. Phone sprites
+        // normally use a centered pivot; this keeps custom pivots aligned too.
+        Rect rect = source.rect;
+        Vector2 pivot = source.pivot;
+        float pixelsPerUnit = source.pixelsPerUnit > 0f
+            ? source.pixelsPerUnit
+            : 100f;
+        outlineObject.transform.localPosition = new Vector3(
+            (rect.width * 0.5f - pivot.x) / pixelsPerUnit,
+            (rect.height * 0.5f - pivot.y) / pixelsPerUnit,
+            0f);
+        return true;
+    }
+
+    private static void ApplySorting()
+    {
+        if (outlineRenderer == null || phoneRenderer == null)
+        {
+            return;
+        }
+
+        outlineRenderer.sortingLayerID = phoneRenderer.sortingLayerID;
+        outlineRenderer.sortingOrder = phoneRenderer.sortingOrder + 1;
+        outlineRenderer.flipX = phoneRenderer.flipX;
+        outlineRenderer.flipY = phoneRenderer.flipY;
+    }
+
+    private static void DestroyOutline()
+    {
+        if (outlineObject != null)
+        {
+            UnityEngine.Object.Destroy(outlineObject);
+        }
+
+        outlineObject = null;
+        outlineRenderer = null;
+        outlineSprite = null;
+        sourceSprite = null;
+        outlineThickness = -1;
+        outlineGap = -1;
     }
 }

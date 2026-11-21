@@ -304,7 +304,19 @@ internal sealed class SpriteOutline
 
     internal static Sprite GetGeneratedPreview(Sprite source, int thickness, out int margin)
     {
-        Generated generated = GetGenerated(source, Mathf.Clamp(thickness, 1, 3), 0);
+        return GetGeneratedPreview(source, thickness, 0, out margin);
+    }
+
+    internal static Sprite GetGeneratedPreview(
+        Sprite source,
+        int thickness,
+        int extraGap,
+        out int margin)
+    {
+        Generated generated = GetGenerated(
+            source,
+            Mathf.Clamp(thickness, 1, 64),
+            Mathf.Clamp(extraGap, 0, 24));
         margin = generated.Margin;
         return generated.Sprite;
     }
