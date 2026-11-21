@@ -486,13 +486,20 @@ internal static class CustomerOutlineController
                     return false;
                 }
 
-                // Water purifiers, moisture farms, blenders and heating
-                // plates keep their product in the "container" panel and
-                // have no separate output panel. Machines with a dedicated
-                // output panel use "container" as an input and stay blocked.
+                // Most "container" panels are loaded with ingredients. Only
+                // the machines whose product is actually collected from that
+                // panel are treated as output.
                 if (normalized == "container")
                 {
-                    return MachineOutputRules.HasDedicatedOutput(parent);
+                    return !MachineOutputRules.IsResultContainerMachine(parent);
+                }
+
+                // Feed-dispenser storage is an input stock for producing
+                // animals, not a saleable output slot.
+                if (normalized == "storage" &&
+                    parent.IsTag("FEED_DISPENSER_TAG"))
+                {
+                    return true;
                 }
 
                 return IsBlockedMachineRole(normalized);
@@ -574,9 +581,12 @@ internal static class CustomerOutlineController
             case "module":
             case "input":
             case "input_disk":
+            case "output_disk":
             case "seed":
             case "chip":
             case "note":
+            case "dispenser":
+            case "butcher":
             case "batteries":
             case "battery":
             // Water slots are demand candidates when they actually contain

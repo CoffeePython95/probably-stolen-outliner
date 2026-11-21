@@ -1,12 +1,11 @@
 using System;
-using System.Collections.Generic;
 
 namespace Outliner;
 
 /// <summary>
 /// Shared rules for machine panels that expose finished or saleable output.
-/// A few machines use their "container" panel as the result slot; that panel
-/// is only treated as output when the machine has no dedicated output panel.
+/// A few machines use their "container" panel as the result slot; feed and
+/// butcher host slots are inputs, not finished output.
 /// </summary>
 internal static class MachineOutputRules
 {
@@ -21,10 +20,8 @@ internal static class MachineOutputRules
         {
             case "output":
             case "eject":
-            case "dispenser":
             case "distillate":
             case "wine":
-            case "butcher":
                 return true;
 
             // The DNA manipulator calls its blank/target disk slot
@@ -37,35 +34,21 @@ internal static class MachineOutputRules
         }
     }
 
-    internal static bool HasDedicatedOutput(GameItem machine)
+    internal static bool IsResultContainerMachine(GameItem machine)
     {
-        if (machine == null)
+        if (machine == null || string.IsNullOrEmpty(machine.identifier))
         {
             return false;
         }
 
-        try
-        {
-            if (!(machine.contentWindow?.childElement is MachineryPanelRow row))
-            {
-                return false;
-            }
-
-            IReadOnlyList<MachineryPanel> panels = row.Panels;
-            for (int i = 0; i < panels.Count; i++)
-            {
-                MachineryPanel panel = panels[i];
-                if (panel != null && IsOutputRole(panel.role))
-                {
-                    return true;
-                }
-            }
-        }
-        catch
-        {
-            // A machine window can be mid-rebuild; retry on the next scan.
-        }
-
-        return false;
+        return string.Equals(
+                   machine.identifier,
+                   "water_purifier",
+                   StringComparison.Ordinal) ||
+               string.Equals(
+                   machine.identifier,
+                   "moisture_farm",
+                   StringComparison.Ordinal);
     }
+
 }
