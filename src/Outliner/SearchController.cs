@@ -34,6 +34,7 @@ internal static class SearchController
         SearchPanel.Destroy();
         HighlightController.Clear();
         WarningController.Clear();
+        PhoneCallOutlineController.Clear();
     }
 
     internal static void Tick(EmporiumEntry entry)
@@ -47,6 +48,7 @@ internal static class SearchController
         {
             HandleHotkey(entry);
             ServingVisibility.Update();
+            PhoneCallOutlineController.Tick();
             WarningController.Tick(entry);
 
             if (!open)
@@ -115,6 +117,7 @@ internal static class SearchController
         SearchPanel.Destroy();
         HighlightController.Clear();
         WarningController.Clear();
+        PhoneCallOutlineController.Clear();
     }
 
     internal static void OnStorageTabChanged()
