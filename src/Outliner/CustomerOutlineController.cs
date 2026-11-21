@@ -577,6 +577,16 @@ internal static class CustomerOutlineController
 
         switch (role.ToLowerInvariant())
         {
+            // Water slots are demand candidates when they actually contain
+            // water: hydroponics and the aquaculture system keep saleable
+            // water bottles/tanks in these panels. Empty containers and
+            // non-water liquids are filtered by IsEmptyBottleInMachine.
+            case "water":
+            case "base_water":
+            case "hq_water":
+            case "pure_water":
+                return false;
+            // Input, processing and installed-part slots.
             case "power":
             case "module":
             case "input":
@@ -589,15 +599,6 @@ internal static class CustomerOutlineController
             case "butcher":
             case "batteries":
             case "battery":
-            // Water slots are demand candidates when they actually contain
-            // water: hydroponics and the aquaculture system keep saleable
-            // water bottles/tanks in these panels. Empty containers and
-            // non-water liquids are filtered by IsEmptyBottleInMachine.
-            case "water":
-            case "base_water":
-            case "hq_water":
-            case "pure_water":
-                return false;
             case "filters":
             case "core":
             case "tank":
