@@ -194,8 +194,9 @@ internal static class WarningController
             bool contraband = IsContrabandRisk(item);
             bool outputReady = IsMachineOutputReady(item);
             bool farmRisk = FarmRiskRules.IsFarmRisk(item);
+            bool machineNotReady = MachineReadinessRules.IsNotReady(item);
             if (!available && !power && !stolen && !contraband &&
-                !outputReady && !farmRisk)
+                !outputReady && !farmRisk && !machineNotReady)
             {
                 continue;
             }
@@ -225,6 +226,7 @@ internal static class WarningController
             }
 
             if (farmRisk ||
+                machineNotReady ||
                 (available && (IsBroken(item) || IsEmptyPackage(item))))
             {
                 own |= WarningKind.Broken;
