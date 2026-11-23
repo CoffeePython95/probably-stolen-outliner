@@ -363,8 +363,22 @@ internal static class WarningController
                     if (storages[s] is GameInventory inventory)
                     {
                         List<GameItem> children = inventory.childItems;
-                        if (children != null && children.Count > 0)
+                        if (children == null)
                         {
+                            continue;
+                        }
+
+                        for (int c = 0; c < children.Count; c++)
+                        {
+                            GameItem child = children[c];
+                            if (child == null || HopperHelper.IsHopper(child))
+                            {
+                                // Hoppers live in output panels to route
+                                // finished goods; they are not finished output
+                                // themselves.
+                                continue;
+                            }
+
                             return true;
                         }
                     }
