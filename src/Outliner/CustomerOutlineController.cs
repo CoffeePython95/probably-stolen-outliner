@@ -37,6 +37,7 @@ internal static class CustomerOutlineController
 
         if (client == null ||
             !HasCustomerDemand(client) ||
+            BuysEverything(client) ||
             !ModSettings.CustomerOutlineEnabled)
         {
             Clear();
@@ -189,6 +190,41 @@ internal static class CustomerOutlineController
         // required items live in BarterOffer.conditions instead.
         return client.clientIntent == StoreClient.ClientIntent.BARTER &&
                client.barterOffer != null;
+    }
+
+    /// <summary>
+    /// General merchants use ALL_TYPE or ALL_TYPE_EXCEPT_CONTRABAND. They
+    /// accept essentially the entire store, so treating that as customer
+    /// demand would outline every owned item and make the highlight useless.
+    /// </summary>
+    private static bool BuysEverything(StoreClient client)
+    {
+        if (client == null ||
+            client.clientIntent == StoreClient.ClientIntent.BARTER)
+        {
+            return false;
+        }
+
+        List<string> tags = client.clientBuyingTagList;
+        if (tags == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < tags.Count; i++)
+        {
+            string tag = tags[i];
+            if (string.Equals(tag, "ALL_TYPE", StringComparison.Ordinal) ||
+                string.Equals(
+                    tag,
+                    "ALL_TYPE_EXCEPT_CONTRABAND",
+                    StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsWantedByClient(StoreClient client, GameItem item)
