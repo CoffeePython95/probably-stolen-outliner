@@ -16,7 +16,7 @@ code. A minimal starter project is in [`templates/BasicMod`](templates/BasicMod)
 - **Tag search** using the same tags shown under the item name, for example `household`, `substance`, `alcohol`, `contraband`, `machine`, or `weapon`.
 - **Recursive container highlighting**: if a matching item is inside a bag, box, or other container, every enclosing container is outlined too.
 - **Storage-tab highlighting**: in multi-tab storage (for example an extended storage bay), the tab containing a search match or a customer-wanted item gets a simple four-edge border; the currently open tab keeps its normal styling. Customer-wanted tabs are marked even while their page is closed.
-- **Single outline with two styles**: an item never gets more than one outline. Choose **Grid-based outlines** near the top of settings for a feathered edge-band mesh that follows the exact occupied grid cells, including L-shaped modules and irregular weapons, or turn it off for the older sprite-alpha contour. **Corner rounding** controls the convex corner radius from square to soft; concave corners are filled by the mesh. The outline stays inside the item's window, above item art, below overlapping windows, and moves with the window.
+- **Single outline with two styles**: an item never gets more than one outline. Choose **Grid-based outlines** near the top of settings for a feathered edge-band mesh that follows the item's current merged grid cells, including L-shaped modules, irregular weapons and cells added by attached gun mods, or turn it off for the older sprite-alpha contour. **Corner rounding** controls the convex corner radius from square to soft; concave corners are filled by the mesh. The outline stays inside the item's window, above item art, below overlapping windows, and moves with the window.
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
@@ -129,7 +129,7 @@ Open **Mods -> Outliner -> gear button**. Settings are saved to:
 | --- | --- | --- |
 | Search box position | Bottom left | Drag the search box background to move it. The position is saved automatically. |
 | Search box width | 320 | Slider range; a game-styled preview appears below at 1.5x scale and updates while dragging. |
-| Grid-based outlines | On | On: feathered edge-band outline follows occupied grid cells, including L-shaped modules. Off: contour follows the item sprite alpha. |
+| Grid-based outlines | On | On: feathered edge-band outline follows the current merged grid cells, including L-shaped modules and attached gun mods. Off: contour follows the item sprite alpha. |
 | Corner rounding | 2 px | Radius from 0 to 6 for grid-based outlines. Disabled and grayed out when contour outlines are selected. |
 | Outline priority | Search, Customer want, contraband, stolen, no-power, broken, output-ready | One outline per item; drag the rows to change which state wins. |
 | Color | White | One compact dark-tinted button uses the chosen color for its hex text and two nested borders. Click it to open the styled preset palette and hex input. |
@@ -362,7 +362,7 @@ The mod's own settings labels are currently English-only; there is no separate m
 - References game assemblies at build time only. No game assemblies are redistributed.
 - Does not modify save data.
 - Settings are stored as ordinary mod config JSON.
-- Grid outlines are feathered UI meshes generated from the occupied cells of the item's grid shape, so they follow L-shaped modules and irregular weapon silhouettes rather than their bounding rectangle. Contour outlines are generated from sprite alpha at runtime, with a GPU readback fallback for non-readable textures. The earlier contour implementation was inspired by **CustomerHighlight**; the live grid border uses the edge-band construction from **Client Demand Highlight**.
+- Grid outlines are feathered UI meshes generated from the occupied cells of the item's current merged grid shape, so they follow L-shaped modules, irregular weapons and attached gun mods rather than their bounding rectangle. Contour outlines are generated from sprite alpha at runtime, with a GPU readback fallback for non-readable textures. The earlier contour implementation was inspired by **CustomerHighlight**; the live grid border uses the edge-band construction from **Client Demand Highlight**.
 
 ## Credits
 

@@ -307,7 +307,11 @@ internal sealed class GridOutline
         {
         }
 
-        shape = baseShape ?? modifiedShape;
+        // Use the current merged shape. Guns and other moddable items can add
+        // cells for stocks, silencers, extended magazines and other attached
+        // parts; the base shape alone would make the outline too small and
+        // stretch it over the larger item rect.
+        shape = modifiedShape ?? baseShape;
         if (shape == null)
         {
             return false;
