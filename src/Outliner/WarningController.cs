@@ -11,6 +11,7 @@ namespace Outliner;
 ///  - visible stolen items (heat) and their enclosing containers
 ///  - visible contraband and its enclosing containers
 ///  - items with a real durability of zero
+///  - farm setups that will lose fish, crops or rats overnight
 /// </summary>
 internal static class WarningController
 {
@@ -192,7 +193,9 @@ internal static class WarningController
             bool stolen = IsStolenRisk(item);
             bool contraband = IsContrabandRisk(item);
             bool outputReady = IsMachineOutputReady(item);
-            if (!available && !power && !stolen && !contraband && !outputReady)
+            bool farmRisk = FarmRiskRules.IsFarmRisk(item);
+            if (!available && !power && !stolen && !contraband &&
+                !outputReady && !farmRisk)
             {
                 continue;
             }
@@ -221,7 +224,8 @@ internal static class WarningController
                 own |= WarningKind.Contraband;
             }
 
-            if (available && (IsBroken(item) || IsEmptyPackage(item)))
+            if (farmRisk ||
+                (available && (IsBroken(item) || IsEmptyPackage(item))))
             {
                 own |= WarningKind.Broken;
             }
