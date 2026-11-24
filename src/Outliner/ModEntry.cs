@@ -41,7 +41,7 @@ public sealed class ModEntry : IMod
         Enabled = false;
         SearchController.Disable();
         ServingVisibility.Reset();
-        CustomerOutlineController.Clear();
+        CustomerOutlineController.Clear(false);
         OutlineController.Clear();
         SpriteOutline.ClearCache();
         GridOutline.ClearCache();

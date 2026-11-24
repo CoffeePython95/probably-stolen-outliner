@@ -61,10 +61,9 @@ internal sealed class SpriteOutline
     {
         color = value;
         width = Mathf.Clamp(valueWidth, 0.5f, 3f);
-        if (visible)
-        {
-            Apply();
-        }
+
+        // The caller always invokes Draw after changing the style. Applying
+        // here would generate/layout the outline twice per refresh.
     }
 
     internal void SetExtraGap(int value)
@@ -76,10 +75,9 @@ internal sealed class SpriteOutline
         }
 
         extraGap = value;
-        if (visible)
-        {
-            Apply();
-        }
+
+        // The caller always invokes Draw after changing the gap. Applying
+        // here would generate/layout the outline twice per refresh.
     }
 
     internal void Draw()

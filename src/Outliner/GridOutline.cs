@@ -31,6 +31,16 @@ internal sealed class GridOutline
     private int width = 1;
     private bool visible;
 
+    // Rebuilding the feathered mesh every refresh is unnecessary when the
+    // item's shape, rect and style have not changed.
+    private GridMask cachedMask;
+    private GridShape cachedShape;
+    private bool meshBuilt;
+    private float meshWidth = -1f;
+    private float meshHeight = -1f;
+    private int meshThickness = -1;
+    private int meshRounding = -1;
+
     internal bool Visible => visible;
 
     internal GridOutline(GameItemElement element)
@@ -44,10 +54,9 @@ internal sealed class GridOutline
     {
         color = value;
         width = Mathf.Clamp(Mathf.RoundToInt(valueWidth), 1, 3);
-        if (visible)
-        {
-            Apply();
-        }
+
+        // The caller always invokes Draw after changing the style. Applying
+        // here would build the mesh twice per refresh.
     }
 
     internal void Draw()
@@ -105,6 +114,9 @@ internal sealed class GridOutline
             rootObject = null;
             rootRect = null;
             graphic = null;
+            cachedMask = GridMask.Unusable;
+            cachedShape = null;
+            meshBuilt = false;
         }
     }
 
@@ -257,19 +269,50 @@ internal sealed class GridOutline
             return;
         }
 
-        GridMask mask = BuildMask(shape);
+        GridMask mask;
+        bool maskChanged = false;
+        if (cachedMask.Usable &&
+            ReferenceEquals(cachedShape, shape) &&
+            cachedMask.W == shape.width &&
+            cachedMask.H == shape.height)
+        {
+            mask = cachedMask;
+        }
+        else
+        {
+            mask = BuildMask(shape);
+            cachedMask = mask;
+            cachedShape = shape;
+            maskChanged = true;
+        }
+
         if (!mask.Usable || !Measure(anchor, out float widthPixels, out float heightPixels))
         {
             Hide();
             return;
         }
 
-        graphic.Configure(
-            in mask,
-            widthPixels,
-            heightPixels,
-            width,
-            ModSettings.GridRounding);
+        int rounding = ModSettings.GridRounding;
+        if (!meshBuilt ||
+            maskChanged ||
+            !Mathf.Approximately(meshWidth, widthPixels) ||
+            !Mathf.Approximately(meshHeight, heightPixels) ||
+            meshThickness != width ||
+            meshRounding != rounding)
+        {
+            graphic.Configure(
+                in mask,
+                widthPixels,
+                heightPixels,
+                width,
+                rounding);
+            meshBuilt = true;
+            meshWidth = widthPixels;
+            meshHeight = heightPixels;
+            meshThickness = width;
+            meshRounding = rounding;
+        }
+
         graphic.color = color;
         graphic.enabled = true;
         rootRect.localScale = new Vector3(MirrorFor(anchor, flipped), 1f, 1f);

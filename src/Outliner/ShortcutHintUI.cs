@@ -11,6 +11,7 @@ internal static class ShortcutHintUI
     private static GameObject ownerOverlay;
     private static GameObject labelObject;
     private static TMP_Text labelText;
+    private static string shownHotkey;
 
     internal static void Ensure(GameObject overlay)
     {
@@ -31,7 +32,14 @@ internal static class ShortcutHintUI
 
         if (labelText != null)
         {
-            labelText.text = "Search items / tags: " + ModSettings.HotkeyName;
+            string hotkeyName = ModSettings.HotkeyName;
+            if (string.Equals(shownHotkey, hotkeyName, System.StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            shownHotkey = hotkeyName;
+            labelText.text = "Search items / tags: " + hotkeyName;
         }
     }
 
@@ -71,6 +79,7 @@ internal static class ShortcutHintUI
 
         RectTransform rect = labelObject.GetComponent<RectTransform>();
         rect.anchoredPosition = sample.rectTransform.anchoredPosition + new Vector2(0f, -28f);
-        labelText.text = "Search items / tags: " + ModSettings.HotkeyName;
+        shownHotkey = ModSettings.HotkeyName;
+        labelText.text = "Search items / tags: " + shownHotkey;
     }
 }

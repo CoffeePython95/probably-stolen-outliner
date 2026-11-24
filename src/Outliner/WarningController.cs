@@ -19,6 +19,7 @@ internal static class WarningController
         new Dictionary<GameItemElement, WarningKind>();
 
     private static readonly HashSet<GameItem> Underpowered = new HashSet<GameItem>();
+    private static readonly List<GameItem> PoweredMachines = new List<GameItem>();
     private static float nextRefresh;
     private static bool failureLogged;
     private static int lastUnderpoweredCount = -1;
@@ -71,8 +72,10 @@ internal static class WarningController
 
         try
         {
-            CustomerOutlineController.Refresh();
-            Dictionary<GameItem, WarningKind> flags = BuildFlags();
+            // Customer and warning scans share one store-graph snapshot.
+            List<GameItem> items = PlayerStore.Instance.FindAllItem();
+            CustomerOutlineController.Refresh(false, items);
+            Dictionary<GameItem, WarningKind> flags = BuildFlags(items);
             Flagged.Clear();
             foreach (KeyValuePair<GameItem, WarningKind> pair in flags)
             {
@@ -113,7 +116,8 @@ internal static class WarningController
         Underpowered.Clear();
         lastUnderpoweredCount = -1;
         PurifierSpriteController.Clear();
-        CustomerOutlineController.Clear();
+        PoweredMachines.Clear();
+        CustomerOutlineController.Clear(false);
         OutlineController.Clear();
     }
 
@@ -178,25 +182,68 @@ internal static class WarningController
         return window != null && window.handler != null && window.IsVisible();
     }
 
-    private static Dictionary<GameItem, WarningKind> BuildFlags()
+    private static Dictionary<GameItem, WarningKind> BuildFlags(List<GameItem> items)
     {
         Dictionary<GameItem, WarningKind> flags = new Dictionary<GameItem, WarningKind>();
-        FindUnderpoweredMachines();
+        if (items == null)
+        {
+            return flags;
+        }
 
-        List<GameItem> items = PlayerStore.Instance.FindAllItem();
         PurifierSpriteController.Refresh(items);
+
+        bool powerEnabled = ModSettings.WarningOutlineEnabled(WarningKind.Power);
+        bool stolenEnabled = ModSettings.WarningOutlineEnabled(WarningKind.Stolen);
+        bool contrabandEnabled = ModSettings.WarningOutlineEnabled(WarningKind.Contraband);
+        bool brokenEnabled = ModSettings.WarningOutlineEnabled(WarningKind.Broken);
+        bool outputEnabled = ModSettings.WarningOutlineEnabled(WarningKind.OutputReady);
+
+        if (!powerEnabled && !stolenEnabled && !contrabandEnabled &&
+            !brokenEnabled && !outputEnabled)
+        {
+            return flags;
+        }
+
+        if (powerEnabled)
+        {
+            FindUnderpoweredMachines(items);
+        }
+        else
+        {
+            Underpowered.Clear();
+            PoweredMachines.Clear();
+        }
+
         for (int i = 0; i < items.Count; i++)
         {
             GameItem item = items[i];
-            bool available = SearchMatcher.IsAvailable(item);
-            bool power = Underpowered.Contains(item);
-            bool stolen = IsStolenRisk(item);
-            bool contraband = IsContrabandRisk(item);
-            bool outputReady = IsMachineOutputReady(item);
-            bool farmRisk = FarmRiskRules.IsFarmRisk(item);
-            bool machineNotReady = MachineReadinessRules.IsNotReady(item);
-            if (!available && !power && !stolen && !contraband &&
-                !outputReady && !farmRisk && !machineNotReady)
+            if (item == null)
+            {
+                continue;
+            }
+
+            bool power = powerEnabled && Underpowered.Contains(item);
+            bool stolen = stolenEnabled && IsStolenRisk(item);
+            bool contraband = contrabandEnabled && IsContrabandRisk(item);
+            bool outputReady = outputEnabled && IsMachineOutputReady(item);
+            bool farmRisk = brokenEnabled && FarmRiskRules.IsFarmRisk(item);
+            bool machineNotReady = brokenEnabled && MachineReadinessRules.IsNotReady(item);
+
+            bool broken = false;
+            if (brokenEnabled &&
+                (item.IsTag("DURABILITY_TAG") ||
+                 item.IsTag("PRE_CONTAINER_TAG") ||
+                 item.IsTag("STORABLE_PACKAGE_TAG")))
+            {
+                // Availability checks walk the ancestry and are only needed
+                // for the durability/empty-package warnings. Defer them until
+                // an item can actually carry one of those warnings.
+                broken = SearchMatcher.IsAvailable(item) &&
+                         (IsBroken(item) || IsEmptyPackage(item));
+            }
+
+            if (!power && !stolen && !contraband &&
+                !outputReady && !farmRisk && !machineNotReady && !broken)
             {
                 continue;
             }
@@ -225,9 +272,7 @@ internal static class WarningController
                 own |= WarningKind.Contraband;
             }
 
-            if (farmRisk ||
-                machineNotReady ||
-                (available && (IsBroken(item) || IsEmptyPackage(item))))
+            if (farmRisk || machineNotReady || broken)
             {
                 own |= WarningKind.Broken;
             }
@@ -624,25 +669,15 @@ internal static class WarningController
     /// a local cell are checked against that cell; machines without one share
     /// the available power-source pool.
     /// </summary>
-    private static void FindUnderpoweredMachines()
+    private static void FindUnderpoweredMachines(List<GameItem> items)
     {
         Underpowered.Clear();
-        if (!PlayerStore.HasInstance)
+        PoweredMachines.Clear();
+        if (!PlayerStore.HasInstance || items == null)
         {
             return;
         }
 
-        List<GameItem> items;
-        try
-        {
-            items = PlayerStore.Instance.FindAllItem();
-        }
-        catch
-        {
-            return;
-        }
-
-        List<GameItem> machines = new List<GameItem>();
         int furniturePower = 0;
 
         for (int i = 0; i < items.Count; i++)
@@ -666,7 +701,7 @@ internal static class WarningController
             int draw = GetInt(item, "machinery_drawn_power");
             if (draw > 0)
             {
-                machines.Add(item);
+                PoweredMachines.Add(item);
             }
         }
 
@@ -681,9 +716,9 @@ internal static class WarningController
             // furniture scan above is still authoritative.
         }
 
-        for (int i = 0; i < machines.Count; i++)
+        for (int i = 0; i < PoweredMachines.Count; i++)
         {
-            GameItem machine = machines[i];
+            GameItem machine = PoweredMachines[i];
             int draw = GetInt(machine, "machinery_drawn_power");
             if (draw <= 0)
             {

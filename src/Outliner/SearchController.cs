@@ -76,7 +76,12 @@ internal static class SearchController
                 return;
             }
 
-            if (dirty || Time.unscaledTime >= nextRefresh)
+            // An empty/whitespace query has no search outlines to refresh.
+            // Keep the warning/customer refresh running, but do not rescan
+            // the whole store every 0.2 seconds while the box is open.
+            bool periodicSearch = !string.IsNullOrWhiteSpace(query) &&
+                                  Time.unscaledTime >= nextRefresh;
+            if (dirty || periodicSearch)
             {
                 dirty = false;
                 nextRefresh = Time.unscaledTime + 0.2f;

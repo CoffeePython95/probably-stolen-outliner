@@ -364,6 +364,13 @@ The mod's own settings labels are currently English-only; there is no separate m
 - Settings are stored as ordinary mod config JSON.
 - Grid outlines are feathered UI meshes generated from the occupied cells of the item's current merged grid shape, so they follow L-shaped modules, irregular weapons and attached gun mods rather than their bounding rectangle. Contour outlines are generated from sprite alpha at runtime, with a GPU readback fallback for non-readable textures. The earlier contour implementation was inspired by **CustomerHighlight**; the live grid border uses the edge-band construction from **Client Demand Highlight**.
 
+## Performance
+
+- Mod initialization only loads settings and applies Harmony patches; it does not scan the store, load item sprites, or create item outlines.
+- Warning and customer-wanted scans run only while the main inventory is visible, share one store-item snapshot, and are throttled. Disabled warning categories skip their detectors.
+- Search rescans only while the search box is open with a non-empty query. Parsed search terms, color values, outline-priority ordering and the hotkey are cached.
+- Grid-outline meshes are rebuilt only when the item shape, rect, thickness or rounding changes; color changes reuse the existing mesh. Contour silhouettes are cached by sprite and style.
+
 ## Credits
 
 - Game: **Probably Stolen** by Questing Goose Studio.

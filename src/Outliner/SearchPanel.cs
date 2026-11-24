@@ -89,7 +89,14 @@ internal static class SearchPanel
             focusTries = 3;
         }
 
-        root.transform.SetAsLastSibling();
+        Transform rootTransform = root.transform;
+        Transform parentTransform = rootTransform.parent;
+        if (parentTransform != null &&
+            rootTransform.GetSiblingIndex() != parentTransform.childCount - 1)
+        {
+            rootTransform.SetAsLastSibling();
+        }
+
         UpdateLayout(entry);
         TryFocus();
     }

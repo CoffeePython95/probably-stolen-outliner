@@ -14,11 +14,13 @@ internal static class CustomerOutlineController
     private static readonly Dictionary<GameItemElement, int> WantedColors =
         new Dictionary<GameItemElement, int>();
 
-    internal static void Refresh()
+    internal static void Refresh(
+        bool redraw = true,
+        List<GameItem> suppliedItems = null)
     {
         if (!ModEntry.Enabled || !PlayerStore.HasInstance)
         {
-            Clear();
+            Clear(redraw);
             return;
         }
 
@@ -40,7 +42,7 @@ internal static class CustomerOutlineController
             BuysEverything(client) ||
             !ModSettings.CustomerOutlineEnabled)
         {
-            Clear();
+            Clear(redraw);
             return;
         }
 
@@ -55,7 +57,8 @@ internal static class CustomerOutlineController
             new HashSet<GameItemElement>();
         try
         {
-            List<GameItem> items = PlayerStore.Instance.FindAllItem();
+            List<GameItem> items = suppliedItems ??
+                                    PlayerStore.Instance.FindAllItem();
             for (int i = 0; i < items.Count; i++)
             {
                 GameItem item = items[i];
@@ -164,7 +167,10 @@ internal static class CustomerOutlineController
             ModEntry.WarnOnce("Could not update customer-wanted outlines: " + ex.Message);
         }
 
-        OutlineController.RefreshAll();
+        if (redraw)
+        {
+            OutlineController.RefreshAll();
+        }
     }
 
     internal static bool IsWanted(GameItemElement element)
@@ -411,11 +417,15 @@ internal static class CustomerOutlineController
         OutlineController.ItemDestroyed(element);
     }
 
-    internal static void Clear()
+    internal static void Clear(bool redraw = true)
     {
+        bool hadWanted = Wanted.Count > 0 || WantedColors.Count > 0;
         Wanted.Clear();
         WantedColors.Clear();
-        OutlineController.RefreshAll();
+        if (redraw && hadWanted)
+        {
+            OutlineController.RefreshAll();
+        }
     }
 
     private static GameItemElement FindNearestVisibleContainer(GameItem item)

@@ -73,6 +73,13 @@ internal static class ModSettings
     private static ConfigEntry<string> outlinePriority;
     private static WarningConfig[] warningConfigs;
 
+    private static readonly Dictionary<string, Color> ParsedColors =
+        new Dictionary<string, Color>(StringComparer.Ordinal);
+    private static OutlineKind[] cachedOutlinePriority;
+    private static string cachedOutlinePriorityRaw;
+    private static KeyCode cachedToggleKey;
+    private static string cachedToggleKeyName;
+
     internal static OutlineKind[] DefaultOutlinePriority =>
         OutlineKinds.DefaultPriority;
 
@@ -413,10 +420,21 @@ internal static class ModSettings
     {
         get
         {
-            List<OutlineKind> order = new List<OutlineKind>(6);
             string raw = outlinePriority != null ? outlinePriority.Value : null;
+            if (cachedOutlinePriority != null &&
+                string.Equals(
+                    cachedOutlinePriorityRaw,
+                    raw,
+                    StringComparison.Ordinal))
+            {
+                return cachedOutlinePriority;
+            }
+
+            List<OutlineKind> order = new List<OutlineKind>(6);
             OutlineKinds.ParsePriority(raw, order);
-            return order.ToArray();
+            cachedOutlinePriorityRaw = raw;
+            cachedOutlinePriority = order.ToArray();
+            return cachedOutlinePriority;
         }
     }
 
@@ -530,7 +548,21 @@ internal static class ModSettings
 
     internal static KeyCode ToggleKey
     {
-        get { return ParseKey(HotkeyName); }
+        get
+        {
+            string name = HotkeyName;
+            if (string.Equals(
+                    cachedToggleKeyName,
+                    name,
+                    StringComparison.Ordinal))
+            {
+                return cachedToggleKey;
+            }
+
+            cachedToggleKeyName = name;
+            cachedToggleKey = ParseKey(name);
+            return cachedToggleKey;
+        }
     }
 
     internal static string NormalizeKey(string raw)
@@ -541,7 +573,23 @@ internal static class ModSettings
 
     internal static Color ParseColor(string raw, Color fallback)
     {
-        return TryParseColor(raw, out Color color) ? color : fallback;
+        if (string.IsNullOrEmpty(raw))
+        {
+            return fallback;
+        }
+
+        if (ParsedColors.TryGetValue(raw, out Color cached))
+        {
+            return cached;
+        }
+
+        if (TryParseColor(raw, out Color color))
+        {
+            ParsedColors[raw] = color;
+            return color;
+        }
+
+        return fallback;
     }
 
     internal static bool TryParseColor(string raw, out Color color)

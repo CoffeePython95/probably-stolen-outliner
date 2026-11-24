@@ -7,12 +7,21 @@ namespace Outliner;
 internal static class SearchMatcher
 {
     private static readonly string[] NoTerms = new string[0];
+    private static readonly HashSet<string> WordBuffer =
+        new HashSet<string>(StringComparer.Ordinal);
+    private static string cachedTermsQuery;
+    private static string[] cachedTerms = NoTerms;
 
     internal static string[] SplitTerms(string query)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
             return NoTerms;
+        }
+
+        if (string.Equals(cachedTermsQuery, query, StringComparison.Ordinal))
+        {
+            return cachedTerms;
         }
 
         List<string> terms = new List<string>(4);
@@ -32,7 +41,9 @@ internal static class SearchMatcher
         }
 
         AddTerm(word, terms, seen);
-        return terms.Count == 0 ? NoTerms : terms.ToArray();
+        cachedTerms = terms.Count == 0 ? NoTerms : terms.ToArray();
+        cachedTermsQuery = query;
+        return cachedTerms;
     }
 
     internal static bool IsAvailable(GameItem item)
@@ -64,10 +75,10 @@ internal static class SearchMatcher
             return false;
         }
 
-        HashSet<string> words = BuildSearchWords(item);
+        BuildSearchWords(item, WordBuffer);
         for (int i = 0; i < terms.Length; i++)
         {
-            if (!HasWordStartingWith(words, terms[i]))
+            if (!HasWordStartingWith(WordBuffer, terms[i]))
             {
                 return false;
             }
@@ -117,9 +128,9 @@ internal static class SearchMatcher
         }
     }
 
-    private static HashSet<string> BuildSearchWords(GameItem item)
+    private static void BuildSearchWords(GameItem item, HashSet<string> words)
     {
-        HashSet<string> words = new HashSet<string>(StringComparer.Ordinal);
+        words.Clear();
 
         // Visible item name (including a player-assigned custom name).
         AddWords(words, item.GetDisplayName(true));
@@ -148,8 +159,6 @@ internal static class SearchMatcher
                 }
             }
         }
-
-        return words;
     }
 
     private static void AddTerm(StringBuilder word, List<string> terms, HashSet<string> seen)
