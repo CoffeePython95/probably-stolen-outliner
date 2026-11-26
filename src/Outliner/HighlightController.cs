@@ -68,7 +68,9 @@ internal static class HighlightController
         return element != null && Matched.Contains(element);
     }
 
-    internal static void CopyMatchedTo(List<GameItemElement> list)
+    internal static void CopyMatchedTo(
+        List<GameItemElement> list,
+        ICollection<GameItemElement> exclude = null)
     {
         if (list == null)
         {
@@ -77,7 +79,8 @@ internal static class HighlightController
 
         foreach (GameItemElement element in Matched)
         {
-            if (element != null)
+            if (element != null &&
+                (exclude == null || !exclude.Contains(element)))
             {
                 list.Add(element);
             }

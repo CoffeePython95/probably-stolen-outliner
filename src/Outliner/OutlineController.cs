@@ -74,6 +74,7 @@ internal static class OutlineController
             // marked even when its page is not the selected one.
             TabCandidates.Clear();
             TabCandidates.AddRange(Active);
+            HighlightController.CopyMatchedTo(TabCandidates, Active);
             CustomerOutlineController.CopyWantedTo(TabCandidates, Active);
             TabHighlighter.Update(TabCandidates);
             BringAllToFront();
