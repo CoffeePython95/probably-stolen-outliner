@@ -150,6 +150,8 @@ internal static class OutlineKinds
 
         bool search = HighlightController.IsMatched(element);
         bool customer = CustomerOutlineController.IsWanted(element);
+        bool activeTool = (search || customer) &&
+                          ToolOutlineFilter.SuppressesOutline(element);
         OutlineKind[] order = ModSettings.OutlinePriority;
         for (int i = 0; i < order.Length; i++)
         {
@@ -157,14 +159,14 @@ internal static class OutlineKinds
             switch (kind)
             {
                 case OutlineKind.Search:
-                    if (search)
+                    if (search && !activeTool)
                     {
                         return kind;
                     }
 
                     break;
                 case OutlineKind.Customer:
-                    if (customer && ModSettings.CustomerOutlineEnabled)
+                    if (customer && !activeTool && ModSettings.CustomerOutlineEnabled)
                     {
                         return kind;
                     }

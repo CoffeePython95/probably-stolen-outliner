@@ -80,6 +80,7 @@ internal static class CustomerOutlineController
                 }
 
                 if (!wanted ||
+                    ToolOutlineFilter.SuppressesOutline(item) ||
                     EquippedTools.IsInsideToolbox(item) ||
                     LockedContainers.IsInsideLockedContainer(item) ||
                     IsEmptyBottleInMachine(item) ||
@@ -177,7 +178,8 @@ internal static class CustomerOutlineController
     {
         return element != null &&
                ModSettings.CustomerOutlineEnabled &&
-               Wanted.Contains(element);
+               Wanted.Contains(element) &&
+               !ToolOutlineFilter.SuppressesOutline(element);
     }
 
     private static bool HasCustomerDemand(StoreClient client)

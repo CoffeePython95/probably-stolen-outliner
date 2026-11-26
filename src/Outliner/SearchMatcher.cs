@@ -84,7 +84,10 @@ internal static class SearchMatcher
             }
         }
 
-        return true;
+        // A tool that is switched on or powered/charging already shows that
+        // state in its sprite. Search still finds it, but does not cover the
+        // state with an outline.
+        return !ToolOutlineFilter.SuppressesOutline(item);
     }
 
     private static bool HasWordStartingWith(HashSet<string> words, string prefix)
