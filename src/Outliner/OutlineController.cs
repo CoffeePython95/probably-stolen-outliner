@@ -76,6 +76,7 @@ internal static class OutlineController
             TabCandidates.AddRange(Active);
             HighlightController.CopyMatchedTo(TabCandidates, Active);
             CustomerOutlineController.CopyWantedTo(TabCandidates, Active);
+            WarningController.CopyTabFlaggedTo(TabCandidates, Active);
             TabHighlighter.Update(TabCandidates);
             BringAllToFront();
         }

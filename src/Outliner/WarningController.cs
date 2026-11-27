@@ -8,14 +8,20 @@ namespace Outliner;
 /// Scans the store's item graph for actionable problems and supplies their
 /// outline flags:
 ///  - powered-on machines that cannot draw the energy for their next cycle
-///  - visible stolen items (heat) and their enclosing containers
-///  - visible contraband and its enclosing containers
+///  - stolen items (heat) and their enclosing containers
+///  - contraband and its enclosing containers
 ///  - items with a real durability of zero
 ///  - farm setups that will lose fish, crops or rats overnight
 /// </summary>
 internal static class WarningController
 {
     private static readonly Dictionary<GameItemElement, WarningKind> Flagged =
+        new Dictionary<GameItemElement, WarningKind>();
+
+    // Warning elements on a closed storage tab have no visible item outline,
+    // but their tab still needs a border. Keep those separately so they never
+    // reach the item renderer.
+    private static readonly Dictionary<GameItemElement, WarningKind> TabFlagged =
         new Dictionary<GameItemElement, WarningKind>();
 
     private static readonly HashSet<GameItem> Underpowered = new HashSet<GameItem>();
@@ -77,14 +83,24 @@ internal static class WarningController
             CustomerOutlineController.Refresh(false, items);
             Dictionary<GameItem, WarningKind> flags = BuildFlags(items);
             Flagged.Clear();
+            TabFlagged.Clear();
             foreach (KeyValuePair<GameItem, WarningKind> pair in flags)
             {
-                if (!(pair.Key is GameItemElement element) || !CanShow(element))
+                if (!(pair.Key is GameItemElement element))
                 {
                     continue;
                 }
 
-                Flagged[element] = pair.Value;
+                if (CanShow(element))
+                {
+                    Flagged[element] = pair.Value;
+                }
+                else if (IsInVisibleWindow(element))
+                {
+                    // The item is on a closed tab page (or otherwise hidden
+                    // inside the open window), so only its tab is marked.
+                    TabFlagged[element] = pair.Value;
+                }
             }
 
             OutlineController.RefreshAll();
@@ -107,12 +123,14 @@ internal static class WarningController
         }
 
         Flagged.Remove(element);
+        TabFlagged.Remove(element);
         OutlineController.ItemDestroyed(element);
     }
 
     internal static void Clear()
     {
         Flagged.Clear();
+        TabFlagged.Clear();
         Underpowered.Clear();
         lastUnderpoweredCount = -1;
         PurifierSpriteController.Clear();
@@ -142,9 +160,33 @@ internal static class WarningController
         }
     }
 
+    internal static void CopyTabFlaggedTo(
+        List<GameItemElement> list,
+        ICollection<GameItemElement> exclude = null)
+    {
+        if (list == null)
+        {
+            return;
+        }
+
+        foreach (GameItemElement element in TabFlagged.Keys)
+        {
+            if (element != null &&
+                (exclude == null || !exclude.Contains(element)))
+            {
+                list.Add(element);
+            }
+        }
+    }
+
     internal static bool TryGetFlags(GameItemElement element, out WarningKind flags)
     {
         if (element != null && Flagged.TryGetValue(element, out flags))
+        {
+            return true;
+        }
+
+        if (element != null && TabFlagged.TryGetValue(element, out flags))
         {
             return true;
         }
@@ -173,7 +215,18 @@ internal static class WarningController
     {
         if (element == null || element.IsDestroyed() || element.middle == null ||
             element.background == null || element.background.image == null ||
-            !element.middle.gameObject.activeInHierarchy || !element.background.image.enabled)
+            !element.middle.gameObject.activeInHierarchy ||
+            !element.background.image.enabled)
+        {
+            return false;
+        }
+
+        return IsInVisibleWindow(element);
+    }
+
+    private static bool IsInVisibleWindow(GameItemElement element)
+    {
+        if (element == null || element.IsDestroyed() || element.middle == null)
         {
             return false;
         }
