@@ -6,12 +6,13 @@ using HarmonyLib;
 namespace Outliner;
 
 /// <summary>
-/// Adds the showcase category value and the amount still needed for the next
-/// buyer tier to each "- Buyer (Type)" line in the Clientele window.
+/// Adds the showcase category value and the next buyer-tier breakpoint to
+/// each "- Buyer (Type)" line in the Clientele window.
 ///
 /// The game picks the showcase buyer from the total current value of the
 /// displayed category: 145 opens the mid-tier buyers, then 350 (300 for
-/// household goods) opens the top-tier buyers.
+/// household goods) opens the top-tier buyers. The readout is red below the
+/// mid tier, yellow in the mid tier, and green once the top tier is reached.
 /// </summary>
 [HarmonyPatch(typeof(ClienteleUIManager), "RefreshUI", new Type[] { })]
 internal static class ClienteleUIManagerRefreshPatch
@@ -29,6 +30,10 @@ internal static class ClienteleWorthUI
     private const int TopTierValue = 350;
     private const int HouseholdTopTierValue = 300;
     private const int AttractivenessMidTier = 400;
+
+    private const string RedColor = "#D9534F";
+    private const string YellowColor = "#D6B83F";
+    private const string GreenColor = "#55A65A";
 
     internal static void Apply(ClienteleUIManager manager)
     {
@@ -118,9 +123,33 @@ internal static class ClienteleWorthUI
             total = 0;
         }
 
-        int next = NextBreakpoint(type, total);
-        int needed = next > total ? next - total : 0;
-        return total + "/" + needed;
+        int top = type == "HOUSEHOLD_GOOD"
+            ? HouseholdTopTierValue
+            : TopTierValue;
+        bool topTierUnlocked = total >= top ||
+                               IsPureWater(type);
+        bool midTierUnlocked = topTierUnlocked ||
+                               IsMidTierUnlocked(type, total);
+
+        string color;
+        int breakpoint;
+        if (topTierUnlocked)
+        {
+            color = GreenColor;
+            breakpoint = top;
+        }
+        else if (midTierUnlocked)
+        {
+            color = YellowColor;
+            breakpoint = top;
+        }
+        else
+        {
+            color = RedColor;
+            breakpoint = MidTierValue;
+        }
+
+        return "<color=" + color + ">" + total + "/" + breakpoint + "</color>";
     }
 
     private static int GetTotalValue(string type)
@@ -130,15 +159,11 @@ internal static class ClienteleWorthUI
         return ShowcaseHelper.GetTypeTotalValue(type);
     }
 
-    private static int NextBreakpoint(string type, int total)
+    private static bool IsMidTierUnlocked(string type, int total)
     {
-        int top = type == "HOUSEHOLD_GOOD"
-            ? HouseholdTopTierValue
-            : TopTierValue;
-
-        if (total >= top)
+        if (total >= MidTierValue)
         {
-            return 0;
+            return true;
         }
 
         if (type == "WATER")
@@ -146,38 +171,34 @@ internal static class ClienteleWorthUI
             string quality = ShowcaseHelper.GetMostCommonWaterTypeInDisplay();
             if (string.Equals(
                     quality,
-                    WaterFeatureHelper.PURE_WATER_DISPLAY,
-                    StringComparison.Ordinal))
-            {
-                // Pure water already reaches the top water buyer by quality.
-                return 0;
-            }
-
-            if (string.Equals(
-                    quality,
                     WaterFeatureHelper.HIGH_QUALITY_WATER_DISPLAY,
                     StringComparison.Ordinal))
             {
                 // High-quality water already reaches the mid-tier buyer.
-                return top;
+                return true;
             }
         }
 
         // Modules and tools already use the mid-tier inventor at any value.
         // A store attractiveness of 400 also unlocks the mid-tier buyer for
-        // the other categories, so the next relevant worth step is the top
-        // tier in those cases.
-        bool midTierUnlocked =
-            type == "MODULE" ||
-            type == "TOOL" ||
-            CurrentAttractiveness() >= AttractivenessMidTier;
+        // the other categories.
+        return type == "MODULE" ||
+               type == "TOOL" ||
+               CurrentAttractiveness() >= AttractivenessMidTier;
+    }
 
-        if (!midTierUnlocked && total < MidTierValue)
+    private static bool IsPureWater(string type)
+    {
+        if (type != "WATER")
         {
-            return MidTierValue;
+            return false;
         }
 
-        return top;
+        string quality = ShowcaseHelper.GetMostCommonWaterTypeInDisplay();
+        return string.Equals(
+            quality,
+            WaterFeatureHelper.PURE_WATER_DISPLAY,
+            StringComparison.Ordinal);
     }
 
     private static int CurrentAttractiveness()
