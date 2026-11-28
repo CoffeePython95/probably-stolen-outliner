@@ -477,6 +477,14 @@ internal static class WarningController
                                 continue;
                             }
 
+                            if (IsEmptyCollectionBottle(panel.role, child))
+                            {
+                                // The evaporator's distillate slot normally
+                                // holds an empty collection bottle. That is
+                                // setup, not finished output.
+                                continue;
+                            }
+
                             return true;
                         }
                     }
@@ -489,6 +497,24 @@ internal static class WarningController
         }
 
         return false;
+    }
+
+    private static bool IsEmptyCollectionBottle(string role, GameItem child)
+    {
+        if (child == null || !child.IsTag("LIQUID_CONTAINER_TAG") ||
+            !string.Equals(role, "distillate", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        try
+        {
+            return WaterHelper.IsEmpty(child);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>

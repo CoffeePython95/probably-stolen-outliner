@@ -2,6 +2,7 @@ using System;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Outliner;
@@ -24,8 +25,8 @@ internal static class ContactElementOnInitPatch
 internal static class PhoneCallerToggleUI
 {
     private const string ToggleObjectName = "OutlinerPhoneNotify";
-    private const float ToggleWidth = 92f;
-    private const float ToggleHeight = 22f;
+    private const float ToggleWidth = 34f;
+    private const float ToggleHeight = 18f;
 
     private static readonly Color OnColor = new Color(0.26f, 0.52f, 0.28f, 1f);
     private static readonly Color OffColor = new Color(0.32f, 0.32f, 0.32f, 1f);
@@ -67,19 +68,27 @@ internal static class PhoneCallerToggleUI
         root.transform.SetAsLastSibling();
 
         RectTransform rect = root.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(1f, 1f);
-        rect.anchorMax = new Vector2(1f, 1f);
-        rect.pivot = new Vector2(1f, 1f);
-        rect.anchoredPosition = new Vector2(-4f, -3f);
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(4f, -3f);
         rect.sizeDelta = new Vector2(ToggleWidth, ToggleHeight);
 
         // The contact row may use a layout group. Keep this overlay out of it
-        // so the button stays at the right edge instead of being reflowed.
+        // so the small button stays at the left edge instead of being reflowed.
         LayoutElement layout = root.GetComponent<LayoutElement>();
         layout.ignoreLayout = true;
 
         Image background = root.GetComponent<Image>();
         background.raycastTarget = true;
+
+        Outline border = root.AddComponent<Outline>();
+        border.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        border.effectDistance = new Vector2(1f, -1f);
+        border.useGraphicAlpha = false;
+
+        PhoneNotifyVisual visual = root.AddComponent<PhoneNotifyVisual>();
+        visual.Configure(background, border, OnColor, OffColor);
 
         Button button = root.GetComponent<Button>();
         button.targetGraphic = background;
@@ -114,7 +123,7 @@ internal static class PhoneCallerToggleUI
             label.font = TMP_Settings.defaultFontAsset;
         }
 
-        label.fontSize = 11f;
+        label.fontSize = 9f;
         label.enableAutoSizing = false;
         label.enableWordWrapping = false;
         label.alignment = TextAlignmentOptions.Center;
@@ -132,16 +141,95 @@ internal static class PhoneCallerToggleUI
         }
 
         bool enabled = ModSettings.PhoneCallerEnabled(number);
-        Image background = root.GetComponent<Image>();
-        if (background != null)
+        PhoneNotifyVisual visual = root.GetComponent<PhoneNotifyVisual>();
+        if (visual != null)
         {
-            background.color = enabled ? OnColor : OffColor;
+            visual.SetEnabled(enabled);
+        }
+        else
+        {
+            Image background = root.GetComponent<Image>();
+            if (background != null)
+            {
+                background.color = enabled ? OnColor : OffColor;
+            }
         }
 
         TextMeshProUGUI label = root.GetComponentInChildren<TextMeshProUGUI>();
         if (label != null)
         {
-            label.text = enabled ? "Notify ON" : "Notify OFF";
+            label.text = enabled ? "ON" : "OFF";
+        }
+    }
+}
+
+/// <summary>
+/// Lightens the small Notify button slightly on hover and keeps its border
+/// visible. The button itself only changes the caller setting; this component
+/// is presentation-only.
+/// </summary>
+public sealed class PhoneNotifyVisual : MonoBehaviour,
+    IPointerEnterHandler,
+    IPointerExitHandler
+{
+    private Image background;
+    private Outline border;
+    private Color onColor;
+    private Color offColor;
+    private bool isEnabled;
+    private bool hovered;
+
+    internal void Configure(
+        Image image,
+        Outline outline,
+        Color enabledColor,
+        Color disabledColor)
+    {
+        background = image;
+        border = outline;
+        onColor = enabledColor;
+        offColor = disabledColor;
+        Apply();
+    }
+
+    internal void SetEnabled(bool value)
+    {
+        isEnabled = value;
+        Apply();
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        hovered = true;
+        Apply();
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        hovered = false;
+        Apply();
+    }
+
+    private void OnDisable()
+    {
+        hovered = false;
+    }
+
+    private void Apply()
+    {
+        Color normal = isEnabled ? onColor : offColor;
+        if (background != null)
+        {
+            background.color = hovered
+                ? Color.Lerp(normal, Color.white, 0.18f)
+                : normal;
+        }
+
+        if (border != null)
+        {
+            border.effectColor = hovered
+                ? new Color(1f, 1f, 1f, 0.9f)
+                : new Color(0f, 0f, 0f, 0.9f);
         }
     }
 }

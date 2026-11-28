@@ -95,7 +95,25 @@ internal static class MachineReadinessRules
             GameInventory container =
                 MachineHelper.GetSlot(machine, 2) as GameInventory;
             GameItem liquidContainer = FirstChild(container);
-            return !MachineEvaporator.CanEvaporateContainer(liquidContainer);
+            if (!MachineEvaporator.CanEvaporateContainer(liquidContainer))
+            {
+                return true;
+            }
+
+            // Quality modules recover part of the evaporated liquid into the
+            // distillate slot. Without a collection bottle that product is
+            // lost, so the machine is not ready for an overnight run.
+            if (MachineryHelper.GetCurrentQualityBonus(machine) > 0)
+            {
+                GameInventory distillate =
+                    MachineHelper.GetSlot(machine, 3) as GameInventory;
+                if (FirstChild(distillate) == null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
         catch
         {
