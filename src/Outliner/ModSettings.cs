@@ -65,6 +65,12 @@ internal static class ModSettings
     private static ConfigEntry<int> customerWidth;
     private static ConfigEntry<bool> customerOutline;
     private static ConfigEntry<bool> phoneCallsOutline;
+    private static ConfigEntry<bool> phoneCallerWild;
+    private static ConfigEntry<bool> phoneCallerRedImp;
+    private static ConfigEntry<bool> phoneCallerPharma;
+    private static ConfigEntry<bool> phoneCallerMining;
+    private static ConfigEntry<bool> phoneCallerChem;
+    private static ConfigEntry<bool> phoneCallerRevMerchant;
     private static ConfigEntry<bool> hideOtherOutlinesWhileServing;
     private static ConfigEntry<int> panelX;
     private static ConfigEntry<int> panelY;
@@ -192,7 +198,49 @@ internal static class ModSettings
             true,
             PhoneCallsSection,
             () => "Show outline",
-            () => "Draw a contour outline on the wall phone while a supplier can be called. Uses the Output ready colour and width.");
+            () => "Draw a contour outline on the wall phone while at least one enabled caller can be reached. Uses the Output ready colour and width.");
+
+        phoneCallerWild = config.Define(
+            "phone_caller_wild",
+            false,
+            PhoneCallsSection,
+            () => "Joe Wild's assistant",
+            () => "Include Joe Wild's assistant in the phone outline. Disabled by default.");
+
+        phoneCallerRedImp = config.Define(
+            "phone_caller_red_imp",
+            true,
+            PhoneCallsSection,
+            () => "Red Imp Rep",
+            () => "Include the Red Imp representative in the phone outline.");
+
+        phoneCallerPharma = config.Define(
+            "phone_caller_pharma",
+            true,
+            PhoneCallsSection,
+            () => "Dale (pharma)",
+            () => "Include Dale, the pharmaceutical supplier, in the phone outline.");
+
+        phoneCallerMining = config.Define(
+            "phone_caller_mining",
+            true,
+            PhoneCallsSection,
+            () => "Caulson (mining)",
+            () => "Include Caulson, the mining supplier, in the phone outline.");
+
+        phoneCallerChem = config.Define(
+            "phone_caller_chem",
+            true,
+            PhoneCallsSection,
+            () => "Ashish (chemicals)",
+            () => "Include Ashish, the chemical supplier, in the phone outline.");
+
+        phoneCallerRevMerchant = config.Define(
+            "phone_caller_rev_merchant",
+            true,
+            PhoneCallsSection,
+            () => "Odin Haraldsson (revolutionary merchant)",
+            () => "Include Odin Haraldsson, the revolutionary merchant, in the phone outline.");
 
         hideOtherOutlinesWhileServing = config.Define(
             "hide_other_outlines_while_serving",
@@ -358,6 +406,28 @@ internal static class ModSettings
     internal static bool PhoneCallsOutlineEnabled
     {
         get { return phoneCallsOutline == null || phoneCallsOutline.Value; }
+    }
+
+    internal static bool PhoneCallerEnabled(long number)
+    {
+        switch (number)
+        {
+            case StorePhoneClient.WILD_CLIENT_NUMBER:
+                return phoneCallerWild == null || phoneCallerWild.Value;
+            case StorePhoneClient.RED_IMP_REP_NUMBER:
+                return phoneCallerRedImp == null || phoneCallerRedImp.Value;
+            case StorePhoneClient.PHARMA_NUMBER:
+                return phoneCallerPharma == null || phoneCallerPharma.Value;
+            case StorePhoneClient.MINING_NUMBER:
+                return phoneCallerMining == null || phoneCallerMining.Value;
+            case StorePhoneClient.CHEM_NUMBER:
+                return phoneCallerChem == null || phoneCallerChem.Value;
+            case StorePhoneClient.REV_MERCHANT_NUMBER:
+                return phoneCallerRevMerchant == null || phoneCallerRevMerchant.Value;
+            default:
+                // Callers added by other mods keep the old always-on behavior.
+                return true;
+        }
     }
 
     internal static bool HideOtherOutlinesWhileServing

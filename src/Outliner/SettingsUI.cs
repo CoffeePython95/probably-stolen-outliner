@@ -120,6 +120,7 @@ internal static class SettingsUI
         try
         {
             SearchController.OnStorageTabChanged();
+            PhoneCallOutlineController.SettingsChanged();
         }
         catch (Exception ex)
         {

@@ -5,9 +5,10 @@ using UnityEngine;
 namespace Outliner;
 
 /// <summary>
-/// Keeps the wall phone outlined while at least one supplier can be called.
-/// The outline is a world-space silhouette generated from the phone sprite,
-/// with an extra one-pixel gap so the game's own hover outline stays visible.
+/// Keeps the wall phone outlined while at least one enabled caller can be
+/// reached. The outline is a world-space silhouette generated from the phone
+/// sprite, with an extra one-pixel gap so the game's own hover outline stays
+/// visible.
 /// </summary>
 internal static class PhoneCallOutlineController
 {
@@ -95,7 +96,7 @@ internal static class PhoneCallOutlineController
                  PlayerStore.Instance.PhoneClientDict)
         {
             StorePhoneClient client = pair.Value;
-            if (pair.Key == StorePhoneClient.WILD_CLIENT_NUMBER || client == null)
+            if (client == null || !ModSettings.PhoneCallerEnabled(pair.Key))
             {
                 continue;
             }

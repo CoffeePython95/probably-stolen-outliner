@@ -296,6 +296,7 @@ internal static class ModConfigWindowApplyPatch
         {
             WarningPreviewUI.RefreshAll();
             OutlineController.RefreshAll();
+            PhoneCallOutlineController.SettingsChanged();
         }
     }
 }
@@ -315,6 +316,7 @@ internal static class ModConfigWindowResetPatch
             ColorPickerUI.RefreshFieldsFromWidgets();
             WarningPreviewUI.RefreshAll();
             OutlineController.RefreshAll();
+            PhoneCallOutlineController.SettingsChanged();
         }
     }
 }
