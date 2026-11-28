@@ -80,6 +80,7 @@ internal static class CustomerOutlineController
                 }
 
                 if (!wanted ||
+                    ItemPinHelper.IsPinned(item) ||
                     ToolOutlineFilter.SuppressesOutline(item) ||
                     EquippedTools.IsInsideToolbox(item) ||
                     LockedContainers.IsInsideLockedContainer(item) ||
@@ -179,6 +180,7 @@ internal static class CustomerOutlineController
         return element != null &&
                ModSettings.CustomerOutlineEnabled &&
                Wanted.Contains(element) &&
+               !ItemPinHelper.IsPinned(element) &&
                !ToolOutlineFilter.SuppressesOutline(element);
     }
 
@@ -450,6 +452,7 @@ internal static class CustomerOutlineController
             {
                 if (parent is GameItemElement element &&
                     !ReferenceEquals(parent, item) &&
+                    !ItemPinHelper.IsPinned(element) &&
                     !element.IsDestroyed() &&
                     OutlineController.CanShow(element))
                 {
