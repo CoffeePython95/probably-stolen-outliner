@@ -430,6 +430,41 @@ internal static class ModSettings
         }
     }
 
+    internal static bool IsKnownPhoneCaller(long number)
+    {
+        return number == StorePhoneClient.WILD_CLIENT_NUMBER ||
+               number == StorePhoneClient.RED_IMP_REP_NUMBER ||
+               number == StorePhoneClient.PHARMA_NUMBER ||
+               number == StorePhoneClient.MINING_NUMBER ||
+               number == StorePhoneClient.CHEM_NUMBER ||
+               number == StorePhoneClient.REV_MERCHANT_NUMBER;
+    }
+
+    internal static void SetPhoneCallerEnabled(long number, bool enabled)
+    {
+        switch (number)
+        {
+            case StorePhoneClient.WILD_CLIENT_NUMBER:
+                phoneCallerWild?.Set(enabled);
+                break;
+            case StorePhoneClient.RED_IMP_REP_NUMBER:
+                phoneCallerRedImp?.Set(enabled);
+                break;
+            case StorePhoneClient.PHARMA_NUMBER:
+                phoneCallerPharma?.Set(enabled);
+                break;
+            case StorePhoneClient.MINING_NUMBER:
+                phoneCallerMining?.Set(enabled);
+                break;
+            case StorePhoneClient.CHEM_NUMBER:
+                phoneCallerChem?.Set(enabled);
+                break;
+            case StorePhoneClient.REV_MERCHANT_NUMBER:
+                phoneCallerRevMerchant?.Set(enabled);
+                break;
+        }
+    }
+
     internal static bool HideOtherOutlinesWhileServing
     {
         get { return hideOtherOutlinesWhileServing == null || hideOtherOutlinesWhileServing.Value; }
