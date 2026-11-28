@@ -20,6 +20,7 @@ code. A minimal starter project is in [`templates/BasicMod`](templates/BasicMod)
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
+- **Clientele category values**: when the Clientele panel is open, every buyer-category line also shows `<current showcase worth>/<amount still needed>` for the next buyer tier. The breakpoints are 145 for the mid-tier buyer, then 350 (300 for household goods) for the top-tier buyer. The store-attractiveness tier, pure/high-quality water, and the module/tool buyer path are taken into account; a value of `0` means no additional worth is needed for that tier.
 - **Actionable warnings and one priority outline**, always active while the store inventory is open:
   - **No energy**: a powered-on machine whose local cell or share of the power pool cannot cover its next work cycle. By default it is shown only on the machine; an option can extend it to enclosing containers.
   - **Stolen**: a stolen item with heat. The item is always outlined; enclosing containers are outlined only when security can search them.
@@ -318,7 +319,7 @@ The Workshop preview should be 512x512 or larger and use the same PNG referenced
   %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\Player.log
   ```
 
-  Look for `Outliner.dll`, `Harmony: 15 method(s) patched`, and `Outliner enabled`.
+  Look for `Outliner.dll`, `Harmony: ... method(s) patched`, and `Outliner enabled`.
 
 ### The mod is listed but disabled or refuses to load
 
