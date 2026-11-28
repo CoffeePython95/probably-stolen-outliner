@@ -20,7 +20,6 @@ code. A minimal starter project is in [`templates/BasicMod`](templates/BasicMod)
 - **Draggable native search box** anchored to the main inventory grid. Grab its background and drag it anywhere, including outside the grid; the position is saved.
 - **Input-safe overlay**: while the pointer is over the search box, item dragging, selection, and item tooltips beneath it are suppressed.
 - **Live filtering** while typing. `Escape` closes the search; `Enter` is the default toggle.
-- **Clientele category values**: when the Clientele panel is open, every buyer-category line also shows `<current showcase worth>/<next buyer-tier breakpoint>`. The breakpoints are 145 for the mid-tier buyer, then 350 (300 for household goods) for the top-tier buyer; once the top tier is reached, the readout shows that top breakpoint value. The readout is red below the mid tier, yellow in the mid tier, and green at the top tier. The store-attractiveness tier, pure/high-quality water, and the module/tool buyer path are taken into account.
 - **Actionable warnings and one priority outline**, always active while the store inventory is open:
   - **No energy**: a powered-on machine whose local cell or share of the power pool cannot cover its next work cycle. By default it is shown only on the machine; an option can extend it to enclosing containers.
   - **Stolen**: a stolen item with heat. The item is always outlined; enclosing containers are outlined only when security can search them.
