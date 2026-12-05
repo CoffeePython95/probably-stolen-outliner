@@ -7,9 +7,8 @@ namespace Outliner;
 
 /// <summary>
 /// Grid outline rendered as a feathered border around the item's occupied
-/// grid cells. The border geometry follows Client Demand Highlight's compact
-/// edge-band construction, including rounded convex corners and filled
-/// concave corners.
+/// grid cells. The border uses a compact edge-band construction, including
+/// rounded convex corners and filled concave corners.
 /// </summary>
 internal sealed class GridOutline
 {

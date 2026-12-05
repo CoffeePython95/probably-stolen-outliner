@@ -33,10 +33,9 @@ internal readonly struct GridMask
 }
 
 /// <summary>
-/// Builds a border around the occupied cells of a grid shape. This is the
-/// compact, feathered edge-band style used by Client Demand Highlight: the
-/// border follows the real footprint, rounds convex corners, fills concave
-/// corners, and is built as one UI mesh.
+/// Builds a border around the occupied cells of a grid shape. This is a
+/// compact, feathered edge-band style: the border follows the real footprint,
+/// rounds convex corners, fills concave corners, and is built as one UI mesh.
 /// </summary>
 internal static class GridFrameGeometry
 {

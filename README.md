@@ -69,7 +69,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download `Outliner-v2.3.0.zip` from the [latest release](../../releases/latest), or build it from source.
+1. Download `Outliner-v2.3.1.zip` from the [latest release](../../releases/latest), or build it from source.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -203,7 +203,7 @@ dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
 dist\Outliner\LICENSE
-dist\Outliner-v2.3.0.zip
+dist\Outliner-v2.3.1.zip
 ```
 
 ### Build and install locally
@@ -320,7 +320,7 @@ The mod's own settings labels are currently English-only; there is no separate m
 - References game assemblies at build time only. No game assemblies are redistributed.
 - Does not modify save data.
 - Settings are stored as ordinary mod config JSON.
-- Grid outlines are feathered UI meshes generated from the occupied cells of the item's current merged grid shape, so they follow L-shaped modules, irregular weapons and attached gun mods rather than their bounding rectangle. Contour outlines are generated from sprite alpha at runtime, with a GPU readback fallback for non-readable textures. The earlier contour implementation was inspired by **CustomerHighlight**; the live grid border uses the edge-band construction from **Client Demand Highlight**.
+- Grid outlines are feathered UI meshes generated from the occupied cells of the item's current merged grid shape, so they follow L-shaped modules, irregular weapons and attached gun mods rather than their bounding rectangle. Contour outlines are generated from sprite alpha at runtime, with a GPU readback fallback for non-readable textures.
 
 ## Performance
 
@@ -332,8 +332,6 @@ The mod's own settings labels are currently English-only; there is no separate m
 ## Credits
 
 - Game: **Probably Stolen** by Questing Goose Studio.
-- Contour/highlight reference: **CustomerHighlight** workshop mod.
-- Grid-frame edge-band reference: **Client Demand Highlight** workshop mod.
 - Built for the game's native mod loader and UI.
 
 ## License
