@@ -7,6 +7,36 @@ param(
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $project = Join-Path $root "src\Outliner\Outliner.csproj"
+$manifestPath = Join-Path $root "package\manifest.xml"
+$readme = Join-Path $root "README.md"
+$license = Join-Path $root "LICENSE"
+
+if (-not (Test-Path $manifestPath)) {
+    throw "package\manifest.xml was not found in '$root'."
+}
+if (-not (Test-Path $readme)) {
+    throw "README.md was not found in '$root'."
+}
+if (-not (Test-Path $license)) {
+    throw "LICENSE was not found in '$root'."
+}
+
+[xml]$manifestXml = Get-Content $manifestPath
+[xml]$projectXml = Get-Content $project
+$manifestVersionNode = $manifestXml.SelectSingleNode("/Manifest/ModVersion")
+$projectVersionNode = $projectXml.SelectSingleNode("//Version")
+$manifestVersion = if ($manifestVersionNode) { $manifestVersionNode.InnerText.Trim() } else { "" }
+$projectVersion = if ($projectVersionNode) { $projectVersionNode.InnerText.Trim() } else { "" }
+
+if (-not $manifestVersion) {
+    throw "package\manifest.xml has no <ModVersion>."
+}
+if (-not $projectVersion) {
+    throw "Outliner.csproj has no <Version>."
+}
+if ($manifestVersion -ne $projectVersion) {
+    throw "Version mismatch: manifest.xml is '$manifestVersion' but Outliner.csproj is '$projectVersion'."
+}
 
 if (-not $GameDir) {
     if ($env:PROBABLY_STOLEN_DIR) {
@@ -60,29 +90,25 @@ if (-not (Test-Path $assembly)) {
     throw "Build succeeded but '$assembly' was not produced."
 }
 
-$manifestPath = Join-Path $root "package\manifest.xml"
-[xml]$manifest = Get-Content $manifestPath
-$version = [string]$manifest.Manifest.ModVersion
+$distRoot = Join-Path $root "dist"
+$dist = Join-Path $distRoot "Outliner"
+$archive = Join-Path $distRoot "Outliner-v$manifestVersion.zip"
 
-$dist = Join-Path $root "dist\Outliner"
-if (Test-Path $dist) {
-    Remove-Item $dist -Recurse -Force
+if (Test-Path $distRoot) {
+    Remove-Item $distRoot -Recurse -Force
 }
 
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 Copy-Item $assembly $dist
 Copy-Item $manifestPath $dist
-Copy-Item (Join-Path $root "README.md") $dist -ErrorAction SilentlyContinue
+Copy-Item $readme $dist
+Copy-Item $license $dist
 Copy-Item (Join-Path $root "package\preview.png") $dist -ErrorAction SilentlyContinue
 
-$zip = Join-Path $root "dist\Outliner-$version.zip"
-if (Test-Path $zip) {
-    Remove-Item $zip -Force
-}
-Compress-Archive -Path (Join-Path $dist "*") -DestinationPath $zip
+Compress-Archive -Path $dist -DestinationPath $archive -CompressionLevel Optimal
 
 Write-Host "Package: $dist"
-Write-Host "Zip:     $zip"
+Write-Host "Release archive: $archive"
 
 if ($Install) {
     $mods = Join-Path $GameDir "Mods"

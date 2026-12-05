@@ -15,6 +15,13 @@ dist/
 artifacts/
 *.zip
 
+# Internal notes and workflow helpers
+docs/internal/
+MODDING.md
+AGENTS.md
+templates/
+workshop/
+
 # OS/editor noise
 Thumbs.db
 .DS_Store

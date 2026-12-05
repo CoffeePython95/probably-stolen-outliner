@@ -6,10 +6,6 @@ A Steam Workshop-compatible mod for **Probably Stolen** that finds inventory ite
 
 The mod uses the game's built-in mod loader and UI. It does not need BepInEx, MelonLoader, or any injected DLL.
 
-For starting another mod, see [`MODDING.md`](MODDING.md): it maps the game paths,
-loader contract, data/API locations, build/debug loop, and reusable Outliner
-code. A minimal starter project is in [`templates/BasicMod`](templates/BasicMod).
-
 ## Features
 
 - **Word-prefix, case-insensitive search** over the visible item name and the type tags shown under it. Typing `bott` already finds **Bottle**. Tools equipped inside a toolbox are treated as equipped and are excluded. Tools that are switched on or powered/charging do not get a search outline because their sprite already shows the active state.
@@ -73,7 +69,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
 
 ### Manual / local install
 
-1. Download or build `Outliner-2.3.0.zip`.
+1. Download or build `Outliner-v2.3.0.zip`.
 2. Extract the `Outliner` folder into:
 
    ```text
@@ -89,6 +85,7 @@ The Workshop copy is loaded from the game's Workshop content folder automaticall
        Outliner.dll
        preview.png
        README.md
+       LICENSE
    ```
 
 3. Start the game, open **Mods**, enable **Outliner**, and restart if requested.
@@ -205,7 +202,8 @@ dist\Outliner\Outliner.dll
 dist\Outliner\manifest.xml
 dist\Outliner\preview.png
 dist\Outliner\README.md
-dist\Outliner-2.3.0.zip
+dist\Outliner\LICENSE
+dist\Outliner-v2.3.0.zip
 ```
 
 ### Build and install locally
@@ -264,47 +262,7 @@ src\Outliner\
 package\
   manifest.xml
   preview.png
-workshop\
-  workshop_build.vdf.example
-  publish.ps1
 ```
-
-## Steam Workshop publishing
-
-The game does not include an in-game Workshop publisher. Use **SteamCMD** with `workshop_build_item`.
-
-You need:
-
-- SteamCMD installed.
-- A Steam account that owns Probably Stolen.
-- The app ID: `4348910`.
-- The packaged folder `dist\Outliner` and `dist\Outliner\preview.png`.
-
-A VDF template is included at `workshop\workshop_build.vdf.example`. Edit the absolute Windows paths, then run a command like:
-
-```powershell
-steamcmd.exe +login YOUR_ACCOUNT +workshop_build_item "C:\path\to\workshop_build.vdf" +quit
-```
-
-SteamCMD prompts for the password and Steam Guard code in its console. The first upload uses:
-
-```text
-"publishedfileid" "0"
-```
-
-After the upload, SteamCMD prints the new published file ID. Put that number into the VDF and use it for every future update. The `workshop\publish.ps1` helper can build the package and generate the VDF:
-
-```powershell
-.\workshop\publish.ps1 `
-  -SteamCmd "C:\steamcmd\steamcmd.exe" `
-  -Username "YOUR_ACCOUNT" `
-  -PublishedFileId "0" `
-  -GameDir "E:\SteamLibrary\steamapps\common\Probably Stolen"
-```
-
-It creates `dist\workshop_build.vdf`, runs the upload, and leaves the VDF in place for inspection. Do not put your password in the script.
-
-The Workshop preview should be 512x512 or larger and use the same PNG referenced by the VDF.
 
 ## Troubleshooting
 
@@ -377,3 +335,7 @@ The mod's own settings labels are currently English-only; there is no separate m
 - Contour/highlight reference: **CustomerHighlight** workshop mod.
 - Grid-frame edge-band reference: **Client Demand Highlight** workshop mod.
 - Built for the game's native mod loader and UI.
+
+## License
+
+[MIT](LICENSE)
