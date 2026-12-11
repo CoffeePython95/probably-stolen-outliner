@@ -181,7 +181,7 @@ For normal play, leave both off. For active development, per-mod **Developer mod
 
 ### Requirements
 
-- **Probably Stolen** (tested with game version `0.46D`, Unity `2021.3.45f2`).
+- **Probably Stolen** (tested with game version `1.0.1.5`, Unity `2021.3.45f2`).
 - **.NET 8 SDK**.
 - The game's managed assemblies, which are referenced directly from the install. No game DLLs are committed to this repository.
 

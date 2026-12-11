@@ -8,7 +8,7 @@
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <AssemblyVersion>2.3.1.0</AssemblyVersion>
     <FileVersion>2.3.1.0</FileVersion>
-    <Version>2.3.1</Version>
+    <Version>2.3.2</Version>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
     <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
